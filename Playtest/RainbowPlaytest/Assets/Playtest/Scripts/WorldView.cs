@@ -9,12 +9,11 @@ namespace Rainbow.Playtest
         public Camera camReal, camText;
         public RawImage leftImage, rightImage;
         public Transform sky;
-        public Texture2D atlas, wordTable;
+        public Texture2D atlas, wordTable, wordTableEarth;
         public float poolStart, poolCount;
         [SerializeField] float turnSeconds = 0.35f;
         [SerializeField] float nearPitch = 28f;
         [SerializeField] float hintSeconds = 30f;
-        [SerializeField] Color paper = new(0.95f, 0.93f, 0.88f), ink = new(0.13f, 0.20f, 0.38f), accent = new(0.86f, 0.38f, 0.58f);
         RenderTexture realRT, textRT;
         Quaternion from, target;
         float elapsed, restPitch;
@@ -26,14 +25,6 @@ namespace Rainbow.Playtest
         void Start()
         {
             restPitch = transform.eulerAngles.x;
-            Shader.SetGlobalTexture("_TxAtlas", atlas);
-            Shader.SetGlobalTexture("_TxWords", wordTable);
-            Shader.SetGlobalFloat("_TxPoolStart", poolStart);
-            Shader.SetGlobalFloat("_TxPoolCount", poolCount);
-            Shader.SetGlobalColor("_TxPaper", paper);
-            Shader.SetGlobalColor("_TxInk", ink);
-            Shader.SetGlobalColor("_TxAccent", accent);
-            camText.backgroundColor = paper;
             Resize();
         }
 

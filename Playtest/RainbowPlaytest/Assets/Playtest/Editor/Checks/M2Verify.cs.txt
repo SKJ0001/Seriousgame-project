@@ -1,0 +1,35 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+var lens = Object.FindAnyObjectByType<LensController>();
+void Check(bool ok, string message) { if (!ok) throw new System.Exception(message); }
+async Task Press() {
+    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(Key.Space));
+    await Task.Delay(40);
+    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+    await Task.Delay(40);
+}
+lens.ResetLens();
+Check(!LensController.EarthEye && !lens.HintVisible, "Reset/default hint");
+lens.ShowSpaceHint(); Check(lens.HintVisible, "Explicit hint");
+var began = Time.time;
+await Press();
+Check(lens.IsChanging && !lens.HintVisible, "Space starts animation/hides hint");
+Check(!lens.TrySwap(), "Repeated swap accepted");
+await Press(); await Press();
+await Wait.Until(() => !lens.IsChanging);
+float duration = Time.time - began;
+Check(duration >= 0.6f && duration <= 1.05f, "Duration: " + duration);
+Check(LensController.EarthEye, "Earth after spam");
+var expected = lens.world ? lens.world.wordTableEarth : lens.inspect.wordTableEarth;
+Check(Shader.GetGlobalTexture("_TxWords") == expected, "Wrong earth table");
+Check(expected.graphicsFormat == UnityEngine.Experimental.Rendering.GraphicsFormat.R8_UNorm, "Nonlinear table");
+await Press(); await Wait.Until(() => !lens.IsChanging);
+Check(!LensController.EarthEye, "Return to default");
+await Press(); lens.ResetLens();
+await Task.Delay(950);
+Check(!LensController.EarthEye && !lens.IsChanging && !lens.HintVisible, "Reset during swap");
+Check(Shader.GetGlobalTexture("_TxWords") == (lens.world ? lens.world.wordTable : lens.inspect.wordTable), "Reset globals");
+await Press(); await Wait.Until(() => !lens.IsChanging);
+return new {result="PASS: input, spam, round trip, hint, reset, Linear globals", duration, LensController.EarthEye};

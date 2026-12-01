@@ -58,3 +58,17 @@
 - 검증 순서: 컴파일 성공(신규 코드 경고 없음) → Play 콘솔 에러/경고 0/0 → 각 방향에 실제 D 입력 후 `docs/screens/M1_Front.png`, `M1_Right.png`, `M1_Back.png`, `M1_Left.png` 저장·육안 확인. 추가 `M1_Close.png`, `M1_Hint.png`. 기본눈 바위/등뼈/고래/둥지/비단 표시, 분홍 오류 재질 없음, 경계의 뗏목·바지선·마을 위치 연결 확인. PSX 고유 픽셀 떨림 및 실제 바다 파동과 글자 바다의 평면 차이는 남음.
 - 재현 가능한 자동 검증 원본은 `Assets/Playtest/Editor/Checks/*.cs.txt`와 README에 보관(Temp로 복사 후 Pipeline 실행, 게임 빌드에 미포함). 카메라 정렬/Linear 표/W·S 복귀/회전 중 연타 무시/8회 회전/A 역방향/임시 물체의 호버·클릭·호버 해제 모두 PASS. 2560×1440 Game view에서 2초 표본 약 253.2fps; 빌드 성능 수치는 아님. 기존 RainbowArt Editor obsolete 경고는 보존. 최종 Play 종료, 배경 실행 override·auto tick 해제.
 - 사람에게 안내한 확인 3개: A/D 연타와 회전 손맛, 4면 경계 연결, W 숙임 후 W/S 복귀. 아직 사용자 확인을 받았다는 뜻은 아니며 M1 손맛 판정 대기. 실제 상호작용 대상/갈고리·살펴보기 연결은 M3 범위라 미구현; 호버/클릭 경로는 임시 검증 물체로 확인 후 제거. 다음: 사용자 확인 후 M2 렌즈 교체. M2 코드는 작성하지 않음.
+
+## 2026-12-02 M1 사용자 확인
+
+- M1 사용자 확인 완료: 회전 손맛, 4면 경계, W/S 모두 OK
+- 다음: M2 렌즈 갈아끼우기.
+
+## 2026-12-02 M2 구현·자동 검증 완료 (사용자 손맛 확인 대기)
+
+- `LensController`에 기본눈/아랫눈 상태·교체 중 잠금·전역 글자판/단어표/색·`ResetLens()`를 모음. Space 하나로 기본 0.8초 시험테 교체: 임시 금속색 테 등장 → 옆으로 빠짐/삽입 → 색·단어 변경 → 오른쪽 RawImage 흐림 후 초점 복귀. 연출 중 연타는 예약하지 않고 무시. `clickSound`는 빈 슬롯. `ShowSpaceHint()`만 제공하며 자동 표시는 없음; 첫 페트병 기호 발견 연결은 M3.
+- 세상은 M1의 Linear world 단어표, Inspect 복사본은 Linear inspect 단어표를 사용하며 렌즈 상태를 공유. 카메라 렌더 직전에 해당 표 적용, Inspect 실제 눈 배경은 기본 이미지를 유지. 새 Play는 기본눈으로 시작; 향후 리셋은 `ResetLens()`로 진행 중 연출·힌트·전역 값까지 초기화. M3 오버레이 통합 때 월드의 단일 LensController에 inspect 참조를 연결할 것.
+- `Playtest/Build M2 Lens Connections`로 기존 두 씬에 연결만 갱신, 반복 실행 확인. M0/M1 생성기도 렌즈 연결을 포함. M1 전체 재생성에서 재질 번호 순서 차이를 발견해 이번 작업의 재생성 변경은 되돌리고 M2 연결만 보존. 외부 아트/원본 씬/패키지/설정 변경 없음. 생성된 Unity YAML의 빈 m_Name 뒤 공백은 Unity 기본 직렬화 그대로 유지.
+- 검증: 최종 컴파일 성공 → Play 콘솔 오류/경고 0/0 → 앞쪽 기본눈/아랫눈/교체 68.6% 화면 저장·육안 확인. `M2Verify.cs.txt` 실제 Input System Space 왕복·연타 무시·힌트 호출/숨김·교체 중 리셋·Linear 전역 값 PASS (세상 0.834초, Inspect 0.815초). 아랫눈 상태로 Inspect 씬 전환 시 상태와 inspect 지구 단어표 유지, 기호↔‘병’ 확인. Inspect 두 이미지 왼쪽 반 픽셀 차이 0. 새 Play의 기본눈 초기화 확인. 과거 Pipeline 오류 버퍼는 지우지 않았으며 현재 콘솔 0/0; 외부 아트 obsolete/UAC0005 컴파일 경고는 기존대로 남음. 씬 외부 변경 재로드 팝업 때문에 한 검증 호출이 연결 전 실행돼 실패했으나 팝업 처리·재컴파일·연결 후 재검증 통과.
+- 증거: `docs/screens/M2_Front_Default.png`, `M2_Front_Earth.png`, `M2_Swap_Middle.png`, `M2_Inspect_Default.png`, `M2_Inspect_Earth.png`. 마지막은 Play 종료·Playtest 씬 열림·auto tick 해제·배경 실행 override 복원. 독립 빌드는 이번 범위가 아님.
+- 사람 확인 안내: (1) Space 교체의 0.8초 손맛과 오른쪽만 변화 (2) 연타 무시와 재입력 왕복. 사용자 손맛 확인은 아직 대기이며 합격 확인을 받은 것으로 기록하지 않음. 사용자 요청에 따라 구현·검증 결과 커밋. 다음: M2 손맛 확인 후 M3 페트병 흐름 및 Space 힌트 연결.

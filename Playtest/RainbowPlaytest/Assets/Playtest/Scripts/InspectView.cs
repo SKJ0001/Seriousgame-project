@@ -32,10 +32,8 @@ public class InspectView : MonoBehaviour
     [Header("기계 눈 글자")]
     public Material outlineMat;
     public Texture2D atlas, wordTable, wordTableEarth;
-    public bool earthEye = false;   // false = 기본 눈, true = 바꿔 끼운 눈
+    public bool earthEye => LensController.EarthEye;
     public float poolStart, poolCount;
-    public Color paper = new(0.95f, 0.93f, 0.88f), ink = new(0.13f, 0.20f, 0.38f), accent = new(0.86f, 0.38f, 0.58f);
-    public Color paperEarth = new(0.13f, 0.12f, 0.26f), inkEarth = new(0.93f, 0.91f, 0.98f), accentEarth = new(0.56f, 0.93f, 0.83f);
 
     RenderTexture rtReal, rtText, rtMask, rtB;
     Quaternion rot; float dist;
@@ -47,8 +45,6 @@ public class InspectView : MonoBehaviour
         if (rtReal == null) { rtReal = RT(); rtText = RT(); rtMask = RT(); rtB = RT(); }
         camReal.targetTexture = rtReal; camText.targetTexture = rtText; camMask.targetTexture = rtMask;
         foreach (var c in new[] { camReal, camText, camMask }) c.aspect = (float)width / height;
-        Shader.SetGlobalTexture("_TxAtlas", atlas);
-        Shader.SetGlobalFloat("_TxPoolStart", poolStart); Shader.SetGlobalFloat("_TxPoolCount", poolCount);
         outlineMat.SetTexture("_Mask", rtMask); outlineMat.SetTexture("_BG", bgB);
         outlineMat.SetVector("_Grid", new Vector4(Mathf.Ceil(width / (float)cell), Mathf.Ceil(height / (float)cell), 0, 0));
         ResetPose(); ApplyStyle();
@@ -63,19 +59,15 @@ public class InspectView : MonoBehaviour
         pivot.position = t.position + t.forward * dist; pivot.rotation = rot;
     }
 
-    // 눈 바꿔 끼우기: 단어표와 글자 쪽 색만 바꿈 (화면 짜임은 그대로)
-    public void ApplyEye()
+    public void ApplyBackground(bool textEye)
     {
-        Shader.SetGlobalTexture("_TxWords", earthEye ? wordTableEarth : wordTable);
-        Shader.SetGlobalColor("_TxPaper", earthEye ? paperEarth : paper); Shader.SetGlobalColor("_TxInk", earthEye ? inkEarth : ink);
-        Shader.SetGlobalColor("_TxAccent", earthEye ? accentEarth : accent);
-        // Use a runtime instance so changing eyes never changes the supplied material asset.
-        bgQuad.material.SetTexture("_MainTex", style == Style.B ? bgB : earthEye ? bgAEarth : bgA);
+        // The real eye always keeps its original background.
+        bgQuad.material.SetTexture("_MainTex", style == Style.B ? bgB : textEye && earthEye ? bgAEarth : bgA);
     }
 
     public void ApplyStyle()
     {
-        ApplyEye();
+        ApplyBackground(false);
         camText.enabled = style == Style.A; camMask.enabled = style == Style.B;
         leftImage.texture = rtReal; rightImage.texture = style == Style.A ? rtText : rtB;
     }
@@ -121,7 +113,6 @@ public class InspectView : MonoBehaviour
         dist = Mathf.Clamp(dist - (mouse != null ? mouse.scroll.ReadValue().y : 0f) * zoomPerScrollUnit, minDistance, maxDistance);
         if (keyboard != null && keyboard.rKey.wasPressedThisFrame) { rot = Quaternion.Euler(restEuler); dist = distance; }
         if (keyboard != null && keyboard.tabKey.wasPressedThisFrame) { style = style == Style.A ? Style.B : Style.A; ApplyStyle(); }
-        if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame) { earthEye = !earthEye; ApplyEye(); }
         ApplyPose();
     }
 

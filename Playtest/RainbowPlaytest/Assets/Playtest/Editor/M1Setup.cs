@@ -36,7 +36,7 @@ namespace Rainbow.Playtest
             var chars = File.ReadAllText(Eye + "hangul_atlas_chars.txt").Normalize().Split('|');
             string glyphs = " " + chars[0] + chars[1];
             var table = Table(map, glyphs, false);
-            Table(map, glyphs, true);
+            var earthTable = Table(map, glyphs, true);
             if (!AssetDatabase.IsValidFolder(Root + "Materials")) AssetDatabase.CreateFolder(Root.TrimEnd('/'), "Materials");
             var shader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "Shaders/WorldTextSurface.shader");
             var props = GameObject.Find("Props").transform;
@@ -90,6 +90,10 @@ namespace Rainbow.Playtest
             view.rightImage = Half(canvas.transform, "Right Text", 0.5f);
             view.sky = GameObject.Find("SkyDome").transform;
             view.atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(Eye + "hangul_atlas.png");
+            view.wordTableEarth = earthTable;
+            var lens = rig.AddComponent<LensController>();
+            lens.world = view;
+            lens.blurShader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "Shaders/LensBlur.shader");
             view.wordTable = table; view.poolStart = 1 + chars[0].Length; view.poolCount = chars[1].Length;
             rig.AddComponent<WorldPointer>().view = cam;
             EditorSceneManager.MarkSceneDirty(scene);

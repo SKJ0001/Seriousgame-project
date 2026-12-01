@@ -32,6 +32,11 @@ namespace Rainbow.Playtest
             {
                 view.wordTable = CopyLinearTable("inspect_word_table");
                 view.wordTableEarth = CopyLinearTable("inspect_word_table_earth");
+                var lens = view.GetComponent<LensController>();
+                if (!lens) lens = view.gameObject.AddComponent<LensController>();
+                lens.inspect = view;
+                lens.blurShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Playtest/Shaders/LensBlur.shader");
+                EditorUtility.SetDirty(lens);
                 EditorUtility.SetDirty(view);
             }
             EditorSceneManager.MarkSceneDirty(scene);
