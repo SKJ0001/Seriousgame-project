@@ -37,4 +37,6 @@ Lens rim is temporary procedural UI; `clickSound` is intentionally empty. `LensB
 unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 120 --caller plugin --skill unity-pipeline
 ```
 
-실제 Input System 이벤트로 D 두 번 → 기본 35초 이후 기호/실물 순서 → 레이캐스트 클릭 → 건지기 → 회전/줌 → Space → 우클릭 → 손 칸 재열기 → ESC → 세상 자유 관찰 누적 20초 → 끝 화면을 확인한다. `docs/screens/M3_*.png` 저장. 시간을 줄이거나 내부 상태를 강제로 전환하지 않는다. 손맛·음질 평가는 사람 확인이 필요하다.
+실제 Input System 이벤트로 D 두 번 → 전환 2회 및 시작 10초 이후 기호/실물 순서 → 레이캐스트 클릭 → 건지기 → 회전/줌 → Space → 우클릭 → 손 칸 재열기 → ESC → 세상 자유 관찰 누적 20초 → 끝 화면을 확인한다. `docs/screens/M3_Adjusted_*.png` 저장. 시간을 줄이거나 내부 상태를 강제로 전환하지 않는다. 손맛·음질 평가는 사람 확인이 필요하다.
+
+`M3Timing.cs.txt` → `Temp/M3Timing.cs`, `script run --entry M3Timing.Run`: 새 Play에서 10초만 경과한 경우와 전환 1회만인 경우 미등장, W/W 두 번이면 앞을 보고 있어도 등장, 보지 않은 기호의 힌트 숨김, 장식 부유물의 실제/글자 상하 동기화를 확인한다.

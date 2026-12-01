@@ -13,7 +13,8 @@ namespace Rainbow.Playtest
         public GameObject inspectRoot, realBottle, textBottle;
         public Collider hitBox;
         public LineRenderer hook;
-        [SerializeField] float appearAfter = 35f, symbolLead = 3f, riseSeconds = 2f, hookSeconds = 1.3f;
+        [SerializeField] float appearAfter = 10f, symbolLead = 3f, riseSeconds = 2f, hookSeconds = 1.3f;
+        [SerializeField] int requiredViewChanges = 2;
         [SerializeField] float observeSeconds = 20f, fadeSeconds = 1.5f;
         [SerializeField] Vector3 surfaceDrift = new(1.4f, 0, 0);
         [SerializeField] Vector3 submergedOffset = new(0, -0.4f, 0);
@@ -56,7 +57,7 @@ namespace Rainbow.Playtest
             switch (State)
             {
                 case Phase.Waiting:
-                    if (elapsed >= appearAfter && VisibleOnRight())
+                    if (elapsed >= appearAfter && world.ViewChanges >= requiredViewChanges)
                     {
                         textBottle.SetActive(true); transform.position = surface + submergedOffset;
                         if (surfaceSound) sound.PlayOneShot(surfaceSound);
@@ -70,7 +71,8 @@ namespace Rainbow.Playtest
                 case Phase.Rising:
                     transform.position = Vector3.Lerp(surface, surface + surfaceDrift, Mathf.SmoothStep(0, 1, elapsed / riseSeconds));
                     realBottle.transform.localPosition = Vector3.Lerp(submergedOffset, Vector3.zero, Mathf.SmoothStep(0, 1, elapsed / riseSeconds));
-                    if (elapsed >= riseSeconds) { hitBox.enabled = true; SetPhase(Phase.Floating); }
+                    if (elapsed >= riseSeconds) { hitBox.enabled = true; SetPhase(Phase.Floating);
+                        if (TryGetComponent<SurfaceBob>(out var bob)) bob.enabled = true; }
                     break;
                 case Phase.Hooking:
                     AnimateHook();
@@ -102,6 +104,7 @@ namespace Rainbow.Playtest
         {
             if (State != Phase.Floating || world.Moving) return;
             hitBox.enabled = false; world.enabled = pointer.enabled = false;
+            if (TryGetComponent<SurfaceBob>(out var bob)) bob.enabled = false;
             haulStart = transform.position;
             hookDuration = throwAction && !throwAction.empty ? throwAction.length : hookSound ? Mathf.Max(hookSeconds, hookSound.length) : hookSeconds;
             if (hook) hook.gameObject.SetActive(true);
@@ -176,7 +179,7 @@ namespace Rainbow.Playtest
             float scale = Screen.height / 720f;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             float width = Screen.width / scale;
-            if (State == Phase.Waiting && elapsed >= appearAfter)
+            if ((State == Phase.Symbols || State == Phase.Rising || State == Phase.Floating) && !VisibleOnRight())
                 GUI.Box(new Rect(width / 2 - 150, 40, 300, 45), "Something behind you...  A / D");
             if (State == Phase.Floating && hovered) GUI.Box(new Rect(width / 2 - 90, 560, 180, 36), "Click : retrieve");
             if (State == Phase.Inspecting) GUI.Box(new Rect(width / 2 - 220, 24, 440, 42), "Drag : rotate    Wheel : zoom    Right click / ESC : keep");

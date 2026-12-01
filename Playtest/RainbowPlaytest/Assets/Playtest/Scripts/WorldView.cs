@@ -20,6 +20,7 @@ namespace Rainbow.Playtest
         int side;
         bool moving, close, turned;
         public int Side => side;
+        public int ViewChanges { get; private set; }
         public bool Moving => moving;
 
         void Start()
@@ -49,7 +50,7 @@ namespace Rainbow.Playtest
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / turnSeconds);
                 transform.rotation = Quaternion.Slerp(from, target, t * t * (3 - 2 * t));
-                if (t >= 1) { transform.rotation = target; moving = false; }
+                if (t >= 1) { transform.rotation = target; moving = false; ViewChanges++; }
             }
             else if (Keyboard.current is {} k)
             {

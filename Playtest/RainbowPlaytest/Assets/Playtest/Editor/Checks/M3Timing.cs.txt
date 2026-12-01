@@ -1,0 +1,34 @@
+using System;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+public static class M3Timing
+{
+    public static async Task<object> Run()
+    {
+        var f = UnityEngine.Object.FindAnyObjectByType<BottleFlow>();
+        void Check(bool ok, string msg) { if (!ok) throw new Exception(msg); }
+        async Task Press(Key key) {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(key)); await Task.Delay(70);
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); await Task.Delay(450);
+        }
+        var floats = UnityEngine.Object.FindObjectsByType<SurfaceBob>();
+        Check(floats.Length > 1, "No decorative floaters");
+        var bob = Array.Find(floats, b => b.textTwin != null);
+        Vector3 relative = bob.textTwin.position - bob.transform.position;
+        float y = bob.transform.position.y;
+        while (Time.timeSinceLevelLoad < 11) await Task.Delay(100);
+        Check(f.State == BottleFlow.Phase.Waiting, "Time alone spawned bottle");
+        await Press(Key.W);
+        Check(f.world.ViewChanges == 1 && f.State == BottleFlow.Phase.Waiting, "One transition spawned bottle");
+        await Press(Key.W);
+        Check(f.world.ViewChanges == 2 && f.State == BottleFlow.Phase.Symbols && f.world.Side == 0, "W/W without rear did not spawn");
+        Check(!f.lens.HintVisible, "Hint shown without seeing symbols");
+        await Task.Delay(1000);
+        Check(Mathf.Abs(bob.transform.position.y - y) > 0.0001f, "No bob movement");
+        Check(Vector3.Distance(relative, bob.textTwin.position - bob.transform.position) < 0.0001f, "Real/text bob mismatch");
+        return new {result="PASS: 10s alone blocked; one change blocked; W/W spawns without rear; hint waits for visibility; paired bob", floaters=floats.Length};
+    }
+}

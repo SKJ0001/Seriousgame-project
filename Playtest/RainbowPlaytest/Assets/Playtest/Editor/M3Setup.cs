@@ -49,6 +49,7 @@ namespace Rainbow.Playtest
             bottle.transform.position = new Vector3(-1.4f, 0.3f, -5.2f); bottle.layer = 30;
             var real = UnityEngine.Object.Instantiate(bottleSource.gameObject, bottle.transform);
             var text = UnityEngine.Object.Instantiate(textSource.gameObject, bottle.transform);
+            foreach (var copiedBob in real.GetComponentsInChildren<SurfaceBob>(true)) UnityEngine.Object.DestroyImmediate(copiedBob);
             real.name = "Floating Real"; text.name = "Floating Text";
             real.transform.localPosition = text.transform.localPosition = Vector3.zero;
             real.transform.rotation = text.transform.rotation = bottleSource.rotation;
@@ -70,6 +71,7 @@ namespace Rainbow.Playtest
             hookObject.layer = 0;
             world.camReal.cullingMask |= 1; world.camText.cullingMask |= 1;
 
+            bottle.AddComponent<SurfaceBob>().enabled = false;
             var flow = bottle.AddComponent<BottleFlow>();
             flow.world = world; flow.pointer = world.GetComponent<WorldPointer>(); flow.lens = lens;
             flow.inspect = inspect; flow.inspectRoot = overlay; flow.realBottle = real; flow.textBottle = text;
@@ -79,6 +81,16 @@ namespace Rainbow.Playtest
             serialized.FindProperty("hookSound").objectReferenceValue = Tone("HookPull", 1.3f, 180);
             serialized.FindProperty("slotIcon").objectReferenceValue = Icon();
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            var textWorld = GameObject.Find("Text World").transform;
+            foreach (var prop in GameObject.Find("Props").GetComponentsInChildren<Transform>(true))
+            {
+                if (!(prop.name.StartsWith("Bottle") || prop.name.StartsWith("Buoy") || prop.name.StartsWith("Crate"))) continue;
+                var twin = textWorld.Find(prop.name + "_Text");
+                if (!twin) continue;
+                var bob = prop.GetComponent<SurfaceBob>();
+                if (!bob) bob = prop.gameObject.AddComponent<SurfaceBob>();
+                bob.textTwin = twin;
+            }
             EditorUtility.SetDirty(lens);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
         }
