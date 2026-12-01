@@ -11,15 +11,17 @@ namespace Rainbow.Playtest
         public WorldView world;
         public InspectView inspect;
         [SerializeField, Range(0.6f, 1f)] float swapSeconds = 0.8f;
+        [SerializeField, InspectorName("Lens.FrameGraphic")] Texture2D frameGraphic;
+        [SerializeField, InspectorName("Lens.SwapHandAction")] AnimationClip swapHandAction;
         [SerializeField] AudioClip clickSound; // Temporary empty slot for the lens seating click.
         [SerializeField] Color paper = new(0.95f, 0.93f, 0.88f), ink = new(0.13f, 0.20f, 0.38f), accent = new(0.86f, 0.38f, 0.58f);
         [SerializeField] Color paperEarth = new(0.13f, 0.12f, 0.26f), inkEarth = new(0.93f, 0.91f, 0.98f), accentEarth = new(0.56f, 0.93f, 0.83f);
         const float SeatTime = 0.55f;
         public static bool EarthEye { get; private set; }
         public bool IsChanging { get; private set; }
-        public float Progress => IsChanging ? Mathf.Clamp01(elapsed / swapSeconds) : 0;
+        public float Progress => IsChanging ? Mathf.Clamp01(elapsed / activeSwapSeconds) : 0;
         public bool HintVisible { get; private set; }
-        float elapsed;
+        float elapsed, activeSwapSeconds;
         bool seated;
         Material blur;
         Texture2D ring;
@@ -58,6 +60,8 @@ namespace Rainbow.Playtest
         public bool TrySwap()
         {
             if (IsChanging) return false;
+            // The hand clip is an asset slot; bind its visual rig when the final art arrives.
+            activeSwapSeconds = swapHandAction && !swapHandAction.empty && swapHandAction.length > 0 ? swapHandAction.length : swapSeconds;
             elapsed = 0; seated = false; IsChanging = true; HintVisible = false;
             return true;
         }
@@ -119,18 +123,19 @@ namespace Rainbow.Playtest
         {
             var half = new Rect(Screen.width * 0.5f, 0, Screen.width * 0.5f, Screen.height);
             GUI.BeginGroup(half);
-            if (IsChanging && ring)
+            Texture frame = frameGraphic ? frameGraphic : ring;
+            if (IsChanging && frame)
             {
                 float t = Progress;
                 float size = Mathf.Min(half.width * 0.92f, half.height * 0.8f);
                 float alpha = Mathf.Min(t / 0.12f, (1 - t) / 0.2f);
                 GUI.color = new Color(1, 1, 1, alpha * 0.6f);
                 var seat = new Rect((half.width - size) / 2, (half.height - size) / 2, size, size);
-                GUI.DrawTexture(seat, ring);
+                GUI.DrawTexture(seat, frame);
                 float slide = t < 0.3f ? -Mathf.SmoothStep(0, 1, t / 0.3f) : t < SeatTime ? 1 - Mathf.SmoothStep(0, 1, (t - 0.3f) / (SeatTime - 0.3f)) : 0;
                 seat.x += slide * half.width;
                 GUI.color = new Color(1, 1, 1, alpha);
-                GUI.DrawTexture(seat, ring);
+                GUI.DrawTexture(seat, frame);
                 GUI.color = Color.white;
             }
             if (HintVisible) GUI.Box(new Rect(half.width - 220, half.height - 64, 204, 40), "Space : change lens");

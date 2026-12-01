@@ -26,3 +26,5 @@ Checks: actual Space input, ignored repeated presses, 0.6–1 second duration, r
 `Playtest/Build M2 Lens Connections` updates the two existing scenes without regenerating world geometry/material numbering. Repeated execution is safe. M0/M1 builders also wire the lens when generating their respective scenes. M3 should connect its Inspect overlay to the world's **single** LensController (`world` + `inspect` references); the two standalone scenes currently each have one. Camera callbacks select each view's own Linear table from the shared lens state. Call `ShowSpaceHint()` only at the first bottle-symbol discovery; call `ResetLens()` for the future exhibition reset.
 
 Lens rim is temporary procedural UI; `clickSound` is intentionally empty. `LensBlur.shader` is referenced by the scene component so build stripping cannot discard it. No M3 interaction or standalone build was tested. Final Editor: Play stopped, auto tick off, background override restored.
+
+`M2Slots.cs.txt`를 Temp/M2Slots.cs로 복사해 `script eval --file`로 실행하면 빈 손동작 클립의 0.8초 fallback과 유효한 1.2초 클립 길이 반영·입력 잠금·교체 완료를 검증한다. 임시 클립과 슬롯 변경은 finally에서 정리한다.

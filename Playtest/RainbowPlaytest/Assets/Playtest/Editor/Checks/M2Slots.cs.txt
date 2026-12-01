@@ -1,0 +1,31 @@
+using Rainbow.Playtest;
+using System.Reflection;
+UnityEditor.EditorApplication.isPaused = false;
+var lens = Object.FindAnyObjectByType<LensController>();
+var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+var slot = typeof(LensController).GetField("swapHandAction", flags);
+var duration = typeof(LensController).GetField("activeSwapSeconds", flags);
+var clip = new AnimationClip { legacy = true };
+var original = slot.GetValue(lens);
+void Check(bool ok, string message) { if (!ok) throw new System.Exception(message); }
+try
+{
+    lens.ResetLens();
+    slot.SetValue(lens, clip);
+    lens.TrySwap();
+    Check(Mathf.Approximately((float)duration.GetValue(lens), 0.8f), "Empty clip fallback");
+    lens.ResetLens();
+    clip.SetCurve("", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0, 0, 1.2f, 1));
+    lens.TrySwap();
+    Check(Mathf.Approximately((float)duration.GetValue(lens), 1.2f), "Clip duration ignored");
+    Check(!lens.TrySwap(), "Swap lock lost");
+    await Wait.Until(() => !lens.IsChanging);
+    Check(LensController.EarthEye, "Clip-timed swap incomplete");
+    return "PASS: empty clip fallback, 1.2s clip duration, lock, completion";
+}
+finally
+{
+    slot.SetValue(lens, original);
+    lens.ResetLens();
+    Object.DestroyImmediate(clip);
+}

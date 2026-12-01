@@ -4792,6 +4792,8 @@ MonoBehaviour:
   world: {fileID: 1512377053}
   inspect: {fileID: 0}
   swapSeconds: 0.8
+  frameGraphic: {fileID: 0}
+  swapHandAction: {fileID: 0}
   clickSound: {fileID: 0}
   paper: {r: 0.95, g: 0.93, b: 0.88, a: 1}
   ink: {r: 0.13, g: 0.2, b: 0.38, a: 1}

@@ -72,3 +72,15 @@
 - 검증: 최종 컴파일 성공 → Play 콘솔 오류/경고 0/0 → 앞쪽 기본눈/아랫눈/교체 68.6% 화면 저장·육안 확인. `M2Verify.cs.txt` 실제 Input System Space 왕복·연타 무시·힌트 호출/숨김·교체 중 리셋·Linear 전역 값 PASS (세상 0.834초, Inspect 0.815초). 아랫눈 상태로 Inspect 씬 전환 시 상태와 inspect 지구 단어표 유지, 기호↔‘병’ 확인. Inspect 두 이미지 왼쪽 반 픽셀 차이 0. 새 Play의 기본눈 초기화 확인. 과거 Pipeline 오류 버퍼는 지우지 않았으며 현재 콘솔 0/0; 외부 아트 obsolete/UAC0005 컴파일 경고는 기존대로 남음. 씬 외부 변경 재로드 팝업 때문에 한 검증 호출이 연결 전 실행돼 실패했으나 팝업 처리·재컴파일·연결 후 재검증 통과.
 - 증거: `docs/screens/M2_Front_Default.png`, `M2_Front_Earth.png`, `M2_Swap_Middle.png`, `M2_Inspect_Default.png`, `M2_Inspect_Earth.png`. 마지막은 Play 종료·Playtest 씬 열림·auto tick 해제·배경 실행 override 복원. 독립 빌드는 이번 범위가 아님.
 - 사람 확인 안내: (1) Space 교체의 0.8초 손맛과 오른쪽만 변화 (2) 연타 무시와 재입력 왕복. 사용자 손맛 확인은 아직 대기이며 합격 확인을 받은 것으로 기록하지 않음. 사용자 요청에 따라 구현·검증 결과 커밋. 다음: M2 손맛 확인 후 M3 페트병 흐름 및 Space 힌트 연결.
+
+## 2026-12-02 M2 연출 피드백
+
+- 사용자 피드백: 렌즈 교체할 때 화면을 조금 더 어둡게, 블러도 아주 약간 강화.
+- 갱신된 AGENTS.md 5-6에 따라 시각 다듬기 요청을 `docs/POLISH.md` 3번으로 기록. 구현·타이밍은 변경하지 않음. M-OPS 직전 다듬기에서 적용 예정; M2 기능 합격을 확인받은 것으로 간주하지 않음.
+
+## 2026-12-02 M2 사용자 확인 완료·에셋 슬롯 준비
+
+- M2 사용자 확인 완료
+- AGENTS.md 6장에 따라 LensController에 `Lens.FrameGraphic`(Texture2D) / `Lens.SwapHandAction`(AnimationClip) 직렬화 슬롯 추가. 프레임 슬롯이 비어 있으면 현재 런타임 링을 사용. 손동작 슬롯이 비어 있거나 빈 클립이면 기존 0.8초 교체 유지; 유효한 클립은 시작 시 길이를 읽어 교체 시간에 자동 반영. 손 모델·리그 재생은 아트 수령 후 연결할 자리만 마련했으며 실제 손동작은 이번에 만들지 않음. 두 씬의 슬롯은 비워 둠. ASSETS.md에 타입·연결법·현재 제한 기록.
+- 검증: 컴파일 성공, 최종 Play 콘솔 에러/경고 0/0. M2Verify 실제 Space 왕복·연타 잠금·초기화 통과(0.833초). M2Slots 검증에서 Unity 빈 클립도 length=1을 반환함을 확인하여 empty 검사 추가; 최종 빈 클립 fallback 및 유효 1.2초 클립 길이 반영·잠금·완료 PASS. `docs/screens/M2_EmptySlots.png`에서 기존 링과 오른쪽 연출 유지 육안 확인. Play 종료, auto tick 해제, 배경 실행 override 자동 복원.
+- 다음: M3. 어둡기/블러 강화와 테 모양 다듬기는 POLISH.md에 보류한 상태 유지. 슬롯 추가 외 기능 확장 없음.
