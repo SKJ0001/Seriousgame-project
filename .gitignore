@@ -1,0 +1,11 @@
+# Unity generated files (all nested projects)
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Oo]bj/
+[Bb]uilds/
+[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+*.slnx
+.DS_Store

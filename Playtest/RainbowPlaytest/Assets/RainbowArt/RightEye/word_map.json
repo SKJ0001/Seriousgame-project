@@ -1,0 +1,16 @@
+{
+  "_설명": "오른눈(기계 눈)에 보이는 단어. 눈이 두 개: alien = 기본 눈(처음부터 끼고 있는 기계/외계 눈, 낯선 말), earth = 바꿔 끼운 눈(우리 지구인이 아는 말). 단어가 비어 있으면 그 눈에서는 '모르는 것' → 기호가 뒤섞여 보임 + 강조색. match = 물체 이름이 이 글자로 시작하면 적용. 지금은 임시 단어(사용자가 매핑 줄 예정). 단어를 바꾸면 scripts/make_hangul_atlas.py로 글자판을 다시 만들 것.",
+  "sea": { "alien": "비단", "earth": "기름" },
+  "entries": [
+    { "match": "Building", "alien": "바위", "earth": "건물" },
+    { "match": "Raft", "alien": "등뼈", "earth": "뗏목" },
+    { "match": "LampPost", "alien": "줄기", "earth": "가로등" },
+    { "match": "Village", "alien": "둥지", "earth": "마을" },
+    { "match": "OilBarge", "alien": "고래", "earth": "배" },
+    { "match": "OilBoom", "alien": "목걸이", "earth": "오일펜스" },
+    { "match": "Bottle", "alien": "", "earth": "병" },
+    { "match": "Buoy", "alien": "", "earth": "부표" },
+    { "match": "Crate", "alien": "", "earth": "상자" },
+    { "match": "Tanker", "alien": "", "earth": "유조선" }
+  ]
+}

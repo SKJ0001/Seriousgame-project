@@ -1,0 +1,51 @@
+# 작업 기록
+
+> 형식: `## YYYY-MM-DD M{n} 제목` → 한 일 / 남은 문제 / 다음. 최신이 아래.
+
+## 2026-12-02 준비
+
+- 기획 초안(`DESIGN.md`), 계획(`PLAN.md`), 작업 규칙(`AGENTS.md`) 작성. 팀 확인 전이라 `[가정]` 항목 많음.
+- 다음: M0 세팅.
+
+## 2026-12-02 기획 확정 반영
+
+- 갈림길은 1125 + 아트 README 기준. 렌즈 교체 = Space(시험테 느낌), 페트병 = 클릭 → 갈고리 → 살펴보기 → 손 인벤토리, 세상 글자 = A 방식, 맥 빌드 교실 전시(리셋 키 + 자동 리셋).
+- PLAN에 M-OPS(전시용 마무리) 추가. OPERATOR.md 초안.
+- 다음: 첫 스레드 점검 → M0.
+
+## 2026-12-02 Codex 점검
+
+- 환경: git 2.51.2, Node v22.18.0, Unity CLI 1.0.0(1.1.0 업데이트는 보류), 에디터 6000.6.8f1. 3D drill에 Pipeline 1.0.0-pre.1 → 같은 방식 재사용 가능, 새 프로젝트에도 Pipeline 설치 필요.
+- `unity status` = STATUS_NO_INSTANCES (에디터 꺼져 있었음). 실제 접속은 M0에서 확인.
+- 점검 제안 5개 채택 → DESIGN/PLAN/OPEN_QUESTIONS 반영. 리셋은 동기 씬 재로드 우선.
+- 다음: M0.
+
+## 2026-12-02 M0 로컬 프로젝트 준비 (미완료)
+
+- Unity CLI로 `RainbowPlaytest/` 생성: 6000.6.8f1, 설치된 Universal 3D 템플릿(urp-blank-17.2.6), URP 17.6.0, 새 Input System. `--no-cloud`로 생성하여 Cloud 조직·프로젝트 연결 없음. 상위 `.gitignore`에 Unity 생성 파일 제외 규칙 추가.
+- Pipeline 1.0.0-pre.1은 CLI 최소 버전 제한으로 거절됨. 기본 설치 명령으로 Pipeline 1.0.1 설치 성공. 설치 후 `unity status`는 `STATUS_NO_INSTANCES`: 실제 연결은 아직 미검증.
+- 초기 headless 생성 로그에 `Shader Hidden/ChartRasterizerHardware is not supported: GPU does not support conservative rasterization` 출력. 수정하지 않음. VNTG/RainbowArt는 아직 가져오지 않았으며, 화면·콘솔 검증과 스크린샷 및 커밋은 미완료.
+- 다음: 사용자가 Unity Hub에서 기존 RainbowPlaytest를 열기 → 실제 Pipeline 연결 확인 → VNTG → RainbowArt → Rainbow 메뉴 0 → M0 검증. 새 프로젝트를 다시 만들지 않음.
+
+## 2026-12-02 M0 연결·아트 설치, Inspect 입력 충돌로 미통과
+
+- `unity status`: RainbowPlaytest / 6000.6.8f1 / port 7800 / ready. Pipeline 1.0.1 실제 연결 확인.
+- VNTG → RainbowArt → `Rainbow/0. 프로젝트 설정 (VNTG 연결)` 순서 완료. VNTG 자동 설정 팝업은 Not Now로 닫고 메뉴 0에서 연결. 외부 소스·원본 씬은 수정하지 않음(메뉴 0이 만드는 PSX 설정은 요청된 작업).
+- World Play 렌더 확인, Inspect 초기 화면 확인. 분홍 오류 재질은 보이지 않았음. 스크린샷: `docs/screens/M0_World.png`, `M0_Inspect.png`. 초기 설치 경고: VNTG Reflection Probe Node deprecated, USS text-align 등.
+- Inspect Play에서 `InvalidOperationException: You are trying to read Input using the UnityEngine.Input class, but you have switched active Input handling to Input System package in Player Settings.` 발생. 위치: `Assets/RainbowArt/Inspect/InspectView.cs:98`. 원문은 `docs/screens/M0_Inspect_error.json`. 원본은 구형 Input API를 사용하여 프로젝트의 새 Input System 전용 규칙과 충돌. Play 종료, 콘솔 유지.
+- M0 미통과: Inspect 회전·줌·Space 확인 불가. 커밋하지 않음. 다음 제안: Inspect 씬/스크립트를 Assets/Playtest로 복사한 뒤 입력 부분만 새 Input System으로 변경하여 다시 검증(원본 보존). M1 진행 안 함.
+
+## 2026-12-02 M0 Inspect 복사본 입력 수정, 아랫눈 표시 불일치로 중단
+
+- 사용자 승인에 따라 `Assets/Playtest/Scripts/InspectView.cs`로 복사, Rainbow.Playtest 네임스페이스와 새 Input System 적용. `Editor/M0Setup.cs`의 Playtest/Build M0 Inspect Scene 메뉴가 원본 씬을 복사하고 스크립트 참조만 바꿈. 생성 씬은 `Assets/Playtest/Scenes/M0_Inspect.unity`.
+- 컴파일 성공. 실제 Input System 이벤트로 Space 왕복, 드래그 회전, 휠 줌(거리 0.46→0.43), R 자세 초기화 확인. 현재 Unity 콘솔 에러/경고 0. 과거 원본 씬 입력 오류는 Pipeline 기록에 남아 있으며 수동으로 지우지 않음. 아트 Editor 스크립트의 obsolete 컴파일 경고는 별도 존재.
+- 시각 비교에서 추가 불일치 발견: 아랫눈은 남보라/민트로 전환되지만 기준 그림의 ‘병’ 대신 기호가 표시됨. `inspect_word_table_earth`는 R8 32×32이고 CPU 읽기에서 행 3의 길이=1/255, 첫 글자=33/255로 데이터 존재. 셰이더 또는 텍스처 해석 문제 의심, 원인 미확정. 관련 콘솔 에러 원문은 없음. 셰이더 수정 금지 요청에 따라 수정하지 않고 Play 종료.
+- `docs/screens/M0_Inspect.png` 갱신, `M0_Inspect_Earth.png`에 불일치 증거 저장. M0 합격·커밋·M1 진입 보류. 다음: 현재 6.6 표시 문제의 읽기 전용 원인 조사 또는 아트 검증 버전 6000.3.4f1 비교 여부를 사용자 결정.
+
+## 2026-12-02 M0 완료
+
+- 원인: 단어표의 GPU 형식 R8_SRGB가 숫자 데이터에 색 보정을 적용하여 길이 1을 0으로 읽게 함. 동일 바이트의 Linear R8_UNorm 복사본으로 ‘병’ 표시 정상화 확인. M0Setup이 Assets/Playtest/Data에 두 단어표를 만들고 복사 씬에 연결. 셰이더와 Unity 버전 변경 없음.
+- InspectView 복사본은 새 Input System 및 런타임 배경 재질 인스턴스를 사용. 원본 배경 재질에 렌즈 전환이 저장되지 않도록 하고 원본 재질 복원. 원본 코드와 씬 보존. 메뉴 0의 PSX 설정 두 개만 요청된 재생성 결과로 변경.
+- 검증: Pipeline ready, 최종 새 코드 컴파일 오류/경고 0, Play 콘솔 현재 오류/경고 0. 생성 메뉴 두 번 실행 성공. Space 왕복, 드래그 회전, 휠 줌(0.46→0.43), R 초기화 확인. 기존 아트 Editor 코드의 obsolete 경고는 보존.
+- 사용자 확인: ‘세 가지 모두 됩니다’ — 기호↔병, 회전, 줌 통과. World 및 Inspect 기본눈/아랫눈 스크린샷 확인, 오류 분홍 재질 없음. 증거: docs/screens/M0_World.png, M0_Inspect.png, M0_Inspect_Earth.png. 최종 Play 종료.
+- 상위 Git 저장소의 .gitignore와 Playtest만 첫 커밋. Cloud 연결 없음. 다음은 M1이며 아직 시작하지 않음.
