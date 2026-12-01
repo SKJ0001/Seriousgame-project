@@ -6,6 +6,7 @@ namespace Rainbow.Playtest
     public class WorldPointer : MonoBehaviour
     {
         public Camera view;
+        public BottleJournal journal;
         [SerializeField] float reach = 200f;
         IWorldInteractable hovered;
         Texture2D hoverCursor;
@@ -28,6 +29,7 @@ namespace Rainbow.Playtest
             if (mouse != null)
             {
                 var p = mouse.position.ReadValue();
+                if (journal && journal.BlocksPointer(p)) return;
                 var ray = view.ViewportPointToRay(new Vector3(p.x / Screen.width, p.y / Screen.height, 0));
                 if (Physics.Raycast(ray, out var hit, reach, 1 << 30))
                     next = hit.collider.GetComponentInParent<IWorldInteractable>();

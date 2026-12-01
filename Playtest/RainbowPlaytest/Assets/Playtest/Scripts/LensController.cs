@@ -21,6 +21,7 @@ namespace Rainbow.Playtest
         public bool IsChanging { get; private set; }
         public float Progress => IsChanging ? Mathf.Clamp01(elapsed / activeSwapSeconds) : 0;
         public bool HintVisible { get; private set; }
+        public bool InputBlocked { get; set; }
         float elapsed, activeSwapSeconds;
         bool seated;
         Material blur;
@@ -59,7 +60,7 @@ namespace Rainbow.Playtest
 
         public bool TrySwap()
         {
-            if (IsChanging) return false;
+            if (IsChanging || InputBlocked) return false;
             // The hand clip is an asset slot; bind its visual rig when the final art arrives.
             activeSwapSeconds = swapHandAction && !swapHandAction.empty && swapHandAction.length > 0 ? swapHandAction.length : swapSeconds;
             elapsed = 0; seated = false; IsChanging = true; HintVisible = false;
@@ -68,6 +69,7 @@ namespace Rainbow.Playtest
 
         // M3 calls this only when the first bottle symbols become visible.
         public void ShowSpaceHint() => HintVisible = true;
+        public void HideSpaceHint() => HintVisible = false;
 
         public void ResetLens()
         {
@@ -138,7 +140,7 @@ namespace Rainbow.Playtest
                 GUI.DrawTexture(seat, frame);
                 GUI.color = Color.white;
             }
-            if (HintVisible) GUI.Box(new Rect(half.width - 220, half.height - 64, 204, 40), "Space : change lens");
+            if (HintVisible && !InputBlocked) GUI.Box(new Rect(half.width - 220, half.height - 64, 204, 40), "Space : change lens");
             GUI.EndGroup();
         }
 

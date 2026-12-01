@@ -1,0 +1,5 @@
+result: PASS candidate 숨통 in both tables and inspect; fresh state
+diagnostics: []
+compileMs: 58
+executeMs: 21408
+assemblyName: PipelineRunScript_M4Sumtong_52d88df35901451eada7c2468e1fb688

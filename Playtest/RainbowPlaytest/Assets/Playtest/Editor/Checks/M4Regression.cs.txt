@@ -1,0 +1,23 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+public static class M4Regression {
+ public static async Task<object> Run() {
+  var lens=UnityEngine.Object.FindAnyObjectByType<LensController>();
+  int frame=Time.frameCount; await Task.Delay(200); if(Time.frameCount<=frame) throw new Exception("Frozen");
+  foreach(var t in lens.world ? new[]{lens.world.wordTable,lens.world.wordTableEarth,lens.inspect.wordTable,lens.inspect.wordTableEarth} : new[]{lens.inspect.wordTable,lens.inspect.wordTableEarth})
+   if(t.graphicsFormat!=UnityEngine.Experimental.Rendering.GraphicsFormat.R8_UNorm) throw new Exception("Not linear: "+t.name);
+  lens.ResetLens(); await Task.Delay(150);
+  string view=lens.world?"Front":"Inspect";
+  ScreenCapture.CaptureScreenshot(Path.GetFullPath("../docs/screens/M4_Regression_"+view+"_Default.png")); await Task.Delay(200);
+  InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(Key.Space)); await Task.Delay(70);
+  InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState()); await Task.Delay(1000);
+  if(!LensController.EarthEye)throw new Exception("Swap failed");
+  ScreenCapture.CaptureScreenshot(Path.GetFullPath("../docs/screens/M4_Regression_"+view+"_Earth.png")); await Task.Delay(200);
+  return "PASS frames and Linear tables: "+view;
+ }
+}

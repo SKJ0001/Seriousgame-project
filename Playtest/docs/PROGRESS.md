@@ -107,3 +107,33 @@
 - M3 사용자 확인 완료(등장 조건·부유 흔들림 포함)
 - 사용자 요청에 따라 기존 AGENTS.md 변경과 이 확인 기록을 함께 커밋. 기존 M3 피드백 docs 변경은 이미 커밋된 상태임을 확인.
 - 다음: DESIGN.md 8장 기준 M4 명명 + 도감. 후보 이름 3개·글자판·진행 및 종료 조건·M1~M3 충돌을 먼저 제안하고 사용자 OK 후 구현. 다른 물체 건지기와 UI 보기 다듬기는 이번 범위에서 제외.
+
+## 2026-12-02 M4 명명·도감 구현 및 검증 (사용자 손맛 확인 대기)
+
+- 사용자 승인대로 후보 물씨/숨통/고치 확정. `BottleJournal` + `M4Setup`에 뒤쪽 임시 가방/펼침·도감 추가, 기본눈 살펴보기에서만 빈 항목 1회 생성. 아랫눈부터 보면 손 칸 재살펴보기로 유도. 후보는 클릭 선택만 가능하며 선택 이름은 월드 병 행 9/살펴보기 병 행 3의 런타임 복제 단어표에 반영, 아랫눈은 계속 병. Play 재시작 시 이름·항목 초기화. 원본 아트·ColbyO·패키지·프로젝트 설정 변경 없음.
+- 가방은 갈고리·손 칸 대상에서 제외. 도감 중 회전/월드 클릭/손 칸/Space 차단, 닫은 직후 입력 전달도 차단. 렌즈 교체 중에는 가방 열기 금지. 등장 조건 2회 전환+10초 유지, 가방 조작은 전환 횟수 제외. 명명+아랫눈 병 확인+손 보관 이후 관찰 20초. 도감에서는 정지, 재살펴보기에서는 누적하되 닫은 뒤 끝 화면. 명명 시 이전 Space 힌트를 숨기고, 병 미확인 상태로 25초가 지나면 1회 재표시(도감 중이면 닫은 뒤).
+- 글자판: 네이버 공식 D2Coding 1.3.2 TTC의 Bold(index 1), Pillow 11.3.0 사용. 기존 글자/기호의 셀 픽셀은 원본과 전부 동일, 씨·숨·통·치 추가 후 잉크 영역 존재 확인. `Data/M4/`에 월드/살펴보기 × 두 렌즈의 단어표 4개를 새 글자 목록 기준으로 생성하고 모두 R8_UNorm/Point/Clamp 확인. 기존 R8_SRGB 문제 재발 없음. `Assets/RainbowArt`는 읽기만 함.
+- 검증: 컴파일 오류 0, 새 Playtest 코드 경고 없음(기존 외부 아트 obsolete/UAC0005 경고 보존). 생성 메뉴 2회 실행 성공. 실제 입력 전체 흐름 PASS, 관찰 20.0초, 최종 통과 18,285프레임. 숨통/고치도 각각 새 Play에서 선택·단어표·살펴보기 렌더 PASS; 아랫눈 선행 경로와 새 Play 초기화 확인. 현재 콘솔 에러/경고 0/0, 과거 로그를 지우지 않음. M-OPS의 시작 문구·자동 리셋·독립 맥 빌드는 이번 범위가 아님.
+- 회귀 증거: `docs/screens/M4_Compare_Front_Default.png`, `M4_Compare_Front_Earth.png`, `M4_Compare_Inspect_Default.png`, `M4_Compare_Inspect_Earth.png`. 왼쪽 M2/오른쪽 M4로 직접 확인하여 비단·바위·등뼈 / 기름·건물·뗏목 / 기호 / 병의 표시·색·글자 형태 유지. 바다 파동/촬영 시점·저장 해상도 차이는 있으나 단어 회귀 없음. 원본 M4 화면은 `M4_Regression_*.png`.
+- 기능 증거: `M4_Journal_EmptyEntry.png`, `M4_Journal_Choices.png`, `M4_Journal_Named.png`, `M4_Name_Mulssi.png`, `M4_Sumtong_Name_Sumtong.png`, `M4_Gochi_Name_Gochi.png`, `M4_Named_World.png`, `M4_Named_Earth_Bottle.png`, `M4_Reminder25.png`, `M4_End.png`, `M4_Console.json`. 세 후보·끝 화면 모음은 `M4_Candidates_End_Overview.png`. 재현 코드는 `Editor/Checks/M4*.cs.txt`와 README.
+- ASSETS/POLISH 갱신. 가방 형상·부착/배치·펼침 리그, 도감 패널·폰트·버튼 외형은 최종 UI 교체 때 다듬음. 사용자 손맛 합격은 아직 대기. 다음: 사용자 M4 확인 → UI 전면 교체/다듬기 → M-OPS.
+
+### M4 글자판 재생성 방법
+
+작업 위치는 `Playtest/`. 시스템 Python/폰트는 변경하지 않는다. `Playtest/.gitignore`에서 `/tools/fonts/`, `/tools/.venv/` 제외. 글꼴 출처는 https://github.com/naver/d2-coding-font/releases/tag/VER1.3.2 (원본과 같은 버전으로 고정).
+
+```sh
+mkdir -p tools/fonts
+curl -fL https://github.com/naver/d2-coding-font/releases/download/VER1.3.2/D2Coding-Ver1.3.2-20180524.zip -o tools/fonts/D2Coding-1.3.2.zip
+unzip -p tools/fonts/D2Coding-1.3.2.zip D2Coding/D2Coding-Ver1.3.2-20180524.ttc > tools/fonts/D2Coding-Ver1.3.2-20180524.ttc
+python3 -m venv tools/.venv
+tools/.venv/bin/python -m pip install -r tools/requirements.txt
+tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.py RainbowPlaytest/Assets/Playtest/Data/M4/word_map.json RainbowPlaytest/Assets/Playtest/Data/M4/hangul_atlas.png
+```
+
+- 스크립트 복사본은 자신의 위치에서 `Playtest/tools/fonts/D2Coding-Ver1.3.2-20180524.ttc`를 계산해 사용한다. 원본 스크립트·원본 word_map·원본 글자판은 수정하지 않음.
+- `word_map.json`의 `namingCandidates` 세 단어도 수집하지만 Bottle.alien은 빈 값 유지. 기본 상태에 미리 이름을 넣지 않는다.
+- 생성 후 Unity 메뉴 `Playtest > Build M4 Journal` 실행(단어표 4개 재생성·두 씬/살펴보기 오버레이 연결 포함). 글자판 연결만 갱신하려면 `Build M4 Atlas Connections`. 재생성 후 M4Regression을 두 씬에서 실행하고 M2 네 화면과 비교. 차이가 있으면 다음 작업 중단.
+- UI 확인에 읽은 문서: Unity 6.6 IMGUI Controls / Customize IMGUI controls. UI는 기존 임시 IMGUI 구조를 유지하고 새 Input System으로 입력을 직접 처리한다.
+
+- 최종 M3 회귀: `M3Timing` PASS — 시간만 10초/전환 1회 미등장, 앞쪽 W/W 2회로 등장, 미관측 기호 힌트 숨김, 부유물 9개의 구성 중 실제/글자 쌍 동기화 확인. `M4_M3Timing_Verify.txt` 저장. 최종 Play 종료, auto tick 해제, 배경 실행 override 복원, 콘솔 에러/경고 0/0.

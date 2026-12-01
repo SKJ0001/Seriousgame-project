@@ -31,3 +31,10 @@
 ### M3 슬롯 연결
 
 `Playtest/Build M3 Bottle Flow`가 `Assets/Playtest/` 안에만 임시 에셋을 생성한다. 씬 `M3 Bottle Flow/M3 Bottle`의 `BottleFlow`에 소리·아이콘 슬롯이 있다. 빈 소리는 무음, 빈 아이콘은 Bottle 글자로 동작한다. `hook`은 `Temporary Hook`의 LineRenderer이며 재질은 `Materials/Hook.mat`. `Hook.ThrowAction`은 현재 길이 참조용으로, 최종 모델·리그 클립 재생은 아트 수령 때 연결한다. 생성 메뉴 재실행 시 M3 연결과 슬롯은 임시 기본값으로 재설정되므로 최종 에셋 연결은 생성 후 진행한다.
+
+### M4 가방·도감·글자판
+
+- `M4 Journal Bag`: 뒤쪽 임시 큐브 가방/덮개, `Materials/JournalBag.mat`. 최종 모델·도감 그림으로 교체 예정. `flap` Transform이 덮개 자리이며 `Bag.OpenAction`(AnimationClip), `Bag.OpenSound`(AudioClip)은 빈 슬롯. 빈 클립은 0.3초, 유효 클립은 해당 길이에 맞춰 임시 덮개를 움직임. 실제 리그 재생은 최종 모델 수령 후 연결. 빈 소리는 무음.
+- 도감 UI: 기존 IMGUI + 새 Input System 직접 클릭 처리. 한글 UI는 macOS Apple SD Gothic Neo를 런타임 참조(설치·복사 없음). UI 전면 교체 때 폰트·배치도 교체.
+- `Data/M4/hangul_atlas.png`, `_chars.txt`, `word_map.json`: 원본에서 분리한 글자판·후보 3개. `씨·숨·통·치` 추가. 월드/살펴보기 두 눈의 단어표 4개도 같은 폴더에 Linear R8_UNorm으로 생성. 선택 이름은 런타임 복제 단어표에만 기록하여 다음 Play에 남지 않음.
+- 출처: [네이버 D2Coding 공식 1.3.2 릴리스](https://github.com/naver/d2-coding-font/releases/tag/VER1.3.2), D2Coding Bold(TTC index 1), OFL. `tools/fonts/D2Coding-Ver1.3.2-20180524.ttc`는 생성 전용이며 git 제외. Pillow 11.3.0은 `tools/.venv`에만 설치. 재생성 절차는 PROGRESS M4 항목.

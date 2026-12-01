@@ -1,0 +1,5 @@
+result: {"result":"PASS: 10s alone blocked; one change blocked; W/W spawns without rear; hint waits for visibility; paired bob","floaters":9}
+diagnostics: []
+compileMs: 38
+executeMs: 13007
+assemblyName: PipelineRunScript_M3Timing_06750c7b0ba64cd7bf5db4a6855d681e

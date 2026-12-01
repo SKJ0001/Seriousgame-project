@@ -7,6 +7,7 @@ namespace Rainbow.Playtest
     {
         public enum Phase { Waiting, Symbols, Rising, Floating, Hooking, Inspecting, Hand, Ending, End }
         public WorldView world;
+        public BottleJournal journal;
         public WorldPointer pointer;
         public LensController lens;
         public InspectView inspect;
@@ -51,9 +52,12 @@ namespace Rainbow.Playtest
         void Update()
         {
             elapsed += Time.deltaTime;
-            if (!hinted && (State == Phase.Symbols || State == Phase.Rising || State == Phase.Floating || State == Phase.Inspecting)
+            if (!(journal && journal.IsOpen) && !hinted && (State == Phase.Symbols || State == Phase.Rising || State == Phase.Floating || State == Phase.Inspecting)
                 && !LensController.EarthEye && (State == Phase.Inspecting || VisibleOnRight()))
             { hinted = true; lens.ShowSpaceHint(); }
+            if (journal && journal.Named && journal.EarthSeen && InHand && !journal.IsOpen &&
+                (State == Phase.Hand || State == Phase.Inspecting))
+                ObservationTime = Mathf.Min(observeSeconds, ObservationTime + Time.deltaTime);
             switch (State)
             {
                 case Phase.Waiting:
@@ -83,6 +87,7 @@ namespace Rainbow.Playtest
                         (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)) CloseInspect();
                     break;
                 case Phase.Hand:
+                    if (journal && journal.BlocksPointer(new Vector2(-1, -1))) break;
                     if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
                     {
                         float scale = Screen.height / 720f;
@@ -90,7 +95,7 @@ namespace Rainbow.Playtest
                         if (HandRect(0, Screen.width / scale).Contains(new Vector2(mouse.x / scale, (Screen.height - mouse.y) / scale)))
                         { OpenInspect(); break; }
                     }
-                    ObservationTime += Time.deltaTime;
+                    if (!journal) ObservationTime += Time.deltaTime;
                     if (ObservationTime >= observeSeconds) { world.enabled = pointer.enabled = lens.enabled = false; SetPhase(Phase.Ending); }
                     break;
                 case Phase.Ending:
@@ -172,10 +177,17 @@ namespace Rainbow.Playtest
             RenderTexture.active = previous; RenderTexture.ReleaseTemporary(target); Destroy(read);
         }
 
+        public bool IsHandPoint(Vector2 point)
+        {
+            float scale = Screen.height / 720f;
+            return HandRect(0, Screen.width / scale).Contains(new Vector2(point.x / scale, (Screen.height - point.y) / scale));
+        }
+
         static Rect HandRect(int index, float width) => new Rect(width / 2 - HandSlots * (SlotSize + 8) / 2 + index * (SlotSize + 8), 640, SlotSize, SlotSize);
 
         void OnGUI()
         {
+            if (journal && journal.IsOpen) return;
             float scale = Screen.height / 720f;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             float width = Screen.width / scale;

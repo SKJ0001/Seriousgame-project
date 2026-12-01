@@ -40,3 +40,11 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 실제 Input System 이벤트로 D 두 번 → 전환 2회 및 시작 10초 이후 기호/실물 순서 → 레이캐스트 클릭 → 건지기 → 회전/줌 → Space → 우클릭 → 손 칸 재열기 → ESC → 세상 자유 관찰 누적 20초 → 끝 화면을 확인한다. `docs/screens/M3_Adjusted_*.png` 저장. 시간을 줄이거나 내부 상태를 강제로 전환하지 않는다. 손맛·음질 평가는 사람 확인이 필요하다.
 
 `M3Timing.cs.txt` → `Temp/M3Timing.cs`, `script run --entry M3Timing.Run`: 새 Play에서 10초만 경과한 경우와 전환 1회만인 경우 미등장, W/W 두 번이면 앞을 보고 있어도 등장, 보지 않은 기호의 힌트 숨김, 장식 부유물의 실제/글자 상하 동기화를 확인한다.
+
+## M4 명명·도감과 글자판 회귀
+
+- `M4Regression.cs.txt`: Playtest/M0_Inspect에서 각각 새 Play로 실행. 네 단어표의 Linear R8_UNorm, 프레임 진행, 실제 Space 전환, M2 대비 원본 화면 4장 저장. `M4_Compare_*.png`는 왼쪽 M2/오른쪽 M4를 같은 크기로 나란히 배치한 육안 비교 자료.
+- `M4Verify.cs.txt` → `Temp/M4Verify.cs`, `script run --entry M4Verify.Run --timeout 120`: 실제 키·마우스로 뒤쪽 가방(기록 없음), 도감 입력 차단, 병 건지기, 기본눈 빈 항목, 물씨 선택, 양쪽 단어표/아랫눈 병 보존, 손 칸 충돌 차단, 25초 재안내, 관찰 누적/도감 정지/살펴보기 중 끝 화면 보류, 종료까지 확인. 시간·게임 상태를 강제로 넘기지 않음.
+- `M4Sumtong.cs.txt` / `M4Gochi.cs.txt` → Temp의 `.cs`, 각 새 Play에서 `--entry M4Candidate.Run`: 숨통/고치 선택과 렌더 증거. 숨통은 먼저 아랫눈으로 건진 뒤 기록이 없음을 확인하고, 손 칸에서 기본눈으로 돌아와 항목을 생성하는 추가 경로. 이전 선택이 새 Play에 남지 않는지도 확인.
+- 기존 `M3Timing.cs.txt`도 M4 씬에서 재실행하여 등장 조건과 부유 동기화 회귀 확인.
+- CLI 호출에 `--caller plugin --skill unity-cli` 사용. Play 시작 전 auto tick/배경 실행을 켜고, 종료 후 둘 다 복원. 생성 메뉴는 `Playtest/Build M4 Journal`; M0~M3를 다시 생성했다면 마지막에 M4 메뉴를 다시 실행해 새 글자판/도감 연결을 복구한다.

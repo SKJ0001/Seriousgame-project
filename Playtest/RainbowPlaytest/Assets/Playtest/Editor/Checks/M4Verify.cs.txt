@@ -1,0 +1,51 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+public static class M4Verify
+{
+ public static async Task<object> Run() {
+  var flow=UnityEngine.Object.FindAnyObjectByType<BottleFlow>(); var book=flow.journal; var world=flow.world;
+  void Check(bool ok,string why){if(!ok)throw new Exception(why);}
+  async Task Until(Func<bool> condition,int ms=12000){var end=DateTime.UtcNow.AddMilliseconds(ms);while(!condition()){if(DateTime.UtcNow>end)throw new Exception("Timeout "+flow.State);await Task.Delay(20);}}
+  async Task KeyPress(Key k){InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(k));await Task.Delay(70);InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState());await Task.Delay(100);}
+  async Task Click(Vector2 p,MouseButton b=MouseButton.Left){InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p});await Task.Delay(80);InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p}.WithButton(b));await Task.Delay(80);InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p});await Task.Delay(100);}
+  async Task Gui(float x,float y){float s=Screen.height/720f;await Click(new Vector2(x*s,Screen.height-y*s));}
+  async Task Shot(string name){ScreenCapture.CaptureScreenshot(Path.GetFullPath("../docs/screens/M4_"+name+".png"));await Task.Delay(200);}
+  async Task Bag(){var p=world.camReal.WorldToViewportPoint(book.GetComponent<Collider>().bounds.center);Check(p.z>0&&p.x>0&&p.x<1&&p.y>0&&p.y<1,"Bag outside view: "+p);await Click(new Vector2(p.x*Screen.width,p.y*Screen.height));Check(book.IsOpen,"Bag click failed");}
+  string Decode(Texture2D t,int row){string chars=" "+book.glyphs.text.Split('|')[0];var bytes=t.GetRawTextureData<byte>();string word="";for(int i=0;i<bytes[row*32+31];i++)word+=chars[bytes[row*32+i]];return word;}
+  int frame=Time.frameCount;await Task.Delay(150);Check(Time.frameCount>frame,"Frozen");
+  Check(!book.Discovered&&!book.Named&&!book.EarthSeen,"Dirty start");
+  await KeyPress(Key.D);await Until(()=>!world.Moving);await KeyPress(Key.D);await Until(()=>!world.Moving);
+  await Shot("Bag_Closed"); await Bag(); Check(!book.Discovered,"Early bag created entry");await Shot("Journal_NoEntry");
+  int turns=world.ViewChanges;await KeyPress(Key.D);await KeyPress(Key.Space);Check(world.ViewChanges==turns&&!LensController.EarthEye,"Modal leaked input");
+  await KeyPress(Key.Escape);await Task.Delay(100);Check(!book.IsOpen&&world.enabled,"Bag close did not restore world");
+  await Until(()=>flow.State==BottleFlow.Phase.Floating,18000);
+  var bp=world.camReal.WorldToViewportPoint(flow.hitBox.bounds.center);await Click(new Vector2(bp.x*Screen.width,bp.y*Screen.height));
+  await Until(()=>flow.State==BottleFlow.Phase.Inspecting);await Until(()=>book.Discovered);
+  Check(!book.EarthSeen,"Earth seen without earth lens");await Shot("EntryCreated");
+  await KeyPress(Key.Escape);Check(flow.InHand,"Not in hand");await Bag();
+  await Shot("Journal_EmptyEntry");await Shot("Journal_Choices");
+  Check(flow.ObservationTime==0,"Unnamed timer advanced");
+  float width=Screen.width/(Screen.height/720f);
+  await Gui(width/2-205,405);Check(book.ChosenName=="물씨","Choice failed");Check(!flow.lens.HintVisible,"Old hint was not dismissed on naming");
+  Check(Decode(world.wordTable,9)=="물씨"&&Decode(flow.inspect.wordTable,3)=="물씨","Name tables not updated");
+  Check(Decode(world.wordTableEarth,9)=="병"&&Decode(flow.inspect.wordTableEarth,3)=="병","Earth name changed");await Shot("Journal_Named");
+  await KeyPress(Key.Escape);await Task.Delay(100);await Shot("Named_World");
+  float s=Screen.height/720f;await Click(new Vector2(Screen.width/2-76*s,Screen.height-672*s));Check(flow.State==BottleFlow.Phase.Inspecting,"Hand click conflict");
+  await Shot("Name_Mulssi");Check(!book.IsOpen,"Hand click opened bag");
+  await Until(()=>book.ReminderShown,28000);Check(flow.lens.HintVisible&&!book.EarthSeen,"25s reminder missing");Check(flow.ObservationTime==0,"Ended without earth confirmation");await Shot("Reminder25");
+  await KeyPress(Key.Space);await Until(()=>!flow.lens.IsChanging);await Until(()=>book.EarthSeen);
+  Check(Decode(flow.inspect.wordTableEarth,3)=="병","Not bottle");await Shot("Named_Earth_Bottle");
+  await KeyPress(Key.Space);await Until(()=>!flow.lens.IsChanging);Check(!flow.lens.HintVisible,"Reminder not dismissed");
+  await KeyPress(Key.Escape);await Bag();float observation=flow.ObservationTime;await Task.Delay(500);Check(Mathf.Abs(flow.ObservationTime-observation)<0.05f,"Journal consumed observation time");
+  await KeyPress(Key.Escape);await Task.Delay(100);
+  await Click(new Vector2(Screen.width/2-76*s,Screen.height-672*s));Check(flow.State==BottleFlow.Phase.Inspecting,"Reinspect failed");
+  await Until(()=>flow.ObservationTime>=20,23000);Check(flow.State==BottleFlow.Phase.Inspecting,"Ended during inspect");
+  await KeyPress(Key.Escape);await Until(()=>flow.State==BottleFlow.Phase.End,5000);await Shot("End");
+  return new{result="PASS M4 full flow, modal isolation, naming, 25s reminder, earth confirmation, observation pause and delayed ending",flow.ObservationTime,frames=Time.frameCount-frame};
+ }
+}

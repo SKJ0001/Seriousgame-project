@@ -1,0 +1,5 @@
+result: {"result":"PASS M4 full flow, modal isolation, naming, 25s reminder, earth confirmation, observation pause and delayed ending","ObservationTime":20.0,"frames":18285}
+diagnostics: []
+compileMs: 779
+executeMs: 65603
+assemblyName: PipelineRunScript_M4Verify_be56021df3e1425d97adaee74054c042

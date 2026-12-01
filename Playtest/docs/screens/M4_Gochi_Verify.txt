@@ -1,0 +1,5 @@
+result: PASS candidate 고치 in both tables and inspect; fresh state
+diagnostics: []
+compileMs: 49
+executeMs: 18780
+assemblyName: PipelineRunScript_M4Gochi_5d48b15c5b1a411b842c42dd1743f8de
