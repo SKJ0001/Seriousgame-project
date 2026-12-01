@@ -49,3 +49,12 @@
 - 검증: Pipeline ready, 최종 새 코드 컴파일 오류/경고 0, Play 콘솔 현재 오류/경고 0. 생성 메뉴 두 번 실행 성공. Space 왕복, 드래그 회전, 휠 줌(0.46→0.43), R 초기화 확인. 기존 아트 Editor 코드의 obsolete 경고는 보존.
 - 사용자 확인: ‘세 가지 모두 됩니다’ — 기호↔병, 회전, 줌 통과. World 및 Inspect 기본눈/아랫눈 스크린샷 확인, 오류 분홍 재질 없음. 증거: docs/screens/M0_World.png, M0_Inspect.png, M0_Inspect_Earth.png. 최종 Play 종료.
 - 상위 Git 저장소의 .gitignore와 Playtest만 첫 커밋. Cloud 연결 없음. 다음은 M1이며 아직 시작하지 않음.
+
+## 2026-12-02 M1 구현·자동 검증 완료 (사용자 손맛 확인 대기)
+
+- World 원본을 읽어 `Assets/Playtest/Scenes/Playtest.unity`를 만드는 `Playtest/Build M1 Scene` 메뉴 추가. 원본 생성 메뉴는 호출하지 않으며 RainbowArt/ColbyO 변경 없음. 실제/글자 레이어 30/31, PSX/Default 렌더러 두 카메라와 전체 화면 RT의 절반 UV를 사용. 생성 메뉴 반복 실행 확인. `Camera.CopyFrom`의 변환 이중 적용을 찾아 로컬 위치·회전을 초기화했고, 최종 양쪽 위치·회전·투영 일치를 검증.
+- 새 Input System으로 A/D 0.35초 90° 회전, 회전 중 입력 무시, 자유 커서, 호버/클릭 인터페이스와 호버 화살표, 첫 회전 또는 30초까지 임시 조작 힌트 구현. W는 30분 이내에 고정 위치에서 28° 숙이기 구현: W 재입력 또는 S 복귀. W 무반응 처리 불필요. 속도·각도는 WorldView 직렬화 필드로 조정.
+- M0 sRGB 문제 재발 방지: `Data/world_word_table.asset`, `world_word_table_earth.asset`를 Linear R8_UNorm/Point/Clamp로 생성. 기존 한글 글자판과 임시 단어 그대로 사용, 글자판 재생성 없음. M0 Inspect 복사본 보존. `Shaders/WorldTextSurface.shader`는 원본 복사본에 바다 글자 좌표의 시선 yaw 회전만 추가하여 4면에서 ‘비단’을 바로 읽게 함. 원본 셰이더 수정 없음.
+- 검증 순서: 컴파일 성공(신규 코드 경고 없음) → Play 콘솔 에러/경고 0/0 → 각 방향에 실제 D 입력 후 `docs/screens/M1_Front.png`, `M1_Right.png`, `M1_Back.png`, `M1_Left.png` 저장·육안 확인. 추가 `M1_Close.png`, `M1_Hint.png`. 기본눈 바위/등뼈/고래/둥지/비단 표시, 분홍 오류 재질 없음, 경계의 뗏목·바지선·마을 위치 연결 확인. PSX 고유 픽셀 떨림 및 실제 바다 파동과 글자 바다의 평면 차이는 남음.
+- 재현 가능한 자동 검증 원본은 `Assets/Playtest/Editor/Checks/*.cs.txt`와 README에 보관(Temp로 복사 후 Pipeline 실행, 게임 빌드에 미포함). 카메라 정렬/Linear 표/W·S 복귀/회전 중 연타 무시/8회 회전/A 역방향/임시 물체의 호버·클릭·호버 해제 모두 PASS. 2560×1440 Game view에서 2초 표본 약 253.2fps; 빌드 성능 수치는 아님. 기존 RainbowArt Editor obsolete 경고는 보존. 최종 Play 종료, 배경 실행 override·auto tick 해제.
+- 사람에게 안내한 확인 3개: A/D 연타와 회전 손맛, 4면 경계 연결, W 숙임 후 W/S 복귀. 아직 사용자 확인을 받았다는 뜻은 아니며 M1 손맛 판정 대기. 실제 상호작용 대상/갈고리·살펴보기 연결은 M3 범위라 미구현; 호버/클릭 경로는 임시 검증 물체로 확인 후 제거. 다음: 사용자 확인 후 M2 렌즈 교체. M2 코드는 작성하지 않음.

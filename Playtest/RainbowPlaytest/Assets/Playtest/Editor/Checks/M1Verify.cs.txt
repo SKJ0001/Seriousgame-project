@@ -1,0 +1,73 @@
+using System;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+
+namespace Rainbow.Playtest.Checks
+{
+    // Temporary runtime target; never saved into the scene or included in a build.
+    public class M1Verify : MonoBehaviour, IWorldInteractable
+    {
+        public bool hovered;
+        public int clicks;
+        public void SetHovered(bool value) => hovered = value;
+        public void Click() => clicks++;
+        static void Check(bool condition, string message) { if (!condition) throw new Exception(message); }
+        static async Task KeyPress(Key key, int wait = 450)
+        {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(key));
+            await Task.Delay(40);
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+            await Task.Delay(wait);
+        }
+        public static async Task<string> Run()
+        {
+            var view = UnityEngine.Object.FindAnyObjectByType<WorldView>();
+            Check(view.Side == 0, "Start facing front");
+            Check(Vector3.Distance(view.camReal.transform.position, view.camText.transform.position) < 0.0001f, "Camera position mismatch");
+            Check(Quaternion.Angle(view.camReal.transform.rotation, view.camText.transform.rotation) < 0.001f, "Camera rotation mismatch");
+            Check(view.camReal.projectionMatrix == view.camText.projectionMatrix, "Projection mismatch");
+            Check(!view.wordTable.isDataSRGB, "Word table must be Linear");
+            float pitch = view.transform.eulerAngles.x;
+            await KeyPress(Key.W);
+            Check(Mathf.Abs(view.transform.eulerAngles.x - 28) < 0.01f, "W close view");
+            await KeyPress(Key.S);
+            Check(Mathf.Abs(view.transform.eulerAngles.x - pitch) < 0.01f, "S restore");
+            await KeyPress(Key.W); await KeyPress(Key.W);
+            Check(Mathf.Abs(view.transform.eulerAngles.x - pitch) < 0.01f, "W toggle restore");
+            await KeyPress(Key.D, 20);
+            await KeyPress(Key.A, 20);
+            await KeyPress(Key.D, 20);
+            await Task.Delay(450);
+            Check(view.Side == 1, "Inputs during rotation must be ignored");
+            for (int i = 0; i < 7; i++) await KeyPress(Key.D);
+            Check(view.Side == 0 && Quaternion.Angle(view.transform.rotation, Quaternion.Euler(pitch, 0, 0)) < 0.01f, "Repeated turns drifted");
+            await KeyPress(Key.A);
+            Check(view.Side == 3, "A wraps to left");
+            await KeyPress(Key.D);
+            var dummy = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            dummy.layer = 30;
+            dummy.transform.position = view.camReal.transform.position + view.camReal.transform.forward * 2;
+            var probe = dummy.AddComponent<M1Verify>();
+            try
+            {
+                InputSystem.QueueStateEvent(Mouse.current, new MouseState {position = new Vector2(Screen.width / 2f, Screen.height / 2f)});
+                await Task.Delay(150);
+                Check(probe.hovered, "Hover dispatch failed");
+                InputSystem.QueueStateEvent(Mouse.current, new MouseState {position = new Vector2(Screen.width / 2f, Screen.height / 2f), buttons = 1});
+                await Task.Delay(80);
+                InputSystem.QueueStateEvent(Mouse.current, new MouseState {position = Vector2.zero});
+                await Task.Delay(100);
+                Check(probe.clicks == 1 && !probe.hovered, "Click or hover exit failed");
+            }
+            finally { UnityEngine.Object.Destroy(dummy); }
+            int frames = Time.frameCount;
+            double start = Time.realtimeSinceStartupAsDouble;
+            await Task.Delay(2000);
+            double fps = (Time.frameCount - frames) / (Time.realtimeSinceStartupAsDouble - start);
+            return "PASS: camera alignment, Linear words, W/S toggle, input lock, 8 turns, A wrap, hover/click/exit. Editor FPS=" + fps.ToString("F1");
+        }
+    }
+}

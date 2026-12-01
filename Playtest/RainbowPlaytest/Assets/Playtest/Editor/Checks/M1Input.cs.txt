@@ -1,0 +1,9 @@
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+var keyboard = Keyboard.current;
+InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.D));
+await Task.Delay(70);
+InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+await Task.Delay(500);
+var view = UnityEngine.Object.FindAnyObjectByType<Rainbow.Playtest.WorldView>();
+return new {view.Side, view.Moving, rotation=view.transform.eulerAngles};
