@@ -95,7 +95,7 @@ public class InspectView : MonoBehaviour
 
     [SerializeField] float dragDegreesPerPixel = 0.6f;
     [SerializeField] float keyDegreesPerSecond = 90f;
-    [SerializeField] float zoomPerScrollUnit = 0.00025f;
+    [SerializeField] float zoomPerScrollUnit = 0.00075f;
 
     void Update()
     {

@@ -48,3 +48,5 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 - `M4Sumtong.cs.txt` / `M4Gochi.cs.txt` → Temp의 `.cs`, 각 새 Play에서 `--entry M4Candidate.Run`: 숨통/고치 선택과 렌더 증거. 숨통은 먼저 아랫눈으로 건진 뒤 기록이 없음을 확인하고, 손 칸에서 기본눈으로 돌아와 항목을 생성하는 추가 경로. 이전 선택이 새 Play에 남지 않는지도 확인.
 - 기존 `M3Timing.cs.txt`도 M4 씬에서 재실행하여 등장 조건과 부유 동기화 회귀 확인.
 - CLI 호출에 `--caller plugin --skill unity-cli` 사용. Play 시작 전 auto tick/배경 실행을 켜고, 종료 후 둘 다 복원. 생성 메뉴는 `Playtest/Build M4 Journal`; M0~M3를 다시 생성했다면 마지막에 M4 메뉴를 다시 실행해 새 글자판/도감 연결을 복구한다.
+
+`M4Feedback.cs.txt` → `Temp/M4Feedback.cs`, `--entry M4Feedback.Run`: 새 Play에서 뒤쪽/W로 내려다보기, 가방 갑판 범위·바닥 접촉·두 눈 bounds·앞끝 보존, 도감/명명 실제 클릭, 휠 120 입력의 0.09 거리 변화(3배), 손 아이콘 참조를 확인한다. `M4_Feedback_*.png` 저장.

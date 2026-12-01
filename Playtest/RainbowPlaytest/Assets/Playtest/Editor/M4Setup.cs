@@ -36,6 +36,42 @@ namespace Rainbow.Playtest
             EditorUtility.SetDirty(book); EditorUtility.SetDirty(flow); EditorUtility.SetDirty(flow.pointer);
             EditorSceneManager.MarkSceneDirty(flow.gameObject.scene); EditorSceneManager.SaveScene(flow.gameObject.scene);
             AssetDatabase.SaveAssets();
+            ApplyFeedback();
+        }
+        [MenuItem("Playtest/Apply M4 Feedback")]
+        public static void ApplyFeedback()
+        {
+            const float bagMargin = 0.35f, bagHalfDepth = 0.175f, bagHalfHeight = 0.225f;
+            foreach (string name in new[] { "M0_Inspect", "Playtest" })
+            {
+                var scene = EditorSceneManager.OpenScene(Root + "Scenes/" + name + ".unity");
+                foreach (var root in scene.GetRootGameObjects())
+                foreach (var inspect in root.GetComponentsInChildren<InspectView>(true))
+                {
+                    var serialized = new SerializedObject(inspect);
+                    serialized.FindProperty("zoomPerScrollUnit").floatValue = 0.00075f;
+                    serialized.ApplyModifiedProperties();
+                }
+                var bag = GameObject.Find("M4 Journal Bag");
+                if (bag)
+                {
+                    foreach (string raftName in new[] { "Raft", "Raft_Text" })
+                    {
+                        var raft = GameObject.Find(raftName).GetComponent<Renderer>();
+                        var bounds = raft.bounds;
+                        float rear = Mathf.Min(bounds.min.z, bag.transform.position.z - bagHalfDepth - bagMargin);
+                        float length = bounds.max.z - rear;
+                        var scale = raft.transform.localScale; scale.z *= length / bounds.size.z;
+                        raft.transform.localScale = scale;
+                        raft.transform.position += Vector3.forward * ((bounds.max.z + rear) * 0.5f - raft.bounds.center.z);
+                        EditorUtility.SetDirty(raft.transform);
+                    }
+                    var deck = GameObject.Find("Raft").GetComponent<Renderer>().bounds;
+                    var position = bag.transform.position; position.y = deck.max.y + bagHalfHeight;
+                    bag.transform.position = position; EditorUtility.SetDirty(bag.transform);
+                }
+                EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
+            }
         }
         static void Part(string name, Transform parent, Vector3 position, Vector3 scale, Material mat)
         {

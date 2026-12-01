@@ -38,3 +38,5 @@
 - 도감 UI: 기존 IMGUI + 새 Input System 직접 클릭 처리. 한글 UI는 macOS Apple SD Gothic Neo를 런타임 참조(설치·복사 없음). UI 전면 교체 때 폰트·배치도 교체.
 - `Data/M4/hangul_atlas.png`, `_chars.txt`, `word_map.json`: 원본에서 분리한 글자판·후보 3개. `씨·숨·통·치` 추가. 월드/살펴보기 두 눈의 단어표 4개도 같은 폴더에 Linear R8_UNorm으로 생성. 선택 이름은 런타임 복제 단어표에만 기록하여 다음 Play에 남지 않음.
 - 출처: [네이버 D2Coding 공식 1.3.2 릴리스](https://github.com/naver/d2-coding-font/releases/tag/VER1.3.2), D2Coding Bold(TTC index 1), OFL. `tools/fonts/D2Coding-Ver1.3.2-20180524.ttc`는 생성 전용이며 git 제외. Pillow 11.3.0은 `tools/.venv`에만 설치. 재생성 절차는 PROGRESS M4 항목.
+
+- M4 피드백: 도감의 빈 이름/명명 완료 항목에 `BottleFlow.SlotIcon`(기존 `Hand.SlotIcon`)을 그대로 재사용. 별도 썸네일 에셋 없음. 뒤쪽 갑판 연장은 Playtest 씬의 Raft/Raft_Text Transform만 변경하며 원본 FBX/재질은 보존.

@@ -137,3 +137,11 @@ tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.p
 - UI 확인에 읽은 문서: Unity 6.6 IMGUI Controls / Customize IMGUI controls. UI는 기존 임시 IMGUI 구조를 유지하고 새 Input System으로 입력을 직접 처리한다.
 
 - 최종 M3 회귀: `M3Timing` PASS — 시간만 10초/전환 1회 미등장, 앞쪽 W/W 2회로 등장, 미관측 기호 힌트 숨김, 부유물 9개의 구성 중 실제/글자 쌍 동기화 확인. `M4_M3Timing_Verify.txt` 저장. 최종 Play 종료, auto tick 해제, 배경 실행 override 복원, 콘솔 에러/경고 0/0.
+
+## 2026-12-02 M4 피드백 — 가방 받침·줌 감도·도감 썸네일
+
+- 가방이 뗏목 밖에 있던 배치 오류 수정. Playtest 씬 Raft/Raft_Text의 앞쪽 끝(z=2.2)과 플레이어 위치는 유지하고 뒤쪽을 가방보다 0.35m 여유 있게 연장, 가방 바닥을 갑판 위로 맞춤. 원본 아트 수정 없음. `Playtest/Apply M4 Feedback` 메뉴로 반복 적용 가능, M4 생성 메뉴에도 연결. 두 번 적용해도 추가로 늘어나지 않음.
+- InspectView 휠 감도 0.00025 → 0.00075(3배), 기존 최소/최대 거리 유지. Playtest 오버레이와 M0_Inspect 씬 모두 갱신. 도감의 빈 이름/명명 완료 항목에 기존 손 칸 SlotIcon을 그대로 표시하여 대상을 식별하게 함. 새 이미지 에셋 없음.
+- 검증: 컴파일 오류 0, 새 코드 경고 없음. `M4Feedback.cs.txt` 실제 입력 검사 PASS: 갑판 안 가방 포함/바닥 접촉, 두 눈 뗏목 bounds 일치, 앞쪽 끝 유지, 휠 120 입력에서 거리 0.09 변화, 손 아이콘 참조, 가방 열기/빈 항목/명명/손 칸 재살펴보기. 화면 `M4_Feedback_Bag_Closed.png`, `M4_Feedback_Journal_Choices.png` 직접 확인. 최종 콘솔 에러/경고 0/0, Play 종료·auto tick 해제·배경 실행 override 복원. 전체 종료 흐름은 직전 M4에서 통과했으며 이번에는 변경한 경로를 집중 검증.
+- 사용자 첨부 화면의 `Display 1 / No cameras rendering` 중앙 안내는 확인했으며 POLISH에 후속 제거 작업으로 기록(이번에는 미수정). 다른 물체 건지기도 기존 M3 후속 확장 계획 유지, 아직 미구현. 부표·상자와 손 칸 포화/종료 조건을 함께 정한 뒤 진행.
+- 사용자 확인: (1) 뒤로 돌아 W로 내려다보며 가방의 갑판 배치 (2) 병 살펴보기 휠 감도 (3) 도감 썸네일로 명명 대상 식별. 사용자 손맛 합격은 아직 대기.

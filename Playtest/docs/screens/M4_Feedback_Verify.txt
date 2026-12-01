@@ -1,0 +1,5 @@
+result: PASS deck containment/contact, eyes sync, front edge, 3x wheel, shared thumbnail; candidate 고치 in both tables and inspect; fresh state
+diagnostics: []
+compileMs: 217
+executeMs: 18857
+assemblyName: PipelineRunScript_M4Feedback_c9bc004f687d4a88b74ab746fb0de230

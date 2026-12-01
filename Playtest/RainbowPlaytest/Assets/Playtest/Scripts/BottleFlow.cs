@@ -23,6 +23,7 @@ namespace Rainbow.Playtest
         [SerializeField, InspectorName("Hook.Sound")] AudioClip hookSound;
         [SerializeField, InspectorName("Bottle.SurfaceSound")] AudioClip surfaceSound;
         [SerializeField, InspectorName("Hand.SlotIcon")] Texture2D slotIcon;
+        public Texture2D SlotIcon => slotIcon;
         const int HandSlots = 3;
         const float SlotSize = 64f;
         public Phase State { get; private set; }

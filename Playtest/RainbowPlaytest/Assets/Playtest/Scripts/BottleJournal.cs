@@ -125,7 +125,9 @@ namespace Rainbow.Playtest
                 GUI.Label(new Rect(Panel.x + 20, Panel.y + 20, 420, 40), "가방 속 도감", label);
                 GUI.Box(CloseRect, "닫기", box);
                 string entry = !Discovered ? "아직 기록이 없습니다.\n기본눈으로 이름 없는 물건을 살펴보세요." : Named ? "기록 01\n" + ChosenName : "기록 01\n이름: __________";
-                GUI.Label(new Rect(Panel.x + 30, Panel.y + 80, 600, 110), entry, label);
+                if (Discovered && flow.SlotIcon)
+                    GUI.DrawTexture(new Rect(Panel.x + 65, Panel.y + 85, 96, 96), flow.SlotIcon, ScaleMode.ScaleToFit);
+                GUI.Label(new Rect(Panel.x + (Discovered ? 185 : 30), Panel.y + 80, Discovered ? 445 : 600, 110), entry, label);
                 if (Discovered && !Named) for (int i = 0; i < Candidates.Length; i++) GUI.Box(OptionRect(i), Candidates[i], box);
                 if (Named) GUI.Label(new Rect(Panel.x + 30, Panel.y + 210, 600, 80), "이름을 붙였습니다.\n손 칸의 물건을 다시 살펴보세요.", label);
                 GUI.Label(new Rect(Panel.x + 30, Panel.y + 300, 600, 30), "우클릭 / ESC : 닫기", label);

@@ -1294,7 +1294,7 @@ MonoBehaviour:
   poolCount: 48
   dragDegreesPerPixel: 0.6
   keyDegreesPerSecond: 90
-  zoomPerScrollUnit: 0.00025
+  zoomPerScrollUnit: 0.00075
 --- !u!4 &1785533884
 Transform:
   m_ObjectHideFlags: 0
