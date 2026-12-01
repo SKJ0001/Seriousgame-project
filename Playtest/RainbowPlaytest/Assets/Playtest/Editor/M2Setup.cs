@@ -22,7 +22,11 @@ namespace Rainbow.Playtest
                         view.wordTableEarth = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Playtest/Data/world_word_table_earth.asset");
                     }
                     foreach (var view in root.GetComponentsInChildren<InspectView>(true))
-                        Connect(view.gameObject).inspect = view;
+                    {
+                        var world = UnityEngine.Object.FindAnyObjectByType<WorldView>();
+                        if (view.overlay && world) Connect(world.gameObject).inspect = view;
+                        else Connect(view.gameObject).inspect = view;
+                    }
                 }
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);

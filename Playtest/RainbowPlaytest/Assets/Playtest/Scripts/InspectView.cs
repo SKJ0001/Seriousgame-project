@@ -15,6 +15,8 @@ public class InspectView : MonoBehaviour
 {
     public enum Style { A, B }
     public Style style = Style.A;
+    public bool overlay;
+    Material backgroundInstance;
 
     [Header("물건 (같은 자리에 세 벌: 실제 / 글자 / 마스크)")]
     public Transform pivot;                  // 돌아가는 중심 (세 벌의 부모)
@@ -42,7 +44,9 @@ public class InspectView : MonoBehaviour
 
     public void Init()
     {
-        if (rtReal == null) { rtReal = RT(); rtText = RT(); rtMask = RT(); rtB = RT(); }
+        if (rtReal == null) { rtReal = RT(); rtText = RT(); rtMask = RT(); rtB = RT();
+            outlineMat = new Material(outlineMat);
+            backgroundInstance = new Material(bgQuad.sharedMaterial); bgQuad.sharedMaterial = backgroundInstance; }
         camReal.targetTexture = rtReal; camText.targetTexture = rtText; camMask.targetTexture = rtMask;
         foreach (var c in new[] { camReal, camText, camMask }) c.aspect = (float)width / height;
         outlineMat.SetTexture("_Mask", rtMask); outlineMat.SetTexture("_BG", bgB);
@@ -112,8 +116,15 @@ public class InspectView : MonoBehaviour
         rot = Quaternion.AngleAxis(yaw, t.up) * Quaternion.AngleAxis(pitch, t.right) * rot;   // 화면 기준으로 돌림
         dist = Mathf.Clamp(dist - (mouse != null ? mouse.scroll.ReadValue().y : 0f) * zoomPerScrollUnit, minDistance, maxDistance);
         if (keyboard != null && keyboard.rKey.wasPressedThisFrame) { rot = Quaternion.Euler(restEuler); dist = distance; }
-        if (keyboard != null && keyboard.tabKey.wasPressedThisFrame) { style = style == Style.A ? Style.B : Style.A; ApplyStyle(); }
+        if (!overlay && keyboard != null && keyboard.tabKey.wasPressedThisFrame) { style = style == Style.A ? Style.B : Style.A; ApplyStyle(); }
         ApplyPose();
+    }
+
+    void OnDestroy()
+    {
+        foreach (var rt in new[] { rtReal, rtText, rtMask, rtB })
+            if (rt) { rt.Release(); Destroy(rt); }
+        if (backgroundInstance) { Destroy(backgroundInstance); Destroy(outlineMat); }
     }
 
     void LateUpdate() => UpdateOutline();   // 마스크는 한 프레임 늦게 반영 (눈에 띄지 않음)

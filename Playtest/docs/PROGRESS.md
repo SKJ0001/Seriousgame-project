@@ -84,3 +84,12 @@
 - AGENTS.md 6장에 따라 LensController에 `Lens.FrameGraphic`(Texture2D) / `Lens.SwapHandAction`(AnimationClip) 직렬화 슬롯 추가. 프레임 슬롯이 비어 있으면 현재 런타임 링을 사용. 손동작 슬롯이 비어 있거나 빈 클립이면 기존 0.8초 교체 유지; 유효한 클립은 시작 시 길이를 읽어 교체 시간에 자동 반영. 손 모델·리그 재생은 아트 수령 후 연결할 자리만 마련했으며 실제 손동작은 이번에 만들지 않음. 두 씬의 슬롯은 비워 둠. ASSETS.md에 타입·연결법·현재 제한 기록.
 - 검증: 컴파일 성공, 최종 Play 콘솔 에러/경고 0/0. M2Verify 실제 Space 왕복·연타 잠금·초기화 통과(0.833초). M2Slots 검증에서 Unity 빈 클립도 length=1을 반환함을 확인하여 empty 검사 추가; 최종 빈 클립 fallback 및 유효 1.2초 클립 길이 반영·잠금·완료 PASS. `docs/screens/M2_EmptySlots.png`에서 기존 링과 오른쪽 연출 유지 육안 확인. Play 종료, auto tick 해제, 배경 실행 override 자동 복원.
 - 다음: M3. 어둡기/블러 강화와 테 모양 다듬기는 POLISH.md에 보류한 상태 유지. 슬롯 추가 외 기능 확장 없음.
+
+## 2026-12-02 M3 구현·전체 흐름 검증 완료 (사용자 손맛 확인 대기)
+
+- `Playtest/Build M3 Bottle Flow` 메뉴로 기존 Playtest 씬에만 흐름 추가. 기본 35초 이후 뒤쪽을 실제로 보면 오른쪽 기호 먼저 3초 → 실물 떠오름/경계로 이동 2초 → 클릭하면 1.3초 자동 갈고리 → 살펴보기. 재생성 반복 확인. 원본 아트·M0 씬·외부 셰이더·패키지 변경 없음. 기존 장식 병은 그대로이며 상호작용 대상은 새 병 하나뿐.
+- M0 Inspect 복사본을 동일 씬의 분리된 오버레이에 연결하고 M2 LensController 하나를 공유. 살펴보기 직전의 두 눈 화면을 저해상도 캡처·블러·어둡게 처리해 배경으로 사용. 회전/줌, 기본눈 기호↔아랫눈 ‘병’, 첫 기호의 ShowSpaceHint(), 우클릭/ESC 종료, 화면 아래 3칸 중 병 칸 클릭 재열기 구현. 오버레이에서는 Tab 비교 모드 비활성화. 손에 넣은 뒤 세상 자유 관찰 누적 20초(재살펴보기 중 정지) → 1.5초 페이드 → 임시 영문 끝 화면/피드백 2개. 시작 문구·자동 리셋은 M-OPS 범위로 남김.
+- 갈고리는 임시 LineRenderer, 소리 2개는 합성 WAV, 손 아이콘은 임시 Texture2D. ASSETS.md에 슬롯과 교체법·길이 연동 기록. 최종 리그 클립은 아직 없으며 Hook.ThrowAction은 길이 참조 자리. 보기·음질·영문 UI 다듬기는 POLISH.md 4~6. 기존 한글 글자판/단어 변경 없음.
+- 검증: 컴파일 성공 → Play 콘솔 에러/경고 0/0 → 실제 Input System 키/마우스로 처음부터 끝 화면까지 PASS. `Editor/Checks/M3Verify.cs.txt`에 재현 절차 저장. 기호 선행/클릭 잠금/레이캐스트 건짐/회전·줌/렌즈 공유/우클릭·ESC/손 칸 재열기/관찰 시간/끝 화면 확인. 최종 자유 관찰 20.00038초, 13,096프레임 진행. 첫 검증에서 손 칸 IMGUI 클릭 경로 실패를 발견하여 새 Input System 직접 입력으로 수정 후 전체 재검증 통과. 실제/글자 병 변환값 일치 확인, 파동에 가리는 정도를 줄이기 위해 수면 높이 조정 후 다시 전체 통과.
+- 증거: `docs/screens/M3_Symbols.png`, `M3_Floating.png`, `M3_Hook.png`, `M3_Inspect_Default.png`, `M3_Inspect_Earth.png`, `M3_Hand.png`, `M3_End.png`, `M3_Console.json`. 화면 직접 확인: 오른쪽 기호, 경계의 병, 갈고리, 살펴보기 기호/‘병’, 손 3칸, 끝 화면 표시. 기존 외부 RainbowArt obsolete/UAC0005 컴파일 경고는 보존. 과거 Pipeline 버퍼는 지우지 않았으며 최종 현재 콘솔 0/0. Play 종료, auto tick 해제, 배경 실행 override 복원. Unity가 추가한 무관한 URP 설정 직렬화는 복원.
+- 사람 확인 안내: (1) Play 후 D 두 번, 약 35초 뒤 병 클릭/갈고리 (2) 드래그·휠·Space 후 우클릭/ESC (3) 손 칸 재열기와 20초 후 끝 화면. 손맛·음질의 사용자 합격은 아직 대기. 독립 맥 빌드·전시 리셋은 미검증/미구현. 다음: 사용자 M3 확인 → POLISH 다듬기 → M-OPS. 사용자 기존 AGENTS.md 수정은 커밋에서 제외하고 M3 작업 경로만 커밋.

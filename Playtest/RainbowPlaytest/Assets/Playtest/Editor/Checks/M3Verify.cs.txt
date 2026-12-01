@@ -1,0 +1,76 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+public static class M3Verify
+{
+    public static async Task<object> Run()
+    {
+        var flow = UnityEngine.Object.FindAnyObjectByType<BottleFlow>();
+        var world = flow.world;
+        void Check(bool ok, string why) { if (!ok) throw new Exception(why); }
+        async Task Until(Func<bool> condition, int ms = 10000) {
+            var end = DateTime.UtcNow.AddMilliseconds(ms);
+            while (!condition()) { if (DateTime.UtcNow > end) throw new Exception("State timeout: " + flow.State); await Task.Delay(20); }
+        }
+        async Task KeyPress(Key key) {
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(key)); await Task.Delay(70);
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState()); await Task.Delay(70);
+        }
+        async Task MouseClick(Vector2 pos, MouseButton button = MouseButton.Left) {
+            InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = pos }); await Task.Delay(80);
+            InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = pos }.WithButton(button)); await Task.Delay(80);
+            InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = pos }); await Task.Delay(80);
+        }
+        async Task Shot(string name) {
+            ScreenCapture.CaptureScreenshot(Path.GetFullPath("../docs/screens/M3_" + name + ".png")); await Task.Delay(180);
+        }
+        int first = Time.frameCount; await Task.Delay(150); Check(Time.frameCount > first, "Player loop frozen");
+        Check(UnityEngine.Object.FindObjectsByType<LensController>(FindObjectsInactive.Include).Length == 1, "Multiple lenses");
+        Check(flow.State == BottleFlow.Phase.Waiting && !LensController.EarthEye, "Fresh start");
+        await KeyPress(Key.D); await Until(() => !world.Moving);
+        await KeyPress(Key.D); await Until(() => !world.Moving);
+        Check(world.Side == 2, "Rear turn");
+        await Until(() => flow.State == BottleFlow.Phase.Symbols && flow.PhaseTime > 2, 45000);
+        Check(!flow.realBottle.activeSelf && flow.textBottle.activeSelf, "Symbols first");
+        Check(flow.lens.HintVisible, "First symbols hint"); await Shot("Symbols");
+        await Until(() => flow.State == BottleFlow.Phase.Floating);
+        Check(flow.realBottle.activeSelf && flow.hitBox.enabled, "Surface/click availability"); await Shot("Floating");
+        Vector3 p = world.camReal.WorldToViewportPoint(flow.hitBox.bounds.center);
+        await MouseClick(new Vector2(p.x * Screen.width, p.y * Screen.height));
+        Check(flow.State == BottleFlow.Phase.Hooking, "Raycast click did not hook");
+        await Until(() => flow.PhaseTime > 0.6f); await Shot("Hook");
+        await Until(() => flow.State == BottleFlow.Phase.Inspecting);
+        Check(!world.enabled && !flow.pointer.enabled, "World input not locked");
+        Check(!flow.inspect.camMask.enabled && flow.inspect.style == Rainbow.Playtest.InspectView.Style.A, "Overlay A only");
+        await Shot("Inspect_Default");
+        var pose = flow.inspect.pivot.rotation;
+        var center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = center }.WithButton(MouseButton.Left)); await Task.Delay(60);
+        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = center + new Vector2(50,20), delta = new Vector2(50,20) }.WithButton(MouseButton.Left)); await Task.Delay(60);
+        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = center }); await Task.Delay(60);
+        Check(Quaternion.Angle(pose, flow.inspect.pivot.rotation) > 1, "Drag rotation");
+        float distance = Vector3.Distance(flow.inspect.pivot.position, flow.inspect.camReal.transform.position);
+        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = center, scroll = new Vector2(0,120) }); await Task.Delay(100);
+        Check(Vector3.Distance(flow.inspect.pivot.position, flow.inspect.camReal.transform.position) < distance, "Wheel zoom");
+        await KeyPress(Key.Tab); Check(flow.inspect.style == Rainbow.Playtest.InspectView.Style.A, "Tab exposed B");
+        await KeyPress(Key.Space); await Until(() => !flow.lens.IsChanging);
+        Check(LensController.EarthEye && !flow.lens.HintVisible, "Shared lens swap"); await Shot("Inspect_Earth");
+        await MouseClick(center, MouseButton.Right);
+        Check(flow.State == BottleFlow.Phase.Hand && flow.InHand, "Right click to hand");
+        Check(LensController.EarthEye && world.enabled, "Lens did not persist to world"); await Shot("Hand");
+        float observation = flow.ObservationTime;
+        float scale = Screen.height / 720f;
+        await MouseClick(new Vector2(Screen.width / 2 - 76 * scale, Screen.height - 672 * scale));
+        Check(flow.State == BottleFlow.Phase.Inspecting, "Hand slot reopen");
+        await Task.Delay(300); Check(flow.ObservationTime < observation + 1, "Inspect consumed observation time");
+        await KeyPress(Key.Escape); Check(flow.State == BottleFlow.Phase.Hand, "ESC to hand");
+        await Until(() => flow.State == BottleFlow.Phase.End, 25000);
+        Check(flow.ObservationTime >= 20 && flow.ObservationTime < 20.2f, "20 second observation");
+        await Shot("End");
+        return new { result = "PASS: sequence, right-only lead, raycast hook, drag/zoom, single shared lens, RMB/ESC, hand reopen, 20s observation, end", flow.ObservationTime, frames = Time.frameCount - first };
+    }
+}

@@ -28,3 +28,13 @@ Checks: actual Space input, ignored repeated presses, 0.6–1 second duration, r
 Lens rim is temporary procedural UI; `clickSound` is intentionally empty. `LensBlur.shader` is referenced by the scene component so build stripping cannot discard it. No M3 interaction or standalone build was tested. Final Editor: Play stopped, auto tick off, background override restored.
 
 `M2Slots.cs.txt`를 Temp/M2Slots.cs로 복사해 `script eval --file`로 실행하면 빈 손동작 클립의 0.8초 fallback과 유효한 1.2초 클립 길이 반영·입력 잠금·교체 완료를 검증한다. 임시 클립과 슬롯 변경은 finally에서 정리한다.
+
+## M3 전체 흐름
+
+`M3Verify.cs.txt`를 `Temp/M3Verify.cs`로 복사하고 Playtest 씬에서 새 Play를 시작한 직후 실행:
+
+```sh
+unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 120 --caller plugin --skill unity-pipeline
+```
+
+실제 Input System 이벤트로 D 두 번 → 기본 35초 이후 기호/실물 순서 → 레이캐스트 클릭 → 건지기 → 회전/줌 → Space → 우클릭 → 손 칸 재열기 → ESC → 세상 자유 관찰 누적 20초 → 끝 화면을 확인한다. `docs/screens/M3_*.png` 저장. 시간을 줄이거나 내부 상태를 강제로 전환하지 않는다. 손맛·음질 평가는 사람 확인이 필요하다.
