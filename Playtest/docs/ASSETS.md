@@ -44,3 +44,9 @@
 ### POLISH P1 눈 분리
 
 - `Materials/Text_Utility.mat`: 가방/덮개와 임시 갈고리의 기계 눈용 TextSurface 재질. 실물 재질은 유지하며 교체 시 글자 복사본도 함께 유지한다. `TextHook.source`로 현재 줄의 위치를 동기화. 최종 생성 모델 교체는 P7.
+
+### POLISH P2 저사양 복사본
+
+- `Data/Budget/`: 바다 flipbook/배경 PNG와 대응 재질은 원본 복사본이며 최대 512px import. 소스 PNG 자체 해상도는 보존되어 재import 값으로 교체 가능. 한글 D2Coding 글자판은 그대로.
+- `OilSeaTile_Low.asset`(858삼각형), `BottleInspect_Low.asset`(1000삼각형): 원본 위치 양자화 후 퇴화면 제거, UV/서브메시 유지. 세상 실제/글자 및 살펴보기 세 벌이 각각 같은 복사본을 참조. 최종 소품 교체 시 같은 예산 검사 적용.
+- 기존 BottleSurface/HookPull 임시 WAV는 Vorbis quality 0.5. 소리 내용은 P9에서 교체 예정.

@@ -11,6 +11,7 @@ namespace Rainbow.Playtest
         public Transform sky;
         public Texture2D atlas, wordTable, wordTableEarth;
         public float poolStart, poolCount;
+        [SerializeField] int renderHeight = 240;
         [SerializeField] float turnSeconds = 0.35f;
         [SerializeField] float nearPitch = 28f;
         [SerializeField] float hintSeconds = 30f;
@@ -31,7 +32,7 @@ namespace Rainbow.Playtest
 
         void Resize()
         {
-            int w = Mathf.Max(2, Screen.width), h = Mathf.Max(2, Screen.height);
+            int h = Mathf.Max(2, renderHeight), w = Mathf.Max(2, Mathf.RoundToInt(h * Screen.width / (float)Screen.height));
             if (realRT != null && realRT.width == w && realRT.height == h) return;
             Release();
             realRT = new RenderTexture(w, h, 24) { filterMode = FilterMode.Point };

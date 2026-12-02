@@ -153,3 +153,15 @@ tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.p
 - 모든 비활성 포함 layer31 Renderer 재질 검사 + 월드 글자 카메라 mask 검사 추가. Play 진입 시 자동 검사. 잘못된 일반 재질/레이어0 mask를 넣은 음성 검증에서 각각 탐지 후 원상복구 PASS. RT 두 눈과 별도로 cullingMask=0 Display Output 카메라 추가; 실제 Game View 창 캡처에서 중앙 No cameras rendering 없음 확인.
 - 검증: 컴파일 오류 0(기존 외부 경고 유지), 실제 입력으로 시작→건짐→명명→25초 재안내→아랫눈 확인→관찰 20초→끝 화면 PASS(18,436프레임). 최종 현재 콘솔 에러/경고 0/0. POLISH_P1_*.png, POLISH_P1_Verify.txt, POLISH_P1_Console.json 저장. 참고: 끝 문구/UI는 P8 전 기존 상태.
 - 미커밋 M-OPS 원본은 Temp/PolishBaseline에 백업. 기존 변경은 작업트리에 보존하고 씬/문서의 P1 변경만 인덱스에 분리. 리셋·빌드 변경 없음. 다음: P2 저사양 기준.
+
+## 2026-12-02 POLISH P2 완료 — 저사양 기준·에디터 검증
+
+- 출력 목표 1280×720/30fps, 현재 60Hz 디스플레이는 vSyncCount=2로 적용. PerformanceBudget의 출력 크기/목표 fps를 직렬화해 한 곳에서 조정. 에디터 Game View 1280×720 프리셋 설정. 실제 전체화면 Screen.SetResolution 경로는 빌드 금지에 따라 M-OPS에서 검증한다. 60/120Hz 기준 약 30fps이며 다른 주사율은 정수 vSync 분주로 근사됨.
+- WorldView 두 눈 RT를 높이 240(16:9에서 427×240)으로 제한. 살펴보기 두 눈은 상세 물체 가독성용 852×480 유지; 사용하지 않는 B/마스크 RT는 B 모드일 때만 할당. 배경은 기존 256×144 일회 캡처/블러 유지. Sun 한 개만 활성, 모든 렌더러 실시간 그림자 꺼짐.
+- 원본 아트는 읽기만 함. Data/Budget에 바다/살펴보기 배경 텍스처·재질 복사하고 최대 512px로 import(바다 4×4 각 프레임 128px). 메시 위치 양자화와 퇴화면 제거로 바다 타일 2048→858, 상세 병 1048→1000삼각형; UV/서브메시·양쪽 동일 메시 유지, 실제 이미지에서 형태 확인. 기존 두 효과음은 Vorbis 품질 0.5로 import. M4 재생성 후 P1/P2 적용 연결.
+- 검증: 컴파일 오류 0 → 실제 입력 처음~끝 70.35초/2099프레임 전체 PASS(25초 재안내/관찰 20초 포함) → 현재 콘솔 에러·경고 0/0. 720p·두 눈 RT 크기·1000삼각형 이하·B RT 미할당·vSync/프레임 목표 검사 통과. POLISH_P2_*.png 육안 확인, Verify/Console/Profile 저장.
+- 프로파일러 최종 표본(각 36~37프레임): 세상 CPU 작업 평균 2.27ms/최대 9.56ms, GPU 평균 15.05ms/최대 23.28ms; 살펴보기 CPU 평균 2.67ms/최대 10.19ms, GPU 평균 16.14ms/최대 20.13ms. 대기 포함 Main Thread 평균 약 33.30ms(30fps). 에디터 측정의 짧은 표본이며 P10에서 완성 콘텐츠로 재측정한다. GPU 최악 표본은 예산의 약 70%여서 후속 효과 추가 후 다시 확인해야 한다.
+- 검사 시행착오: 첫 검사의 mesh.triangles 접근이 Read/Write 금지 메시에서 오류 발생 → GetIndexCount 합산으로 수정하고 새 Play 전체 재검증. 재컴파일 직후 CLI 도메인 재로드 연결 실패 1회 → stopped/ready 확인 후 새 Play로 재검증. 과거 로그는 지우지 않았고 최종 Play 에러 0. Unity가 비운 preloadedAssets만 최초 백업 값으로 복원(기존 M-OPS 설정 보존).
+- 참고 문서: Unity CLI playmode-verification-loop.md, Pipeline commands/scripts.md·capture.md·editor-lifecycle-and-observability.md, Unity 6000.6 QualitySettings.vSyncCount / ProfilerRecorder / FrameTimingManager 공식 API. 30fps 대기 시간과 CPU 실제 작업 시간을 구분해 기록했다.
+- **새 채팅 인계:** 대화 맥락이 길어져 P3의 큰 흐름 변경 전에 검증된 P2까지 커밋하고 멈춘다. P1/P2 체크 완료, **다음은 POLISH_SPEC 12장 P3**. P3 이후 P4→P5→P6 후보 제안 STOP까지 진행. P6/P8/P10 STOP만 사용자 확인. P3의 사진/팔 최종 아트는 P7이므로 단계 흐름 검증용 임시 모델과 교체 슬롯부터 준비할 것. P6 전 이름·글자판은 임의 확정하지 않는다.
+- 작업트리에 중단된 M-OPS 변경이 의도적으로 남아 있다. `Temp/PolishBaseline/manifest.json` 및 `tracked.patch`와 파일 복사본이 최초 기준. 이번 P1/P2 커밋은 씬의 Exhibition Session, 기존 입력/리셋·빌드 수정과 문서의 M-OPS 기록을 포함하지 않도록 부분 스테이징했다. 다음도 `git add Playtest` 전체 추가 금지; 기존 변경을 보존하며 해당 작업만 분리할 것. Play 정지, auto tick/배경 실행 override 해제. 빌드하지 않음.

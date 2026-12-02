@@ -26,7 +26,7 @@ public class InspectView : MonoBehaviour
     [Header("카메라 / 화면")]
     public Camera camReal, camText, camMask;
     public RawImage leftImage, rightImage;
-    public int width = 1280, height = 720, cell = 14;
+    public int width = 852, height = 480, cell = 14;
 
     [Header("배경 (어둡게 흐린 그림, A판·B판)")]
     public Renderer bgQuad; public Texture2D bgA, bgB, bgAEarth;
@@ -44,12 +44,12 @@ public class InspectView : MonoBehaviour
 
     public void Init()
     {
-        if (rtReal == null) { rtReal = RT(); rtText = RT(); rtMask = RT(); rtB = RT();
+        if (rtReal == null) { rtReal = RT(); rtText = RT();
             outlineMat = new Material(outlineMat);
             backgroundInstance = new Material(bgQuad.sharedMaterial); bgQuad.sharedMaterial = backgroundInstance; }
-        camReal.targetTexture = rtReal; camText.targetTexture = rtText; camMask.targetTexture = rtMask;
+        camReal.targetTexture = rtReal; camText.targetTexture = rtText;
         foreach (var c in new[] { camReal, camText, camMask }) c.aspect = (float)width / height;
-        outlineMat.SetTexture("_Mask", rtMask); outlineMat.SetTexture("_BG", bgB);
+        outlineMat.SetTexture("_BG", bgB);
         outlineMat.SetVector("_Grid", new Vector4(Mathf.Ceil(width / (float)cell), Mathf.Ceil(height / (float)cell), 0, 0));
         ResetPose(); ApplyStyle();
     }
@@ -72,6 +72,11 @@ public class InspectView : MonoBehaviour
     public void ApplyStyle()
     {
         ApplyBackground(false);
+        if (style == Style.B && !rtMask)
+        {
+            rtMask = RT(); rtB = RT(); camMask.targetTexture = rtMask;
+            outlineMat.SetTexture("_Mask", rtMask);
+        }
         camText.enabled = style == Style.A; camMask.enabled = style == Style.B;
         leftImage.texture = rtReal; rightImage.texture = style == Style.A ? rtText : rtB;
     }

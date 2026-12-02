@@ -1,0 +1,12 @@
+world Main Thread: samples=36 meanMs=33.3320948333333 maxMs=35.170833
+world CPU Main Thread Frame Time: samples=37 meanMs=1.93123708108108 maxMs=8.268459
+world GPU Frame Time: samples=37 meanMs=12.5314724864865 maxMs=16.353125
+inspect Main Thread: samples=36 meanMs=33.3011376666667 maxMs=34.364625
+inspect CPU Main Thread Frame Time: samples=37 meanMs=1.86380056756757 maxMs=3.235583
+inspect GPU Frame Time: samples=37 meanMs=13.5019353243243 maxMs=16.029166
+world Main Thread: samples=36 meanMs=33.3094930555555 maxMs=34.861375
+world CPU Main Thread Frame Time: samples=37 meanMs=2.27454281081081 maxMs=9.559381
+world GPU Frame Time: samples=37 meanMs=15.0467190810811 maxMs=23.280583
+inspect Main Thread: samples=36 meanMs=33.3031307777778 maxMs=34.623416
+inspect CPU Main Thread Frame Time: samples=37 meanMs=2.67405618918919 maxMs=10.185081
+inspect GPU Frame Time: samples=37 meanMs=16.1441402702703 maxMs=20.130958

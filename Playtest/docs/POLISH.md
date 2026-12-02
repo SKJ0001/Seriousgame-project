@@ -32,3 +32,5 @@
 
 - 최신 작업·완료 체크는 POLISH_SPEC.md 12장을 따른다. 이전 [아트] 대기는 해당 명세의 자체 생성 방침으로 대체한다.
 - P1 완료: 갈색 가방의 오른눈 유입 제거, layer31 재질/mask 자동 검사, Display Output 추가. 실제 Game View의 No cameras rendering 제거 확인. 증거: screens/POLISH_P1_*.png.
+
+- P2 완료: 저해상도 양쪽 렌더·30fps 목표·그림자 제거·메시/텍스처 복사본 예산 적용. 처음~끝 통과, 콘솔 0/0, CPU/GPU 표본 기록. 기존 회색/영문 UI는 P8 교체 전 상태. 다음 P3.
