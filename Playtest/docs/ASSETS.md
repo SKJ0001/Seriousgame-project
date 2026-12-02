@@ -40,3 +40,7 @@
 - 출처: [네이버 D2Coding 공식 1.3.2 릴리스](https://github.com/naver/d2-coding-font/releases/tag/VER1.3.2), D2Coding Bold(TTC index 1), OFL. `tools/fonts/D2Coding-Ver1.3.2-20180524.ttc`는 생성 전용이며 git 제외. Pillow 11.3.0은 `tools/.venv`에만 설치. 재생성 절차는 PROGRESS M4 항목.
 
 - M4 피드백: 도감의 빈 이름/명명 완료 항목에 `BottleFlow.SlotIcon`(기존 `Hand.SlotIcon`)을 그대로 재사용. 별도 썸네일 에셋 없음. 뒤쪽 갑판 연장은 Playtest 씬의 Raft/Raft_Text Transform만 변경하며 원본 FBX/재질은 보존.
+
+### POLISH P1 눈 분리
+
+- `Materials/Text_Utility.mat`: 가방/덮개와 임시 갈고리의 기계 눈용 TextSurface 재질. 실물 재질은 유지하며 교체 시 글자 복사본도 함께 유지한다. `TextHook.source`로 현재 줄의 위치를 동기화. 최종 생성 모델 교체는 P7.

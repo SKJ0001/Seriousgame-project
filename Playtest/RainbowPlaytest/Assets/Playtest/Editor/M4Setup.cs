@@ -37,6 +37,7 @@ namespace Rainbow.Playtest
             EditorSceneManager.MarkSceneDirty(flow.gameObject.scene); EditorSceneManager.SaveScene(flow.gameObject.scene);
             AssetDatabase.SaveAssets();
             ApplyFeedback();
+            PolishEyes.Apply();
         }
         [MenuItem("Playtest/Apply M4 Feedback")]
         public static void ApplyFeedback()
@@ -75,7 +76,7 @@ namespace Rainbow.Playtest
         }
         static void Part(string name, Transform parent, Vector3 position, Vector3 scale, Material mat)
         {
-            var part = GameObject.CreatePrimitive(PrimitiveType.Cube); part.name = name; part.layer = 0;
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube); part.name = name; part.layer = 30;
             part.transform.SetParent(parent, false); part.transform.localPosition = position; part.transform.localScale = scale;
             Object.DestroyImmediate(part.GetComponent<Collider>()); part.GetComponent<Renderer>().sharedMaterial = mat;
         }

@@ -27,3 +27,8 @@
 
 - 첨부 화면의 중앙 `Display 1 / No cameras rendering` 안내를 확인. 화면을 가리므로 후속 제거 필요. 현재 두 카메라가 RenderTexture로 출력하는 구성과 Unity Game View의 디스플레이 직접 출력 여부를 조사할 것. 원인은 아직 확정하지 않았으며 이번 요청대로 기록만 한다. 실제 에디터 Game View에서도 제거됐는지 확인해야 함(이전 저장 스크린샷에는 표시되지 않았음).
 - 다른 수면 물체 건지기는 PLAN의 M3 후속 확장에 유지. 현재 주인공 병 하나만 가능. 작은 부표·상자부터 검토하되 대상/개수·모델·손 칸 포화·종료 조건을 확정한 뒤 구현한다.
+
+## 2026-12-02 POLISH_SPEC 우선 적용
+
+- 최신 작업·완료 체크는 POLISH_SPEC.md 12장을 따른다. 이전 [아트] 대기는 해당 명세의 자체 생성 방침으로 대체한다.
+- P1 완료: 갈색 가방의 오른눈 유입 제거, layer31 재질/mask 자동 검사, Display Output 추가. 실제 Game View의 No cameras rendering 제거 확인. 증거: screens/POLISH_P1_*.png.

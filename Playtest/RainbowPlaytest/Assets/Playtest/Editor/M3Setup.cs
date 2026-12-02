@@ -67,9 +67,8 @@ namespace Rainbow.Playtest
             material.SetColor("_BaseColor", new Color(0.7f, 0.75f, 0.8f));
             hook.sharedMaterial = material; hook.startWidth = hook.endWidth = 0.025f; hook.useWorldSpace = true;
             hook.shadowCastingMode = ShadowCastingMode.Off;
-            // The temporary metal hook is visible to both eyes.
-            hookObject.layer = 0;
-            world.camReal.cullingMask |= 1; world.camText.cullingMask |= 1;
+            // P1: physical props must never enter the text camera.
+            world.camReal.cullingMask = 1 << 30; world.camText.cullingMask = 1 << 31;
 
             bottle.AddComponent<SurfaceBob>().enabled = false;
             var flow = bottle.AddComponent<BottleFlow>();

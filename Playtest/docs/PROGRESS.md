@@ -145,3 +145,11 @@ tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.p
 - 검증: 컴파일 오류 0, 새 코드 경고 없음. `M4Feedback.cs.txt` 실제 입력 검사 PASS: 갑판 안 가방 포함/바닥 접촉, 두 눈 뗏목 bounds 일치, 앞쪽 끝 유지, 휠 120 입력에서 거리 0.09 변화, 손 아이콘 참조, 가방 열기/빈 항목/명명/손 칸 재살펴보기. 화면 `M4_Feedback_Bag_Closed.png`, `M4_Feedback_Journal_Choices.png` 직접 확인. 최종 콘솔 에러/경고 0/0, Play 종료·auto tick 해제·배경 실행 override 복원. 전체 종료 흐름은 직전 M4에서 통과했으며 이번에는 변경한 경로를 집중 검증.
 - 사용자 첨부 화면의 `Display 1 / No cameras rendering` 중앙 안내는 확인했으며 POLISH에 후속 제거 작업으로 기록(이번에는 미수정). 다른 물체 건지기도 기존 M3 후속 확장 계획 유지, 아직 미구현. 부표·상자와 손 칸 포화/종료 조건을 함께 정한 뒤 진행.
 - 사용자 확인: (1) 뒤로 돌아 W로 내려다보며 가방의 갑판 배치 (2) 병 살펴보기 휠 감도 (3) 도감 썸네일로 명명 대상 식별. 사용자 손맛 합격은 아직 대기.
+
+## 2026-12-02 POLISH P1 완료 — 최신 명세 적용·눈 재질 분리
+
+- M4 사용자 확인 완료. 사용자 지시로 POLISH_SPEC.md가 DESIGN.md보다 우선하며 이전 UI 제안은 보류. [제안]은 조정 가능 기본값으로 구현, [질문]은 추천값과 이유 기록. P6/P8/P10 STOP 외에는 순서대로 진행, 빌드 금지.
+- 원인: M3 갈고리를 양쪽에 보이게 하려고 두 월드 카메라에 layer 0을 추가했고, M4 갈색 가방/덮개도 layer 0이어서 오른쪽에 유입됨. 장식 Crate 3개는 이미 글자 재질 정상. 실물은 30, 글자는 31만 렌더하도록 수정. 가방/덮개 및 갈고리에 TextSurface 복사본 추가, 덮개/줄 움직임 동기화. P1 생성 메뉴 2회 반복 통과.
+- 모든 비활성 포함 layer31 Renderer 재질 검사 + 월드 글자 카메라 mask 검사 추가. Play 진입 시 자동 검사. 잘못된 일반 재질/레이어0 mask를 넣은 음성 검증에서 각각 탐지 후 원상복구 PASS. RT 두 눈과 별도로 cullingMask=0 Display Output 카메라 추가; 실제 Game View 창 캡처에서 중앙 No cameras rendering 없음 확인.
+- 검증: 컴파일 오류 0(기존 외부 경고 유지), 실제 입력으로 시작→건짐→명명→25초 재안내→아랫눈 확인→관찰 20초→끝 화면 PASS(18,436프레임). 최종 현재 콘솔 에러/경고 0/0. POLISH_P1_*.png, POLISH_P1_Verify.txt, POLISH_P1_Console.json 저장. 참고: 끝 문구/UI는 P8 전 기존 상태.
+- 미커밋 M-OPS 원본은 Temp/PolishBaseline에 백업. 기존 변경은 작업트리에 보존하고 씬/문서의 P1 변경만 인덱스에 분리. 리셋·빌드 변경 없음. 다음: P2 저사양 기준.
