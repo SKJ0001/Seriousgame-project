@@ -1,0 +1,8 @@
+M3 Bottle before=M3 Bottle pos=(660.83, 270.33) bounds=Center: (-0.18, 0.39, -5.70), Extents: (0.47, 0.37, 0.67) phase=Floating item=Floating block=False
+after mouse=(660.83, 270.33) phase=Hooking pointer=False moving=False lens=False journal=False
+P3 Buoy before=P3 Buoy pos=(795.27, 260.51) bounds=Center: (-1.35, 0.30, -5.70), Extents: (0.55, 0.56, 0.54) phase=Floating item=Floating block=False
+after mouse=(795.27, 260.51) phase=Hooking pointer=False moving=False lens=False journal=False
+P3 FamilyPhoto before=P3 FamilyPhoto pos=(804.08, 241.20) bounds=Center: (-1.35, 0.23, -5.40), Extents: (0.39, 0.12, 0.32) phase=Floating item=Floating block=False
+after mouse=(804.08, 241.20) phase=Hooking pointer=False moving=False lens=False journal=False
+M4 Journal Bag before=M4 Journal Bag pos=(425.63, 18.43) bounds=Center: (0.65, 0.49, -2.30), Extents: (0.33, 0.28, 0.20) phase=Hand item= block=False
+after mouse=(425.63, 18.43) phase=Hand pointer=False moving=False lens=False journal=True

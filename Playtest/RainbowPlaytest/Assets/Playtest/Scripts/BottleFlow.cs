@@ -26,6 +26,8 @@ namespace Rainbow.Playtest
         [SerializeField] Vector3 submergedOffset = new(0, -1.2f, 0);
         [SerializeField, InspectorName("Hook.ThrowAction")] AnimationClip throwAction;
         [SerializeField, InspectorName("Hook.Sound")] AudioClip hookSound;
+        [SerializeField] AudioClip catchSound;
+        bool hookCaught;
         [SerializeField, InspectorName("Bottle.SurfaceSound")] AudioClip surfaceSound;
         [SerializeField, InspectorName("Hand.SlotIcon")] Texture2D slotIcon;
         public Texture2D SlotIcon => slotIcon;
@@ -50,7 +52,7 @@ namespace Rainbow.Playtest
             surface = transform.position;
             realBottle.SetActive(false); textBottle.SetActive(false);
             hitBox.enabled = false; if (hook) hook.gameObject.SetActive(false); inspectRoot.SetActive(false);
-            sound = gameObject.AddComponent<AudioSource>(); sound.playOnAwake = false;
+            sound = gameObject.AddComponent<AudioSource>(); sound.playOnAwake = false; sound.volume = 0.55f;
         }
 
         void SetPhase(Phase next) { State = next; elapsed = 0; }
@@ -130,12 +132,13 @@ namespace Rainbow.Playtest
             hookDuration = throwAction && !throwAction.empty ? throwAction.length : hookSound ? Mathf.Max(hookSeconds, hookSound.length) : hookSeconds;
             if (hook) hook.gameObject.SetActive(true);
             if (hookSound) sound.PlayOneShot(hookSound);
-            SetPhase(Phase.Hooking); AnimateHook();
+            hookCaught = false; SetPhase(Phase.Hooking); AnimateHook();
         }
 
         void AnimateHook()
         {
             float t = Mathf.Clamp01(elapsed / hookDuration);
+            if (!hookCaught && t >= 0.45f) { hookCaught = true; if (catchSound) sound.PlayOneShot(catchSound); }
             var cam = world.camReal.transform;
             Vector3 hand = cam.position + cam.forward * 0.6f - cam.up * 0.45f - cam.right * 0.25f;
             Vector3 tip;

@@ -1,0 +1,60 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+public static class PolishP9Verify
+{
+ public static async Task<object> Run(int route=0){
+  var f=UnityEngine.Object.FindAnyObjectByType<BottleFlow>();var w=f.world;var j=f.journal;
+  string prefix=Path.GetFullPath("../docs/screens/POLISH_P9_"+route+"_");File.WriteAllText(prefix+"Verify.txt","");File.WriteAllText(prefix+"Input.txt","");
+  void Check(bool ok,string message){if(!ok)throw new Exception(message);File.AppendAllText(prefix+"Verify.txt","PASS "+message+"\n");}
+  async Task Until(Func<bool> predicate,int ms=23000){var end=DateTime.UtcNow.AddMilliseconds(ms);while(!predicate()){if(DateTime.UtcNow>end)throw new Exception("Timeout "+f.State);await Task.Delay(20);}}
+  async Task Frames(int count=2){int end=Time.frameCount+count;await Until(()=>Time.frameCount>=end,4000);}
+  async Task KeyPress(Key key){var keyboard=Keyboard.current;InputSystem.QueueStateEvent(keyboard,new KeyboardState(key));await Until(()=>keyboard[key].isPressed,4000);await Frames();InputSystem.QueueStateEvent(keyboard,new KeyboardState());await Until(()=>!keyboard[key].isPressed,4000);await Frames();}
+  async Task Click(Vector2 p){var mouse=Mouse.current;InputSystem.QueueStateEvent(mouse,new MouseState{position=p});await Frames();InputSystem.QueueStateEvent(mouse,new MouseState{position=p}.WithButton(MouseButton.Left));await Until(()=>mouse.leftButton.isPressed,4000);await Frames();InputSystem.QueueStateEvent(mouse,new MouseState{position=p});await Until(()=>!mouse.leftButton.isPressed,4000);await Frames();}
+  async Task Gui(float x,float y){float s=Screen.height/720f;await Click(new Vector2(x*s,Screen.height-y*s));}
+  async Task Target(Collider hit){var p=w.camReal.WorldToViewportPoint(hit.bounds.center);Check(p.z>0&&p.x>0&&p.x<1&&p.y>0&&p.y<1,"Target visible "+hit.name);var point=new Vector2(p.x*Screen.width,p.y*Screen.height);var ray=w.camReal.ViewportPointToRay(p);Physics.Raycast(ray,out var before,200,1<<30);File.AppendAllText(prefix+"Input.txt",$"{hit.name} before={before.collider?.name} pos={point} bounds={hit.bounds} phase={f.State} item={hit.GetComponent<SalvageItem>()?.State} block={j.BlocksPointer(point)}\n");await Click(point);File.AppendAllText(prefix+"Input.txt",$"after mouse={Mouse.current.position.ReadValue()} phase={f.State} pointer={f.pointer.enabled} moving={w.Moving} lens={f.lens.IsChanging} journal={j.IsOpen}\n");}
+  async Task Shot(string name){ScreenCapture.CaptureScreenshot(prefix+name+".png");await Task.Delay(200);}
+  string Decode(Texture2D table,int row){string chars=" "+j.glyphs.text.Split('|')[0];var bytes=table.GetRawTextureData<byte>();return new string(Enumerable.Range(0,bytes[row*32+31]).Select(i=>chars[bytes[row*32+i]]).ToArray());}
+  var ui=PaperUI.Instance;Check(ui&&ui.font.name.Contains("NeoDunggeunmo")&&ui.paperTexture&&ui.cursor.width>=36,"Paper UI assets and 36px cursor");
+  await Shot("Start");await Task.Delay(300);Check(!ui.Started&&ui.Elapsed==0&&f.CollectedCount==0,"Start screen holds gameplay and day timer");
+  if(!f.enabled){await Click(new Vector2(Screen.width/2,Screen.height/2));await Until(()=>f.enabled);Check(ui.Started,"Opening click starts PaperUI");}
+  int frame=Time.frameCount;await Task.Delay(100);Check(Time.frameCount>frame,"Live frames");
+  Check(f.items.All(i=>!i.Named)&&!j.AllCollectedNamed,"Fresh unnamed session");
+  Check(UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude).Count(l=>l.enabled)==1,"One active audio listener");
+  var sea=UnityEngine.Object.FindAnyObjectByType<SeaAmbience>().source;
+  foreach(var pair in new[]{(obj:(UnityEngine.Object)f,field:"hookSound"),(obj:(UnityEngine.Object)f,field:"catchSound"),(obj:(UnityEngine.Object)f,field:"surfaceSound"),(obj:(UnityEngine.Object)j,field:"openSound"),(obj:(UnityEngine.Object)f.lens,field:"clickSound")}) Check(new UnityEditor.SerializedObject(pair.obj).FindProperty(pair.field).objectReferenceValue!=null,"Audio slot "+pair.field);
+  string[] earth={"병","부표","상자","가족사진","팔"};
+  for(int i=0;i<5;i++){var item=f.items[i];Check(Decode(w.wordTable,item.wordRow)==""&&Decode(w.wordTableEarth,item.wordRow)==earth[i],"Initial alien/earth mapping "+earth[i]);Check(item.namingCandidates.Length==3&&item.namingCandidates.All(n=>n.All(c=>j.glyphs.text.Split('|')[0].Contains(c))),"Candidate glyphs "+earth[i]);}
+
+  foreach(var mesh in UnityEngine.Resources.FindObjectsOfTypeAll<Mesh>().Where(m=>UnityEditor.AssetDatabase.GetAssetPath(m).Contains("Data/PolishArt/"))) Check(mesh.triangles.Length/3<=1000,"Triangle budget "+mesh.name+" "+mesh.triangles.Length/3);
+  var texture=UnityEditor.AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Playtest/Data/PolishArt/FamilyPhoto.png");Check(texture.width<=128&&texture.height<=128,"Photo 128px");
+  var visual=f.hook.GetComponent<HookMeshVisual>();Check(visual&&visual.ropeSegments.Length==4&&!f.hook.enabled,"Mesh hook and rope");
+  await Shot("RegressionWorldDefault");await KeyPress(Key.Space);await Until(()=>f.lens.Progress>=0.37f);await Shot("LensReach");await Until(()=>f.lens.Progress>=0.55f);await Shot("LensCovered");await Until(()=>!f.lens.IsChanging);await Shot("RegressionWorldEarth");await KeyPress(Key.Space);await Until(()=>!f.lens.IsChanging);
+  await KeyPress(Key.D);await Until(()=>!w.Moving);await KeyPress(Key.D);await Until(()=>!w.Moving);
+  for(int stage=0;stage<3;stage++){
+   await Until(()=>f.State==BottleFlow.Phase.Floating);Check(sea.isPlaying&&sea.loop&&Mathf.Abs(sea.volume-0.4f)<0.001f,"Sea playing at forty percent");
+   var item=f.items.Where(i=>i.stage==stage).ToArray()[stage==0?0:route];
+   await Target(item.hitBox);await Shot("HookThrow"+stage);await Until(()=>f.PhaseTime>=0.7f);await Shot("HookHaul"+stage);await Until(()=>f.State==BottleFlow.Phase.Inspecting);await Shot("Inspect"+stage);
+   if(stage==0){await Shot("RegressionInspectDefault");await KeyPress(Key.Space);await Until(()=>!f.lens.IsChanging);await Shot("RegressionInspectEarth");await KeyPress(Key.Space);await Until(()=>!f.lens.IsChanging);}
+   await KeyPress(Key.Escape);Check(j.IsOpen&&j.PendingItem==item,"Immediate naming on inspect close "+stage);await Shot("Choices"+stage);
+   int turns=w.ViewChanges;float elapsed=f.PhaseTime;
+   await KeyPress(Key.D);await KeyPress(Key.Space);await KeyPress(Key.Escape);
+   Check(j.IsOpen&&j.PendingItem==item&&!LensController.EarthEye&&w.ViewChanges==turns&&Mathf.Abs(f.PhaseTime-elapsed)<0.02f,"Naming modal contains input and stage timer");
+   string chosen=item.namingCandidates[stage];await Gui(435+stage*205,405);
+   Check(!j.IsOpen&&item.ChosenName==chosen&&Decode(w.wordTable,item.wordRow)==chosen,"Choice writes correct word row: "+chosen);
+   Check(Decode(w.wordTableEarth,item.wordRow)==earth[Array.IndexOf(f.items,item)],"Earth name unchanged");
+   Check(stage==2||f.ObservationTime==0,"No premature ending");
+  }
+  Check(j.AllCollectedNamed&&f.items.Count(i=>i.Named)==3,"All three collected items named");
+  Check(f.items.Where(i=>!i.InHand).All(i=>!i.Named&&Decode(w.wordTable,i.wordRow)==""),"Rejected items remain unnamed");
+  await Target(j.GetComponent<Collider>());Check(j.IsOpen&&!j.PendingItem,"Bag is collection view");await Shot("Collection");float observation=f.ObservationTime;await Task.Delay(400);Check(f.ObservationTime==observation,"Bag pauses ending");await KeyPress(Key.Escape);await Task.Delay(150);
+  for(int i=0;i<3;i++){await Gui(528+i*72,672);Check(f.State==BottleFlow.Phase.Inspecting&&f.CurrentItem.Named,"Reinspect named slot "+i);Check(Decode(f.inspect.wordTable,f.CurrentItem.wordRow)==f.CurrentItem.ChosenName,"Inspect uses chosen name");await Shot("NamedInspect"+i);await KeyPress(Key.Escape);Check(!j.IsOpen,"No renaming on reinspection");}
+  await Gui(600,672);await Until(()=>f.ObservationTime>=20,25000);Check(f.State==BottleFlow.Phase.Inspecting,"Wait to close inspect before end");await KeyPress(Key.Escape);await Until(()=>f.State==BottleFlow.Phase.End,5000);Check(sea.volume<0.01f,"Sea fades at end");await Shot("End");Check(ui.Elapsed<240,"Three named items end before four minutes");PolishEyes.Validate();Check(true,"Full flow and eye isolation");
+  return new{result="PASS",route,frames=Time.frameCount-frame,names=f.items.Where(i=>i.Named).Select(i=>i.ChosenName).ToArray()};
+ }
+}

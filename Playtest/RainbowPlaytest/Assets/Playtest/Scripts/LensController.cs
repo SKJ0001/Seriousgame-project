@@ -13,7 +13,7 @@ namespace Rainbow.Playtest
         [SerializeField, Range(0.6f, 1f)] float swapSeconds = 0.8f;
         [SerializeField, InspectorName("Lens.FrameGraphic")] Texture2D frameGraphic;
         [SerializeField, InspectorName("Lens.SwapHandAction")] AnimationClip swapHandAction;
-        [SerializeField] AudioClip clickSound; // Temporary empty slot for the lens seating click.
+        [SerializeField] AudioClip clickSound;
         [SerializeField] Color paper = new(0.95f, 0.93f, 0.88f), ink = new(0.13f, 0.20f, 0.38f), accent = new(0.86f, 0.38f, 0.58f);
         [SerializeField] Color paperEarth = new(0.13f, 0.12f, 0.26f), inkEarth = new(0.93f, 0.91f, 0.98f), accentEarth = new(0.56f, 0.93f, 0.83f);
         const float SeatTime = 0.55f;
@@ -47,7 +47,7 @@ namespace Rainbow.Playtest
             if (world) world.rightImage.material = blur;
             if (inspect) inspect.rightImage.material = blur;
             audioSource = gameObject.AddComponent<AudioSource>();
-            audioSource.playOnAwake = false;
+            audioSource.playOnAwake = false; audioSource.volume = 0.45f;
             ApplyGlobals();
 
         }

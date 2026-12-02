@@ -31,7 +31,7 @@ namespace Rainbow.Playtest
             worldTable = Instantiate(originalWorld);
             flow.world.wordTable = worldTable; flow.inspect.wordTable = worldTable;
             font = Font.CreateDynamicFontFromOSFont("Apple SD Gothic Neo", 22);
-            audioSource = gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake = false;
+            audioSource = gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake = false; audioSource.volume = 0.45f;
         }
         void Update()
         {
@@ -81,6 +81,7 @@ namespace Rainbow.Playtest
         public void EndSession() { IsOpen = false; PendingItem = null; resumePending = false; if (flap) flap.localRotation = Quaternion.identity; }
         void Close()
         {
+            if (openSound) audioSource.PlayOneShot(openSound);
             IsOpen = false; PendingItem = null; resumePending = true; InputBlockedThroughFrame = Time.frameCount + 1;
             if (flap) flap.localRotation = Quaternion.identity;
         }

@@ -75,3 +75,7 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 - `PolishP8Deadline.cs.txt`→Temp 복사, `PolishP8Deadline.Run()`: 실제240초 동안 이름 선택창 유지, 단계시간 정지와 하루시간 진행 분리,239초 미종료→240초 모달 종료/끝 검증.15초마다 실제 키 입력으로 기존 M-OPS 무입력 리셋을 피함. timeout290초, 시간/진행 상태를 강제로 넘기지 않는다.
 
 - `PolishP8Cursor.cs.txt`: 생성 커서의 RGBA32/readable/alphaIsTransparency/no mip/36px 조건과 실제 입력으로 시작·가방 호버/열기·닫기 후 기본 복귀 검사. 약4초. 최종 콘솔 경고0 확인.
+
+## POLISH P9
+- `PolishP9Verify.cs.txt`: P8 전체 흐름+활성 Listener1개·효과음 슬롯·파도 loop/volume0.4·종료 fade 검사. Run(0|1),timeout160초. 합성 원본 peak/RMS/루프 경계는 POLISH_P9_Audio.json. 실제 청감은 P10 사용자 확인.
+- P9 입력 helper는 눌림/해제 상태 및2프레임 진행을 확인한다. 고정80ms press/release가 같은 프레임에 몰리는 누락을 피하며 게임 상태·타이머는 수정하지 않는다.

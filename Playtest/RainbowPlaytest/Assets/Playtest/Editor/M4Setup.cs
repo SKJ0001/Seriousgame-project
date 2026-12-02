@@ -45,6 +45,7 @@ namespace Rainbow.Playtest
             PolishNaming.Apply();
             PolishArt.Apply();
             PolishUI.Apply();
+            PolishAudio.Apply();
         }
         [MenuItem("Playtest/Apply M4 Feedback")]
         public static void ApplyFeedback()

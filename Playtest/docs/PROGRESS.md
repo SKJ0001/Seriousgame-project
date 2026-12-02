@@ -217,3 +217,10 @@ tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.p
 - 최종 콘솔 점검에서 생성 커서의 alphaIsTransparency 누락 경고 발견. Unity6.6 Cursor.SetCursor/Texture2D 공식 API 확인 후 생성 에셋에 설정 추가. 별도 실제 입력 커서 검사로 RGBA32/readable/alpha/no mip/36px·시작→가방 호버/열기→닫기/기본 복귀 PASS. 최종 현재 콘솔 에러/경고0/0. 기존 로그는 지우지 않음. POLISH_P8_* 화면·Verify·Console·Preservation 저장.
 - 기존 M-OPS 전용40파일 바이트 동일. UI가 함께 쓰는 WorldView/WorldPointer 포함 공유8파일은 기존 입력·힌트/Exhibition Session/문서 내용 보존, 인덱스에서 M-OPS 부분 제외. 원본 아트/설정·리셋 값·빌드 건드리지 않음. Play 정지, auto tick·배경 실행 override 해제.
 - **P8 STOP: 사용자 화면 확인 대기.** 최종 화면은 POLISH_P8_1_RegressionWorldDefault / Inspect2 / Choices2·Collection / Start·End. 사용자는 종이 UI/글자 크기와 아트 톤 확인. P8 체크박스는 확인 후 처리, 다음은 P9 소리→P10 최종 성능/Play 확인. 최종 성능 재측정·빌드/전시 리셋 검증은 아직 하지 않았다.
+
+## 2026-12-02 POLISH P9 완료 — 파도·효과음
+
+- 사용자가 P8 에디터 Play 확인 완료, 남은 작업 진행 요청. 합성 파도23.65초 스테레오 루프를 source0.4로 연결, 시작/종료1.5초 페이드. 렌즈 딸깍·갈고리 던짐/걸림·부상 물소리·명명/도감 종이 소리 추가. 모두 교체 슬롯 유지, Vorbis0.6·파도 CompressedInMemory/짧은 효과음 DecompressOnLoad. 활성 Listener를 한 곳으로 통합해 살펴보기에서도 유지. 원본 생성 도구/에셋 경로 ASSETS 기록.
+- 검증: 컴파일 성공, 부표/사진 실제 입력 처음~끝74.64초·2207프레임 PASS. 활성 Listener1개·효과음5슬롯·파도 loop/volume0.4·종료 fade·기존 이름/모달/도감/재살펴보기/눈 분리 통과. 원본 peak0.65이하·파도 루프 경계0.0143, 콘솔 에러/경고0/0. POLISH_P9 화면/Verify/Input/Audio/Console 저장. 소리 질감·체감 크기는 P10 사용자 Play에서 확인.
+- 검사 중 고정80ms 입력이 부표 클릭/마지막 Esc에서 각각 누락되어 timeout. 부표 진단 재검사에서 raycast/좌표/클릭 정상 확인; 게임 코드 변경 없이 검사 입력을 실제 눌림/해제+프레임 진행 확인으로 바꾸고 전체 통과. 병행 상태조회는 실행 중 검사 대기로 시작하지 못해 timeout했으며 종료 후 조회 정상. 게임 시간/상태 강제 변경 없음.
+- 기존 M-OPS 전용40파일 바이트 동일, 공유8파일 기존 변경 유지·인덱스 분리. 빌드 없음. 다음: P10 완성 콘텐츠 성능/전체 경로 점검 후 사용자 Play 확인 STOP.

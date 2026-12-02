@@ -72,3 +72,7 @@
 ### P8 종이 UI (2026-12-02)
 - `Data/PaperUI/NeoDunggeunmoPro-Regular.ttf`: Neo둥근모 Pro v1.020, [공식 배포](https://github.com/neodgm/neodgm-pro/releases/tag/v1.020). SIL OFL1.1 원문 `NeoDunggeunmoPro-LICENSE.txt` 포함, 폰트 파일 미수정. Unity6.6 IMGUI Controls/Customization 공식 문서 기준 기존 UI 유지.
 - `CrumpledPaper.asset`:256×128 절차 생성, 삼각 면 명암·접힌 선·결·불규칙 테두리. `Cursor/CursorHover.asset`:36×36 크림/분홍·남색 테두리. PaperUI 직렬화 슬롯으로 교체, `PolishUI.Apply` 반복 연결. 기계 눈 글자판은 P6 이후 변경 없음.
+
+### P9 합성 소리 (2026-12-02)
+- `Tools/make_polish_audio.py`: 고정 seed의 자체 합성, 외부 음원/패키지 없음. `Data/Audio/Sea.wav`23.65초 stereo 필터 노이즈·6/8초 파도·교차 혼합 루프, SeaAmbience.volume0.4/1.5초 fade.
+- Lens0.12초, Throw0.58초, Catch0.22초, Paper0.28초, Surface0.55초. 기존 렌즈/갈고리/부상/도감 슬롯과 새 catchSound 연결. 효과음 source0.45~0.55. 전부 Vorbis0.6; 파도 CompressedInMemory, 효과음 DecompressOnLoad. P9 Sea Audio 한 곳에 활성 Listener1개, 살펴보기에서도 유지.
