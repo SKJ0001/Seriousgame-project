@@ -1,0 +1,154 @@
+PASS Player loop advancing
+PASS Five items / four empty slots
+PASS Nothing clickable before appearance
+PASS Wave sync references set
+PASS Same wave amplitude, wavelength and snap
+PASS 49 sea tiles in each eye
+PASS Same sea mesh at (-144.00, 0.00, -48.00)
+PASS Same sea transform
+PASS Same sea mesh at (144.00, 0.00, -144.00)
+PASS Same sea transform
+PASS Same sea mesh at (0.00, 0.00, 144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-96.00, 0.00, 48.00)
+PASS Same sea transform
+PASS Same sea mesh at (0.00, 0.00, -96.00)
+PASS Same sea transform
+PASS Same sea mesh at (-48.00, 0.00, -144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-48.00, 0.00, 48.00)
+PASS Same sea transform
+PASS Same sea mesh at (-48.00, 0.00, 0.00)
+PASS Same sea transform
+PASS Same sea mesh at (48.00, 0.00, -96.00)
+PASS Same sea transform
+PASS Same sea mesh at (-96.00, 0.00, 96.00)
+PASS Same sea transform
+PASS Same sea mesh at (96.00, 0.00, 144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-144.00, 0.00, 144.00)
+PASS Same sea transform
+PASS Same sea mesh at (144.00, 0.00, -96.00)
+PASS Same sea transform
+PASS Same sea mesh at (96.00, 0.00, 0.00)
+PASS Same sea transform
+PASS Same sea mesh at (96.00, 0.00, -96.00)
+PASS Same sea transform
+PASS Same sea mesh at (144.00, 0.00, 0.00)
+PASS Same sea transform
+PASS Same sea mesh at (-96.00, 0.00, -48.00)
+PASS Same sea transform
+PASS Same sea mesh at (-144.00, 0.00, 0.00)
+PASS Same sea transform
+PASS Same sea mesh at (48.00, 0.00, 0.00)
+PASS Same sea transform
+PASS Same sea mesh at (0.00, 0.00, 0.00)
+PASS Same sea transform
+PASS Same sea mesh at (144.00, 0.00, -48.00)
+PASS Same sea transform
+PASS Same sea mesh at (48.00, 0.00, 144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-96.00, 0.00, -144.00)
+PASS Same sea transform
+PASS Same sea mesh at (144.00, 0.00, 48.00)
+PASS Same sea transform
+PASS Same sea mesh at (-144.00, 0.00, 96.00)
+PASS Same sea transform
+PASS Same sea mesh at (48.00, 0.00, -48.00)
+PASS Same sea transform
+PASS Same sea mesh at (0.00, 0.00, -144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-48.00, 0.00, 144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-48.00, 0.00, -48.00)
+PASS Same sea transform
+PASS Same sea mesh at (96.00, 0.00, 48.00)
+PASS Same sea transform
+PASS Same sea mesh at (0.00, 0.00, -48.00)
+PASS Same sea transform
+PASS Same sea mesh at (0.00, 0.00, 48.00)
+PASS Same sea transform
+PASS Same sea mesh at (48.00, 0.00, 96.00)
+PASS Same sea transform
+PASS Same sea mesh at (-144.00, 0.00, 48.00)
+PASS Same sea transform
+PASS Same sea mesh at (0.00, 0.00, 96.00)
+PASS Same sea transform
+PASS Same sea mesh at (144.00, 0.00, 144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-48.00, 0.00, 96.00)
+PASS Same sea transform
+PASS Same sea mesh at (-48.00, 0.00, -96.00)
+PASS Same sea transform
+PASS Same sea mesh at (144.00, 0.00, 96.00)
+PASS Same sea transform
+PASS Same sea mesh at (96.00, 0.00, 96.00)
+PASS Same sea transform
+PASS Same sea mesh at (96.00, 0.00, -144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-96.00, 0.00, 144.00)
+PASS Same sea transform
+PASS Same sea mesh at (96.00, 0.00, -48.00)
+PASS Same sea transform
+PASS Same sea mesh at (-96.00, 0.00, -96.00)
+PASS Same sea transform
+PASS Same sea mesh at (-144.00, 0.00, -144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-144.00, 0.00, -96.00)
+PASS Same sea transform
+PASS Same sea mesh at (48.00, 0.00, -144.00)
+PASS Same sea transform
+PASS Same sea mesh at (-96.00, 0.00, 0.00)
+PASS Same sea transform
+PASS Same sea mesh at (48.00, 0.00, 48.00)
+PASS Same sea transform
+PASS Exact shared wave equation
+PASS Same wave clock
+PASS Runtime tuning follows physical sea
+PASS Default eye and naked eye hide submerged bottle
+PASS Exact first-rise underwater hint shown
+PASS Lower eye alone sees submerged bottle; swap dismisses hint
+PASS Deep text translucent above sea
+PASS Depth decreases as bottle rises
+PASS Returning to default hides underwater object
+PASS Both eyes and click enable together at surface
+PASS Water ring in both eyes at surface
+PASS Surface splash begins at surface
+PASS Stage 1 bottle only
+PASS Target in view M3 Bottle (0.52, 0.39, 5.19)
+PASS Bottle kept
+PASS Target in view M4 Journal Bag (0.33, 0.03, 1.82)
+PASS Bag opened during stage delay
+PASS Journal blocks world/lens
+PASS Existing bottle naming
+PASS First hand slot reopens bottle while waiting
+PASS No ending after only one item
+PASS Stage 2 simultaneous pair
+PASS Bob and tilt moving
+PASS Real/text bob synchronized P3 Buoy
+PASS Real/text bob synchronized P3 Crate
+PASS Target in view P3 Buoy (0.62, 0.37, 5.21)
+PASS Rejected item sinks and cannot click
+PASS Correct inspect model only
+PASS Exactly one kept per stage
+PASS Only lower eye shows rejected submerged object
+PASS Rejected item fully hidden
+PASS Stage 3 simultaneous pair
+PASS Bob and tilt moving
+PASS Real/text bob synchronized P3 FamilyPhoto
+PASS Real/text bob synchronized P3 Arm
+PASS Target in view P3 FamilyPhoto (0.63, 0.35, 4.92)
+PASS Rejected item sinks and cannot click
+PASS Correct inspect model only
+PASS Exactly one kept per stage
+PASS Only lower eye shows rejected submerged object
+PASS Rejected item fully hidden
+PASS Three unique items in hand
+PASS Hand slot 0 reopens
+PASS Hand slot 1 reopens
+PASS Hand slot 2 reopens
+PASS Fourth empty slot is inert
+PASS Target in view M4 Journal Bag (0.33, 0.03, 1.82)
+PASS Journal pauses observation
+PASS Ending waits for inspect close
+PASS full start-to-end; frames=2181

@@ -16795,6 +16795,7 @@ GameObject:
   - component: {fileID: 1512377052}
   - component: {fileID: 1512377055}
   - component: {fileID: 1512377056}
+  - component: {fileID: 1512377057}
   m_Layer: 0
   m_Name: View Rig
   m_TagString: Untagged
@@ -16900,6 +16901,20 @@ MonoBehaviour:
   outputWidth: 1280
   outputHeight: 720
   framesPerSecond: 30
+--- !u!114 &1512377057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1512377051}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 813a9c9b33de64c74aa2e6abda3ba552, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.SeaWaveSync
+  realSea: {fileID: 2100000, guid: d01ae98789dac4c90a47636a54f6dada, type: 2}
+  textSea: {fileID: 2100000, guid: 0ad48533106cf4b8c9296146d9cec6f1, type: 2}
 --- !u!1 &1534805481
 GameObject:
   m_ObjectHideFlags: 0

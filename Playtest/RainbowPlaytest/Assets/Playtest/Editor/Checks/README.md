@@ -59,3 +59,7 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 ## POLISH P4
 
 - `PolishP4Verify.cs.txt`를 Temp의 `.cs`로 복사한 뒤 `PolishP4Verify.Run` 실행(인수 `[1]`, timeout150). 첫 부상의 기본눈 숨김/정확한 안내/아랫눈 표시/렌즈 왕복/깊이 변화/수면 동시 실물·클릭·링·소리를 검사한 뒤 P3 전체 흐름을 통과한다.
+
+## POLISH P5
+
+- `PolishP5Verify.cs.txt`를 Temp의 `.cs`로 복사, `PolishP5Verify.Run` 인수 `[0]`, timeout150. 양쪽49타일 메시/변환·파도값·원본과 파동식/시간 일치·임시 재질로 런타임 튜닝 추종을 검사하고 경계3장 저장 후 P4/P3 처음~끝 흐름을 통과한다. 원본 아트 재질은 변경하지 않음.

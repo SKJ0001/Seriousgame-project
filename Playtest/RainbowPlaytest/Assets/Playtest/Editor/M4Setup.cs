@@ -41,6 +41,7 @@ namespace Rainbow.Playtest
             PolishBudget.Apply();
             PolishSalvage.Apply();
             PolishRise.Apply();
+            PolishWaves.Apply();
         }
         [MenuItem("Playtest/Apply M4 Feedback")]
         public static void ApplyFeedback()

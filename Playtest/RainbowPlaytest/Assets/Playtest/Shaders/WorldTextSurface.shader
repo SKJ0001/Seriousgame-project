@@ -22,6 +22,9 @@ Shader "Rainbow/Playtest/WorldTextSurface"
         [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test", Float) = 4
         _Depth ("Submerged depth (normalized)", Range(0,1)) = 0
         _Opacity ("Opacity", Range(0,1)) = 1
+        _WaveAmp ("Sea wave height", Float) = 0.07
+        _WaveLen ("Sea wave length", Float) = 5
+        _SnapRes ("Sea vertex snap", Float) = 160
     }
     SubShader
     {
@@ -37,10 +40,11 @@ Shader "Rainbow/Playtest/WorldTextSurface"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _Highlight, _OutlineOnly, _OutlineWidth, _Depth, _Opacity; CBUFFER_END
+            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _Highlight, _OutlineOnly, _OutlineWidth, _Depth, _Opacity, _WaveAmp, _WaveLen, _SnapRes; CBUFFER_END
             TEXTURE2D(_TxAtlas); SAMPLER(sampler_TxAtlas);
             TEXTURE2D(_TxWords); SAMPLER(sampler_point_clamp);
             float _WorldYaw;
+            float _OilTime;
             float4 _TxPaper, _TxInk, _TxAccent; float _TxPoolStart, _TxPoolCount;
 
             struct A { float4 pos : POSITION; float3 n : NORMAL; };
@@ -56,9 +60,18 @@ Shader "Rainbow/Playtest/WorldTextSurface"
             V vert(A i)
             {
                 V o; float3 w = TransformObjectToWorld(i.pos.xyz);
-                if (_OutlineOnly > 0.5) w += TransformObjectToWorldDir(normalize(i.pos.xyz)) * _OutlineWidth;
-                o.w = w; o.clip = TransformWorldToHClip(w);
                 bool sea = abs(_WordId - 1) < 0.5;
+                if (sea)
+                {
+                    // Match Rainbow/OilFlipbook exactly; both eyes use the same time and mesh.
+                    float k = 6.2831 / _WaveLen, t = _Time.y + _OilTime;
+                    w.y += _WaveAmp * (sin(dot(w.xz, float2(0.8, 0.6)) * k + t * 0.9) + 0.6 * sin(dot(w.xz, float2(-0.5, 0.86)) * k * 1.7 + t * 1.3));
+                }
+                if (_OutlineOnly > 0.5) w += TransformObjectToWorldDir(normalize(i.pos.xyz)) * _OutlineWidth;
+                o.w = w;
+                float4 c = TransformWorldToHClip(w);
+                if (sea && _SnapRes > 0) { float2 g = float2(_SnapRes * _ScreenParams.x / _ScreenParams.y, _SnapRes) * 0.5; c.xy = round(c.xy / c.w * g) / g * c.w; }
+                o.clip = c;
                 // 물체: 물체 기준 좌표(크기만 반영) → 물체가 움직이거나 돌아도 글자가 붙어 있음 / 바다: 세계 좌표
                 float3 sc = float3(length(UNITY_MATRIX_M._m00_m10_m20), length(UNITY_MATRIX_M._m01_m11_m21), length(UNITY_MATRIX_M._m02_m12_m22));
                 // 물체 축을 세계 축에 가장 가까운 방향으로 맞춰 읽히게 함(90도 단위). 조금 기울거나 흔들려도 같은 축이라 글자가 붙어 감

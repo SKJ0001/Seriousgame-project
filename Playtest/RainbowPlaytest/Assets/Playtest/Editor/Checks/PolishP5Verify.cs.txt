@@ -1,0 +1,102 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+public static class PolishP5Verify
+{
+ public static async Task<object> Run(int choice = 0, bool visualsOnly = false) {
+  var flow=UnityEngine.Object.FindAnyObjectByType<BottleFlow>();var world=flow.world;var book=flow.journal;
+  string output=Path.GetFullPath("../docs/screens/POLISH_P5_Verify_"+choice+".txt");File.WriteAllText(output,"");
+  void Check(bool ok,string why){if(!ok)throw new Exception(why);File.AppendAllText(output,"PASS "+why+"\n");}
+  async Task Until(Func<bool> condition,int ms=16000){var end=DateTime.UtcNow.AddMilliseconds(ms);while(!condition()){if(DateTime.UtcNow>end)throw new Exception("Timeout "+flow.State+" stage="+flow.Stage);await Task.Delay(20);}}
+  async Task KeyPress(Key k){InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(k));await Task.Delay(70);InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState());await Task.Delay(110);}
+  async Task Click(Vector2 p){InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p});await Task.Delay(80);InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p}.WithButton(MouseButton.Left));await Task.Delay(80);InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p});await Task.Delay(120);}
+  async Task Gui(float x,float y){float s=Screen.height/720f;await Click(new Vector2(x*s,Screen.height-y*s));}
+  async Task Target(Collider hit){var p=world.camReal.WorldToViewportPoint(hit.bounds.center);Check(p.z>0&&p.x>0&&p.x<1&&p.y>0&&p.y<1,"Target in view "+hit.name+" "+p);await Click(new Vector2(p.x*Screen.width,p.y*Screen.height));}
+  async Task Shot(string name){ScreenCapture.CaptureScreenshot(Path.GetFullPath("../docs/screens/POLISH_P5_"+choice+"_"+name+".png"));await Task.Delay(200);}
+  if(!flow.enabled){await Click(new Vector2(Screen.width/2,Screen.height/2));await Until(()=>flow.enabled);}
+  int firstFrame=Time.frameCount;await Task.Delay(180);Check(Time.frameCount>firstFrame,"Player loop advancing");
+  Check(flow.items.Length==5&&BottleFlow.HandSlots==4&&flow.CollectedCount==0,"Five items / four empty slots");
+  PolishEyes.Validate();
+  Check(flow.items.All(i=>!i.hitBox.enabled),"Nothing clickable before appearance");
+  await KeyPress(Key.D);await Until(()=>!world.Moving);await KeyPress(Key.D);await Until(()=>!world.Moving);
+  var sync=world.GetComponent<SeaWaveSync>();
+  string[] properties={"_WaveAmp","_WaveLen","_SnapRes"};
+  Check(sync&&sync.realSea&&sync.textSea,"Wave sync references set");
+  Check(properties.All(p=>sync.realSea.GetFloat(p)==sync.textSea.GetFloat(p)),"Same wave amplitude, wavelength and snap");
+  var realSea=UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include).Where(r=>r.sharedMaterial==sync.realSea).ToArray();
+  var textSea=UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include).Where(r=>r.sharedMaterial==sync.textSea).ToArray();
+  Check(realSea.Length==49&&textSea.Length==49,"49 sea tiles in each eye");
+  foreach(var real in realSea){
+   var twin=textSea.FirstOrDefault(r=>Vector3.Distance(r.transform.position,real.transform.position)<0.001f);
+   Check(twin&&twin.GetComponent<MeshFilter>().sharedMesh==real.GetComponent<MeshFilter>().sharedMesh,"Same sea mesh at "+real.transform.position);
+   Check(Enumerable.Range(0,16).All(i=>Mathf.Abs(real.localToWorldMatrix[i]-twin.localToWorldMatrix[i])<0.00001f),"Same sea transform");
+  }
+  string physical=File.ReadAllText("Assets/RainbowArt/Sea/OilFlipbook.shader"),letters=File.ReadAllText("Assets/Playtest/Shaders/WorldTextSurface.shader");
+  Check(System.Text.RegularExpressions.Regex.Match(physical,@"w.y \+=.*?;").Value==System.Text.RegularExpressions.Regex.Match(letters,@"w.y \+=.*?;").Value,"Exact shared wave equation");
+  Check(physical.Contains("_Time.y + _OilTime")&&letters.Contains("_Time.y + _OilTime"),"Same wave clock");
+  var original=sync.realSea;var tuning=new Material(original);
+  try{sync.realSea=tuning;tuning.SetFloat("_WaveAmp",0.09f);await Task.Delay(100);Check(Mathf.Abs(sync.textSea.GetFloat("_WaveAmp")-0.09f)<0.00001f,"Runtime tuning follows physical sea");}
+  finally{sync.realSea=original;sync.Sync();UnityEngine.Object.Destroy(tuning);}
+  for(int i=0;i<3;i++){await Shot("Seam"+(i+1));await Task.Delay(700);}
+  await Until(()=>flow.State==BottleFlow.Phase.Rising,14000);
+  var bottle=flow.items[0];
+  Check(!bottle.realModel.activeSelf&&!bottle.textModel.activeSelf&&!bottle.hitBox.enabled,"Default eye and naked eye hide submerged bottle");
+  Check(flow.lens.HintVisible&&flow.lens.UnderwaterHint,"Exact first-rise underwater hint shown");await Shot("UnderwaterHint");
+  await KeyPress(Key.Space);await Until(()=>!flow.lens.IsChanging);
+  Check(bottle.textModel.activeSelf&&!bottle.realModel.activeSelf&&!flow.lens.HintVisible,"Lower eye alone sees submerged bottle; swap dismisses hint");
+  var material=bottle.textModel.GetComponentInChildren<Renderer>().sharedMaterial;
+  float deep=material.GetFloat("_Depth");Check(deep>0.6f&&material.renderQueue==3000,"Deep text translucent above sea");await Shot("Deep");
+  await Task.Delay(1400);float shallower=material.GetFloat("_Depth");Check(shallower<deep,"Depth decreases as bottle rises");await Shot("Shallow");
+  await KeyPress(Key.Space);await Until(()=>!flow.lens.IsChanging);Check(!bottle.textModel.activeSelf&&!bottle.realModel.activeSelf,"Returning to default hides underwater object");
+  await KeyPress(Key.Space);await Until(()=>!flow.lens.IsChanging);
+  await Until(()=>flow.State==BottleFlow.Phase.Floating,6000);
+  Check(bottle.realModel.activeSelf&&bottle.textModel.activeSelf&&bottle.hitBox.enabled&&material.GetFloat("_Depth")==0,"Both eyes and click enable together at surface");
+  Check(bottle.surfaceRings.All(r=>r.enabled),"Water ring in both eyes at surface");
+  Check(flow.GetComponent<AudioSource>().isPlaying,"Surface splash begins at surface");await Shot("Surface");
+  await KeyPress(Key.Space);await Until(()=>!flow.lens.IsChanging);
+  await Until(()=>flow.State==BottleFlow.Phase.Floating,19000);
+  Check(flow.items[0].hitBox.enabled&&flow.items.Skip(1).All(i=>!i.hitBox.enabled),"Stage 1 bottle only");
+  await Target(flow.items[0].hitBox);await Until(()=>flow.State==BottleFlow.Phase.Inspecting);await Until(()=>book.Discovered);
+  await Shot("BottleInspect");await KeyPress(Key.Escape);Check(flow.InHand&&flow.CollectedCount==1,"Bottle kept");
+  await Target(book.GetComponent<Collider>());Check(book.IsOpen,"Bag opened during stage delay");
+  int turns=world.ViewChanges;await KeyPress(Key.D);await KeyPress(Key.Space);Check(world.ViewChanges==turns&&!LensController.EarthEye,"Journal blocks world/lens");
+  await Gui(435,405);Check(book.Named,"Existing bottle naming");await KeyPress(Key.Escape);await Task.Delay(150);
+  await Gui(528,672);Check(flow.State==BottleFlow.Phase.Inspecting&&flow.CurrentItem==flow.items[0],"First hand slot reopens bottle while waiting");
+  await KeyPress(Key.Space);await Until(()=>!flow.lens.IsChanging);await Until(()=>book.EarthSeen);await KeyPress(Key.Escape);
+  Check(flow.ObservationTime==0,"No ending after only one item");
+  for(int stage=1;stage<=2;stage++) {
+   await Until(()=>flow.State==BottleFlow.Phase.Floating,16000);
+   var pair=flow.items.Where(i=>i.stage==stage).ToArray();Check(pair.Length==2&&pair.All(i=>i.State==SalvageItem.Phase.Floating&&i.hitBox.enabled),"Stage "+(stage+1)+" simultaneous pair");
+   var before=pair.Select(i=>i.transform.position).ToArray();var rotation=pair[0].transform.rotation;await Task.Delay(800);
+   Check(pair[0].transform.position!=before[0]&&Quaternion.Angle(rotation,pair[0].transform.rotation)>0.1f,"Bob and tilt moving");
+   foreach(var item in pair){Check(item.realModel.transform.position==item.textModel.transform.position&&Quaternion.Angle(item.realModel.transform.rotation,item.textModel.transform.rotation)<0.01f,"Real/text bob synchronized "+item.name);}
+   await Shot("Stage"+(stage+1)+"Choice");
+   if(visualsOnly) {
+    await Task.Delay(750);await Shot("ChoicePulseB");
+    var outlines=pair.SelectMany(i=>i.GetComponentsInChildren<Renderer>()).Where(r=>r.name=="Choice Outline").ToArray();
+    Check(outlines.Length>0&&outlines.All(r=>r.enabled),"Choice outline renderers enabled in both eyes");
+    return new {result="PASS visual check",outlines=outlines.Select(r=>new {r.name,layer=r.gameObject.layer,outline=r.sharedMaterial.GetFloat("_OutlineOnly"),width=r.sharedMaterial.GetFloat("_OutlineWidth"),r.sharedMaterial.renderQueue}).ToArray()};
+   }
+   var selected=pair[choice];var rejected=pair[1-choice];await Target(selected.hitBox);await Until(()=>flow.State==BottleFlow.Phase.Inspecting);
+   Check(!rejected.hitBox.enabled&&rejected.State==SalvageItem.Phase.Sinking,"Rejected item sinks and cannot click");
+   Check(flow.CurrentItem==selected&&selected.inspectModel.activeInHierarchy&&flow.items.Where(i=>i!=selected).All(i=>!i.inspectModel.activeSelf),"Correct inspect model only");
+   await Shot("Stage"+(stage+1)+"Inspect");await KeyPress(Key.Escape);Check(flow.CollectedCount==stage+1,"Exactly one kept per stage");
+   await Task.Delay(1800);await Shot("Stage"+(stage+1)+"Sinking");
+   Check(!rejected.realModel.activeSelf&&rejected.textModel.activeSelf,"Only lower eye shows rejected submerged object");
+   await Until(()=>rejected.State==SalvageItem.Phase.Sunk,8000);Check(!rejected.realModel.activeSelf&&!rejected.textModel.activeSelf,"Rejected item fully hidden");
+  }
+  Check(flow.items.Count(i=>i.InHand)==3&&flow.Stage==3,"Three unique items in hand");await Shot("ThreeInHand");
+  for(int i=0;i<3;i++){await Gui(528+i*72,672);Check(flow.State==BottleFlow.Phase.Inspecting,"Hand slot "+i+" reopens");await KeyPress(Key.Escape);}
+  await Gui(744,672);Check(flow.State==BottleFlow.Phase.Hand,"Fourth empty slot is inert");
+  await Target(book.GetComponent<Collider>());float observation=flow.ObservationTime;await Task.Delay(400);Check(Mathf.Abs(flow.ObservationTime-observation)<0.05f,"Journal pauses observation");await KeyPress(Key.Escape);await Task.Delay(150);
+  await Gui(600,672);await Until(()=>flow.ObservationTime>=20,24000);Check(flow.State==BottleFlow.Phase.Inspecting,"Ending waits for inspect close");
+  await KeyPress(Key.Escape);await Until(()=>flow.State==BottleFlow.Phase.End,5000);await Shot("End");PolishEyes.Validate();
+  File.AppendAllText(output,"PASS full start-to-end; frames="+(Time.frameCount-firstFrame)+"\n");
+  return new {result="PASS",choice,flow.CollectedCount,flow.ObservationTime,frames=Time.frameCount-firstFrame};
+ }
+}
