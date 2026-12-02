@@ -1290,7 +1290,7 @@ MonoBehaviour:
   atlas: {fileID: 2800000, guid: d446e7e1c69f44df4bd8507054baad58, type: 3}
   wordTable: {fileID: 2800000, guid: 1b274d31951904a40a47800433efcf1e, type: 2}
   wordTableEarth: {fileID: 2800000, guid: 7620d3938fd4a4edba62f211a24d79e9, type: 2}
-  poolStart: 45
+  poolStart: 71
   poolCount: 48
   dragDegreesPerPixel: 0.6
   keyDegreesPerSecond: 90

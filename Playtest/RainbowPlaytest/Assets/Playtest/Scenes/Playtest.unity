@@ -4618,6 +4618,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.SalvageItem
   flow: {fileID: 1072334258}
   stage: 1
+  wordRow: 10
+  namingCandidates:
+  - "\uBC29\uC6B8"
+  - "\uBCA0\uAC1C"
+  - "\uC54C"
   realModel: {fileID: 1890836462}
   textModel: {fileID: 268158471}
   inspectModel: {fileID: 2048035379}
@@ -9749,6 +9754,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.SalvageItem
   flow: {fileID: 1072334258}
   stage: 2
+  wordRow: 14
+  namingCandidates:
+  - "\uBFCC\uB9AC"
+  - "\uC190\uC7A1\uC774"
+  - "\uAC08\uD034"
   realModel: {fileID: 1562072646}
   textModel: {fileID: 307930148}
   inspectModel: {fileID: 343316968}
@@ -12139,6 +12149,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.SalvageItem
   flow: {fileID: 1072334258}
   stage: 0
+  wordRow: 9
+  namingCandidates:
+  - "\uC8FC\uBA38\uB2C8"
+  - "\uACE0\uCE58"
+  - "\uC5F4\uB9E4"
   realModel: {fileID: 1378314886}
   textModel: {fileID: 1209757519}
   inspectModel: {fileID: 265039027}
@@ -15654,6 +15669,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.SalvageItem
   flow: {fileID: 1072334258}
   stage: 1
+  wordRow: 11
+  namingCandidates:
+  - "\uAECD\uB370\uAE30"
+  - "\uC9D1"
+  - "\uB4F1\uB531\uC9C0"
   realModel: {fileID: 1537839098}
   textModel: {fileID: 914205008}
   inspectModel: {fileID: 960070208}
@@ -16838,7 +16858,7 @@ MonoBehaviour:
   atlas: {fileID: 2800000, guid: d446e7e1c69f44df4bd8507054baad58, type: 3}
   wordTable: {fileID: 2800000, guid: 5eda3750f900943af85695c6829fcccc, type: 2}
   wordTableEarth: {fileID: 2800000, guid: 60eb589b5a7bf44218f71b775fc0d122, type: 2}
-  poolStart: 45
+  poolStart: 71
   poolCount: 48
   renderHeight: 240
   turnSeconds: 0.35
@@ -17311,7 +17331,6 @@ MonoBehaviour:
   flap: {fileID: 1186882291}
   glyphs: {fileID: 4900000, guid: 035201c7997d24d1d849e726d5684c1a, type: 3}
   wordMap: {fileID: 4900000, guid: bf55e054d6d26480f8a61a78580d45cf, type: 3}
-  reminderSeconds: 25
   openAction: {fileID: 0}
   openSound: {fileID: 0}
   openSeconds: 0.3
@@ -18766,6 +18785,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.SalvageItem
   flow: {fileID: 1072334258}
   stage: 2
+  wordRow: 13
+  namingCandidates:
+  - "\uC811\uC2DC"
+  - "\uAC70\uC6B8"
+  - "\uCC3D\uBB38"
   realModel: {fileID: 385937324}
   textModel: {fileID: 1384515044}
   inspectModel: {fileID: 1597360061}
@@ -19828,7 +19852,7 @@ MonoBehaviour:
   atlas: {fileID: 2800000, guid: d446e7e1c69f44df4bd8507054baad58, type: 3}
   wordTable: {fileID: 2800000, guid: 1b274d31951904a40a47800433efcf1e, type: 2}
   wordTableEarth: {fileID: 2800000, guid: 7620d3938fd4a4edba62f211a24d79e9, type: 2}
-  poolStart: 45
+  poolStart: 71
   poolCount: 48
   dragDegreesPerPixel: 0.6
   keyDegreesPerSecond: 90

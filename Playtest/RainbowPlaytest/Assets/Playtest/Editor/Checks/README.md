@@ -63,3 +63,6 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 ## POLISH P5
 
 - `PolishP5Verify.cs.txt`를 Temp의 `.cs`로 복사, `PolishP5Verify.Run` 인수 `[0]`, timeout150. 양쪽49타일 메시/변환·파도값·원본과 파동식/시간 일치·임시 재질로 런타임 튜닝 추종을 검사하고 경계3장 저장 후 P4/P3 처음~끝 흐름을 통과한다. 원본 아트 재질은 변경하지 않음.
+
+## POLISH P6
+- `PolishP6Verify.cs.txt` → `Temp/PolishP6Verify.cs`, `PolishP6Verify.Run(0|1)`: 새 Play에서 실제 입력으로 후보/글자표·즉시명명 모달·도감·재살펴보기·20초 종료·눈 재질 검사. route0 부표/사진, route1 상자/팔. 각 실행 약74초, timeout150초. `POLISH_P6_<route>_*` 저장.

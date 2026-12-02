@@ -7,6 +7,10 @@ namespace Rainbow.Playtest
         public enum Phase { Hidden, Rising, Floating, Hooking, Hand, Sinking, Sunk }
         public BottleFlow flow;
         public int stage;
+        public int wordRow;
+        public string[] namingCandidates = System.Array.Empty<string>();
+        public string ChosenName { get; set; }
+        public bool Named => !string.IsNullOrEmpty(ChosenName);
         public GameObject realModel, textModel, inspectModel;
         public Collider hitBox;
         public Texture2D slotIcon;

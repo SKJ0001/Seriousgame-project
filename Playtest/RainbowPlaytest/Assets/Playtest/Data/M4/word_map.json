@@ -38,27 +38,74 @@
     {
       "match": "Bottle",
       "alien": "",
-      "earth": "병"
+      "earth": "병",
+      "namingCandidates": [
+        "주머니",
+        "고치",
+        "열매"
+      ]
     },
     {
       "match": "Buoy",
       "alien": "",
-      "earth": "부표"
+      "earth": "부표",
+      "namingCandidates": [
+        "방울",
+        "베개",
+        "알"
+      ]
     },
     {
       "match": "Crate",
       "alien": "",
-      "earth": "상자"
+      "earth": "상자",
+      "namingCandidates": [
+        "껍데기",
+        "집",
+        "등딱지"
+      ]
     },
     {
       "match": "Tanker",
       "alien": "",
       "earth": "유조선"
+    },
+    {
+      "match": "FamilyPhoto",
+      "alien": "",
+      "earth": "가족사진",
+      "namingCandidates": [
+        "접시",
+        "거울",
+        "창문"
+      ]
+    },
+    {
+      "match": "Arm",
+      "alien": "",
+      "earth": "팔",
+      "namingCandidates": [
+        "뿌리",
+        "손잡이",
+        "갈퀴"
+      ]
     }
   ],
   "namingCandidates": [
-    "물씨",
-    "숨통",
-    "고치"
+    "주머니",
+    "고치",
+    "열매",
+    "방울",
+    "베개",
+    "알",
+    "껍데기",
+    "집",
+    "등딱지",
+    "접시",
+    "거울",
+    "창문",
+    "뿌리",
+    "손잡이",
+    "갈퀴"
   ]
 }

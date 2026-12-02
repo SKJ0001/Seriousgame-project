@@ -61,3 +61,6 @@
 
 - `Data/Salvage/SurfaceSplash.wav`: 필터 노이즈+짧은 기포음으로 합성한 0.45초 모노 물소리(22050Hz, Vorbis quality0.5). 기존 `BottleFlow.surfaceSound` 슬롯에 연결, P9에서 함께 청감 조정.
 - `SalvageItem.surfaceRings`: 양쪽 레이어별 32절점 LineRenderer, `SurfaceRipple.mat`(TextSurface 계열). `rippleSeconds / rippleRadius`로 1.3초/0.7m 조정, 새 RT·후처리 없음.
+
+### P6 확정 이름 글자판 (2026-12-02)
+- `Data/M4/word_map.json`: 물건5개×이름3개, FamilyPhoto/Arm 아랫눈 행13/14 추가. `hangul_atlas.png` D2Coding 1024px/119자, 기존90자 모양 동일. 원본 RightEye 미수정. `SalvageItem.namingCandidates/wordRow`를 `PolishNaming.Apply`에서 연결. UI 글꼴은 P8 별도 교체.

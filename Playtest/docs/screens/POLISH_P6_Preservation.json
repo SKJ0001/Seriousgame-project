@@ -1,18 +1,7 @@
 {
   "result": "PASS",
-  "untouchedBaselineFiles": 42,
-  "sharedFilesWithPreservedMOPSChanges": [
-    "Playtest/RainbowPlaytest/Assets/Playtest/Editor/Checks/README.md",
-    "Playtest/RainbowPlaytest/Assets/Playtest/Scenes/Playtest.unity",
-    "Playtest/RainbowPlaytest/Assets/Playtest/Scripts/BottleFlow.cs",
-    "Playtest/RainbowPlaytest/Assets/Playtest/Scripts/BottleJournal.cs",
-    "Playtest/docs/ASSETS.md",
-    "Playtest/docs/PROGRESS.md"
-  ],
-  "exhibitionSceneObjectsUnchanged": true,
-  "MOPSInputReferencesRetained": true,
-  "existingDocumentTextRetained": true,
-  "atlasUnchangedSinceP2": true,
-  "buildExecuted": false,
-  "incidentalURPProjectSettingsRestored": true
+  "untouchedMopsFiles": 42,
+  "sharedMopsFiles": 6,
+  "atlas": "P6 approved regeneration; 90 common glyphs pixel-identical",
+  "buildRun": false
 }

@@ -61,9 +61,10 @@ namespace Rainbow.Playtest
         }
         void Update()
         {
-            elapsed += Time.deltaTime;
             foreach (var item in items) item.Tick(Time.deltaTime);
-            if (CollectedCount == 3 && journal && journal.Named && journal.EarthSeen && InHand && !journal.IsOpen &&
+            if (journal && journal.IsOpen) return;
+            elapsed += Time.deltaTime;
+            if (CollectedCount == 3 && journal && journal.AllCollectedNamed && InHand && !journal.IsOpen &&
                 (State == Phase.Hand || State == Phase.Inspecting))
                 ObservationTime = Mathf.Min(observeSeconds, ObservationTime + Time.deltaTime);
             if (CanUseHand && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
@@ -168,6 +169,7 @@ namespace Rainbow.Playtest
             if (reinspecting) { SetPhase(resumePhase); elapsed = resumeElapsed; reinspecting = false; return; }
             CurrentItem.Keep(); hand.Add(CurrentItem); CollectedCount++;
             Stage++; SetPhase(CollectedCount == 3 ? Phase.Hand : Phase.Waiting);
+            if (journal) journal.NameItem(CurrentItem);
         }
 
         void CaptureBackground()
