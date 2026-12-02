@@ -21,6 +21,7 @@ Shader "Rainbow/Playtest/WorldTextSurface"
         _ZWrite ("Depth write", Float) = 1
         [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test", Float) = 4
         _Depth ("Submerged depth (normalized)", Range(0,1)) = 0
+        _Opacity ("Opacity", Range(0,1)) = 1
     }
     SubShader
     {
@@ -36,7 +37,7 @@ Shader "Rainbow/Playtest/WorldTextSurface"
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _Highlight, _OutlineOnly, _OutlineWidth, _Depth; CBUFFER_END
+            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _Highlight, _OutlineOnly, _OutlineWidth, _Depth, _Opacity; CBUFFER_END
             TEXTURE2D(_TxAtlas); SAMPLER(sampler_TxAtlas);
             TEXTURE2D(_TxWords); SAMPLER(sampler_point_clamp);
             float _WorldYaw;
@@ -124,7 +125,9 @@ Shader "Rainbow/Playtest/WorldTextSurface"
                     ink *= lerp(1.0, 0.75, saturate(dist / 80));
                 }
                 float3 inkCol = unknown ? _TxAccent.rgb : _TxInk.rgb;
-                return half4(lerp(paper, inkCol, saturate(ink)), lerp(1, 0.12, _Depth));
+                // Keep a faint readable trace against the sea even at maximum depth.
+                paper = lerp(paper, inkCol, _Depth * 0.45);
+                return half4(lerp(paper, inkCol, saturate(ink)), lerp(1, 0.25, _Depth) * _Opacity);
             }
             ENDHLSL
         }

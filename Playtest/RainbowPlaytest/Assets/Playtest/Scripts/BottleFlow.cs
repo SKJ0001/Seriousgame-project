@@ -19,11 +19,11 @@ namespace Rainbow.Playtest
         public int Stage { get; private set; }
         public int CollectedCount { get; private set; }
         [SerializeField] float nextStageDelay = 5f;
-        [SerializeField] float appearAfter = 10f, symbolLead = 3f, riseSeconds = 2f, hookSeconds = 1.3f;
+        [SerializeField] float appearAfter = 10f, riseSeconds = 7f, hookSeconds = 1.3f;
         [SerializeField] int requiredViewChanges = 2;
         [SerializeField] float observeSeconds = 20f, fadeSeconds = 1.5f;
         [SerializeField] Vector3 surfaceDrift = new(1.4f, 0, 0);
-        [SerializeField] Vector3 submergedOffset = new(0, -0.4f, 0);
+        [SerializeField] Vector3 submergedOffset = new(0, -1.2f, 0);
         [SerializeField, InspectorName("Hook.ThrowAction")] AnimationClip throwAction;
         [SerializeField, InspectorName("Hook.Sound")] AudioClip hookSound;
         [SerializeField, InspectorName("Bottle.SurfaceSound")] AudioClip surfaceSound;
@@ -36,7 +36,7 @@ namespace Rainbow.Playtest
         public float ObservationTime { get; private set; }
         public float PhaseTime => elapsed;
         float elapsed, hookDuration;
-        bool hinted, hovered;
+        bool hovered;
         bool reinspecting;
         Phase resumePhase;
         float resumeElapsed;
@@ -63,9 +63,6 @@ namespace Rainbow.Playtest
         {
             elapsed += Time.deltaTime;
             foreach (var item in items) item.Tick(Time.deltaTime);
-            if (!(journal && journal.IsOpen) && !hinted && (State == Phase.Symbols || State == Phase.Rising || State == Phase.Floating || State == Phase.Inspecting)
-                && !LensController.EarthEye && (State == Phase.Inspecting || VisibleOnRight()))
-            { hinted = true; lens.ShowSpaceHint(); }
             if (CollectedCount == 3 && journal && journal.Named && journal.EarthSeen && InHand && !journal.IsOpen &&
                 (State == Phase.Hand || State == Phase.Inspecting))
                 ObservationTime = Mathf.Min(observeSeconds, ObservationTime + Time.deltaTime);
@@ -84,21 +81,16 @@ namespace Rainbow.Playtest
                 case Phase.Waiting:
                     if (elapsed >= (Stage == 0 ? appearAfter : nextStageDelay) && world.ViewChanges >= requiredViewChanges)
                     {
-                        foreach (var item in items) if (item.stage == Stage) item.Rise(0, -1, submergedOffset, Vector3.zero);
-                        if (surfaceSound) sound.PlayOneShot(surfaceSound);
-                        SetPhase(Phase.Symbols);
+                        foreach (var item in items) if (item.stage == Stage) item.Rise(0, submergedOffset, Vector3.zero);
+                        if (Stage == 0 && !LensController.EarthEye) lens.ShowUnderwaterHint();
+                        SetPhase(Phase.Rising);
                     }
-                    break;
-                case Phase.Symbols:
-                    foreach (var item in items) if (item.stage == Stage)
-                        item.Rise(Mathf.Clamp01(elapsed / symbolLead), -1, submergedOffset, Vector3.zero);
-                    if (elapsed >= symbolLead) SetPhase(Phase.Rising);
                     break;
                 case Phase.Rising:
                     float rise = Mathf.SmoothStep(0, 1, elapsed / riseSeconds);
                     foreach (var item in items) if (item.stage == Stage)
-                    { item.Rise(1, rise, submergedOffset, Stage == 0 ? surfaceDrift * rise : Vector3.zero); if (elapsed >= riseSeconds) item.Float(); }
-                    if (elapsed >= riseSeconds) SetPhase(Phase.Floating);
+                    { item.Rise(rise, submergedOffset, Stage == 0 ? surfaceDrift : Vector3.zero); if (elapsed >= riseSeconds) item.Float(); }
+                    if (elapsed >= riseSeconds) { if (surfaceSound) sound.PlayOneShot(surfaceSound); SetPhase(Phase.Floating); }
                     break;
                 case Phase.Hooking:
                     AnimateHook();

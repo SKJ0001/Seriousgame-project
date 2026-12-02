@@ -56,3 +56,8 @@
 - `SalvageItem.realModel / textModel / inspectModel / slotIcon`: 5개 물건의 세상·글자·살펴보기·손 아이콘 교체 슬롯. 병은 기존 상세 모델, 부표/상자는 원본 로우폴리 소품을 씬 복사하여 사용.
 - `Data/Salvage/`: 행별 TextSurface 재질·테두리 공용 재질과 48px 손 아이콘. 사진(액자+가족 형태)·팔(손가락 포함)은 기본 큐브 합성 임시 모델이며 P7 최종 아트로 교체. 각각 132/84삼각형(실물 기준), 물체당 1000 이하.
 - `WorldTextSurface`의 테두리 폭/숨쉬기와 잠김 깊이 투명도·작은 글자·흐림으로 표시. 별도 후처리·추가 RT 없음. 사진/팔 단어 행13/14는 P6까지 빈 행 유지.
+
+### POLISH P4 수면 효과
+
+- `Data/Salvage/SurfaceSplash.wav`: 필터 노이즈+짧은 기포음으로 합성한 0.45초 모노 물소리(22050Hz, Vorbis quality0.5). 기존 `BottleFlow.surfaceSound` 슬롯에 연결, P9에서 함께 청감 조정.
+- `SalvageItem.surfaceRings`: 양쪽 레이어별 32절점 LineRenderer, `SurfaceRipple.mat`(TextSurface 계열). `rippleSeconds / rippleRadius`로 1.3초/0.7m 조정, 새 RT·후처리 없음.

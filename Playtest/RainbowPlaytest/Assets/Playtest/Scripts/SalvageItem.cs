@@ -10,15 +10,20 @@ namespace Rainbow.Playtest
         public GameObject realModel, textModel, inspectModel;
         public Collider hitBox;
         public Texture2D slotIcon;
+        public LineRenderer[] surfaceRings = System.Array.Empty<LineRenderer>();
         public Phase State { get; private set; }
         public bool InHand => State == Phase.Hand;
         public Vector3 Surface { get; private set; }
         [SerializeField] float sinkSeconds = 6f, sinkDepth = 1.8f;
+        [SerializeField] float rippleSeconds = 1.3f, rippleRadius = 0.7f;
         SurfaceBob bob;
         Renderer[] outlines;
         Material textMaterial;
         float elapsed;
         Vector3 sinkStart;
+        Vector3 rippleCenter;
+        float rippleTime = float.PositiveInfinity;
+        MaterialPropertyBlock rippleProperties;
 
         void Awake()
         {
@@ -34,20 +39,25 @@ namespace Rainbow.Playtest
                 r.sharedMaterials = materials;
             }
             realModel.SetActive(false); textModel.SetActive(false); hitBox.enabled = false;
+            rippleProperties = new MaterialPropertyBlock();
+            foreach (var ring in surfaceRings) ring.enabled = false;
         }
 
-        public void Rise(float progress, float realProgress, Vector3 submergedOffset, Vector3 drift)
+        public void Rise(float progress, Vector3 submergedOffset, Vector3 drift)
         {
             State = Phase.Rising;
             transform.position = Vector3.Lerp(Surface + submergedOffset, Surface + drift, progress);
-            textModel.SetActive(true); realModel.SetActive(realProgress >= 0);
-            realModel.transform.localPosition = realProgress < 0 ? Vector3.zero : submergedOffset * (1 - realProgress);
+            textModel.SetActive(progress >= 1 || LensController.EarthEye); realModel.SetActive(progress >= 1);
+            realModel.transform.localPosition = Vector3.zero;
+            SetDepth(1 - progress);
         }
 
         public void Float()
         {
             State = Phase.Floating; hitBox.enabled = true; bob.enabled = true;
             SetHighlight(stage > 0 ? 1 : 0);
+            rippleTime = 0; rippleCenter = new Vector3(transform.position.x, 0.13f, transform.position.z);
+            Tick(0); // Show the ring on the same frame that the model reaches the surface.
         }
 
         public void Haul()
@@ -68,6 +78,21 @@ namespace Rainbow.Playtest
 
         public void Tick(float deltaTime)
         {
+            if (rippleTime < rippleSeconds)
+            {
+                rippleTime += deltaTime;
+                float rippleProgress = Mathf.Clamp01(rippleTime / rippleSeconds);
+                rippleProperties.SetFloat("_Opacity", 1 - rippleProgress);
+                foreach (var ring in surfaceRings)
+                {
+                    ring.enabled = rippleProgress < 1; ring.SetPropertyBlock(rippleProperties);
+                    for (int i = 0; i < ring.positionCount; i++)
+                    {
+                        float angle = i * 2 * Mathf.PI / ring.positionCount;
+                        ring.SetPosition(i, rippleCenter + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * Mathf.Lerp(0.12f, rippleRadius, rippleProgress));
+                    }
+                }
+            }
             if (State != Phase.Sinking) return;
             elapsed += deltaTime;
             float t = Mathf.Clamp01(elapsed / sinkSeconds);

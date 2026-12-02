@@ -55,3 +55,7 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 
 - `PolishP3Verify.cs.txt`를 `Temp/PolishP3Verify.cs`로 복사, 새 Play에서 `script run --file Temp/PolishP3Verify.cs --entry PolishP3Verify.Run --args '[0]' --timeout 150` 실행. `[1]`은 상자/팔 경로. `[0,true]`는 테두리 시간차 화면 확인 후 조기 반환.
 - 실제 Input System 이벤트로 시작→병 명명→3단계 중 하나씩 선택→미선택 잠김→손 3개 재살펴보기→관찰→끝. 진행 상태/타이머를 강제로 변경하지 않음. 손 4번째 빈칸·도감 입력 차단·부유 동기화·P1 눈 분리를 함께 검사.
+
+## POLISH P4
+
+- `PolishP4Verify.cs.txt`를 Temp의 `.cs`로 복사한 뒤 `PolishP4Verify.Run` 실행(인수 `[1]`, timeout150). 첫 부상의 기본눈 숨김/정확한 안내/아랫눈 표시/렌즈 왕복/깊이 변화/수면 동시 실물·클릭·링·소리를 검사한 뒤 P3 전체 흐름을 통과한다.

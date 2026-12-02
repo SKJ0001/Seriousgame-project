@@ -27,6 +27,10 @@ namespace Rainbow.Playtest
         Material blur;
         Texture2D ring;
         AudioSource audioSource;
+        Font hintFont;
+        GUIStyle underwaterStyle;
+        public bool UnderwaterHint { get; private set; }
+        public const string UnderwaterHintText = "기계눈을 바꿔 끼면 물 속을 볼 수도 있을 것 같다...\n(space바를 눌러 눈 바꾸기)";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void StartSession() => EarthEye = false;
@@ -67,8 +71,8 @@ namespace Rainbow.Playtest
             return true;
         }
 
-        // M3 calls this only when the first bottle symbols become visible.
-        public void ShowSpaceHint() => HintVisible = true;
+        public void ShowSpaceHint() { HintVisible = true; UnderwaterHint = false; }
+        public void ShowUnderwaterHint() { HintVisible = true; UnderwaterHint = true; }
         public void HideSpaceHint() => HintVisible = false;
 
         public void ResetLens()
@@ -140,8 +144,18 @@ namespace Rainbow.Playtest
                 GUI.DrawTexture(seat, frame);
                 GUI.color = Color.white;
             }
-            if (HintVisible && !InputBlocked) GUI.Box(new Rect(half.width - 220, half.height - 64, 204, 40), "Space : change lens");
+            if (HintVisible && !InputBlocked && !UnderwaterHint) GUI.Box(new Rect(half.width - 220, half.height - 64, 204, 40), "Space : change lens");
             GUI.EndGroup();
+            if (HintVisible && !InputBlocked && UnderwaterHint)
+            {
+                if (!hintFont) hintFont = Font.CreateDynamicFontFromOSFont("Apple SD Gothic Neo", 22);
+                underwaterStyle ??= new GUIStyle(GUI.skin.box) { font = hintFont, fontSize = 22, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                underwaterStyle.normal.textColor = new Color(0.13f, 0.20f, 0.38f);
+                float scale = Screen.height / 720f;
+                GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
+                GUI.Box(new Rect(Screen.width / scale / 2 - 330, 510, 660, 84), UnderwaterHintText, underwaterStyle);
+                GUI.matrix = Matrix4x4.identity;
+            }
         }
 
         void OnDestroy()
@@ -150,6 +164,7 @@ namespace Rainbow.Playtest
             if (inspect && inspect.rightImage) inspect.rightImage.material = null;
             if (blur) Destroy(blur);
             if (ring) Destroy(ring);
+            if (hintFont) Destroy(hintFont);
         }
     }
 }
