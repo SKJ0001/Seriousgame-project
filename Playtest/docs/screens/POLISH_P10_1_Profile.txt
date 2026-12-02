@@ -1,0 +1,24 @@
+world default | Main Thread | samples=90 meanMs=33.332 p95Ms=34.299 maxMs=36.370
+world default | CPU Main Thread Frame Time | samples=91 meanMs=3.296 p95Ms=4.499 maxMs=14.298
+world default | GPU Frame Time | samples=91 meanMs=13.745 p95Ms=17.367 maxMs=20.627
+floating stage 0 | Main Thread | samples=90 meanMs=33.340 p95Ms=34.045 maxMs=34.173
+floating stage 0 | CPU Main Thread Frame Time | samples=91 meanMs=3.681 p95Ms=4.404 maxMs=14.187
+floating stage 0 | GPU Frame Time | samples=91 meanMs=13.045 p95Ms=14.933 maxMs=16.519
+inspect stage 0 | Main Thread | samples=90 meanMs=33.332 p95Ms=34.103 maxMs=34.259
+inspect stage 0 | CPU Main Thread Frame Time | samples=91 meanMs=3.457 p95Ms=3.956 maxMs=19.140
+inspect stage 0 | GPU Frame Time | samples=91 meanMs=13.932 p95Ms=15.919 maxMs=17.223
+floating stage 1 | Main Thread | samples=90 meanMs=33.326 p95Ms=34.185 maxMs=36.692
+floating stage 1 | CPU Main Thread Frame Time | samples=91 meanMs=3.425 p95Ms=4.097 maxMs=10.265
+floating stage 1 | GPU Frame Time | samples=91 meanMs=13.448 p95Ms=15.292 maxMs=16.314
+inspect stage 1 | Main Thread | samples=90 meanMs=33.332 p95Ms=34.003 maxMs=34.409
+inspect stage 1 | CPU Main Thread Frame Time | samples=91 meanMs=2.633 p95Ms=3.399 maxMs=9.503
+inspect stage 1 | GPU Frame Time | samples=91 meanMs=13.835 p95Ms=16.220 maxMs=19.092
+floating stage 2 | Main Thread | samples=90 meanMs=33.328 p95Ms=34.161 maxMs=34.367
+floating stage 2 | CPU Main Thread Frame Time | samples=91 meanMs=3.234 p95Ms=3.660 maxMs=8.916
+floating stage 2 | GPU Frame Time | samples=91 meanMs=13.178 p95Ms=13.726 maxMs=14.936
+inspect stage 2 | Main Thread | samples=90 meanMs=33.326 p95Ms=34.306 maxMs=35.917
+inspect stage 2 | CPU Main Thread Frame Time | samples=91 meanMs=2.640 p95Ms=3.462 maxMs=14.178
+inspect stage 2 | GPU Frame Time | samples=91 meanMs=13.981 p95Ms=16.457 maxMs=17.803
+naming modal | Main Thread | samples=90 meanMs=33.345 p95Ms=34.114 maxMs=34.189
+naming modal | CPU Main Thread Frame Time | samples=91 meanMs=2.628 p95Ms=3.451 maxMs=10.736
+naming modal | GPU Frame Time | samples=91 meanMs=13.538 p95Ms=14.144 maxMs=17.687

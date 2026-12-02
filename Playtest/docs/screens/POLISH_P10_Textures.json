@@ -1,0 +1,117 @@
+[
+  {
+    "path": "Assets/Playtest/Data/Budget/inspect_bg_A.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "path": "Assets/Playtest/Data/Budget/oil_sea_flipbook_4x4_2048.png",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "path": "Assets/Playtest/Data/HandBottle.asset",
+    "width": 48,
+    "height": 48
+  },
+  {
+    "path": "Assets/Playtest/Data/inspect_word_table.asset",
+    "width": 32,
+    "height": 32
+  },
+  {
+    "path": "Assets/Playtest/Data/inspect_word_table_earth.asset",
+    "width": 32,
+    "height": 32
+  },
+  {
+    "path": "Assets/Playtest/Data/M4/hangul_atlas.png",
+    "width": 1024,
+    "height": 1024
+  },
+  {
+    "path": "Assets/Playtest/Data/M4/inspect_word_table.asset",
+    "width": 32,
+    "height": 32
+  },
+  {
+    "path": "Assets/Playtest/Data/M4/inspect_word_table_earth.asset",
+    "width": 32,
+    "height": 32
+  },
+  {
+    "path": "Assets/Playtest/Data/M4/world_word_table.asset",
+    "width": 32,
+    "height": 32
+  },
+  {
+    "path": "Assets/Playtest/Data/M4/world_word_table_earth.asset",
+    "width": 32,
+    "height": 32
+  },
+  {
+    "path": "Assets/Playtest/Data/PaperUI/CrumpledPaper.asset",
+    "width": 256,
+    "height": 128
+  },
+  {
+    "path": "Assets/Playtest/Data/PaperUI/Cursor.asset",
+    "width": 36,
+    "height": 36
+  },
+  {
+    "path": "Assets/Playtest/Data/PaperUI/CursorHover.asset",
+    "width": 36,
+    "height": 36
+  },
+  {
+    "path": "Assets/Playtest/Data/PaperUI/NeoDunggeunmoPro-Regular.ttf",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "path": "Assets/Playtest/Data/PolishArt/ArmIcon.asset",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "path": "Assets/Playtest/Data/PolishArt/FamilyPhoto.png",
+    "width": 128,
+    "height": 128
+  },
+  {
+    "path": "Assets/Playtest/Data/PolishArt/LensHandGraphic.asset",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "path": "Assets/Playtest/Data/Salvage/HandArm.asset",
+    "width": 48,
+    "height": 48
+  },
+  {
+    "path": "Assets/Playtest/Data/Salvage/HandBuoy.asset",
+    "width": 48,
+    "height": 48
+  },
+  {
+    "path": "Assets/Playtest/Data/Salvage/HandCrate.asset",
+    "width": 48,
+    "height": 48
+  },
+  {
+    "path": "Assets/Playtest/Data/Salvage/HandFamilyPhoto.asset",
+    "width": 48,
+    "height": 48
+  },
+  {
+    "path": "Assets/Playtest/Data/world_word_table.asset",
+    "width": 32,
+    "height": 32
+  },
+  {
+    "path": "Assets/Playtest/Data/world_word_table_earth.asset",
+    "width": 32,
+    "height": 32
+  }
+]

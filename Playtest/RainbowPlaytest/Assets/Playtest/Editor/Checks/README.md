@@ -79,3 +79,7 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 ## POLISH P9
 - `PolishP9Verify.cs.txt`: P8 전체 흐름+활성 Listener1개·효과음 슬롯·파도 loop/volume0.4·종료 fade 검사. Run(0|1),timeout160초. 합성 원본 peak/RMS/루프 경계는 POLISH_P9_Audio.json. 실제 청감은 P10 사용자 확인.
 - P9 입력 helper는 눌림/해제 상태 및2프레임 진행을 확인한다. 고정80ms press/release가 같은 프레임에 몰리는 누락을 피하며 게임 상태·타이머는 수정하지 않는다.
+
+## POLISH P10
+- `PolishP10Verify.cs.txt`→Temp 복사, `PolishP10Verify.Run(1)`/timeout190초. P9 전체 흐름+720p/30fps/RT/메시/조명/그림자/Vorbis/살펴보기 Listener 검사. 상태8개마다 CPU 작업·GPU·대기 포함 Main Thread를 동시3초 측정,30표본 이상·CPU/GPU 평균 및 p95가33.333ms 이내인지 검사. 실제 진행 상태/시간을 강제로 바꾸지 않는다.
+- 부표/사진은 같은 최종 게임 코드의 P9 전체 통과, 상자/팔은 P10 전체 통과로 두 경로 충족. 실제4분 상한은 P8 Deadline 기록 참조(이후 시간/종료 코드 변경 없음). 에디터 측정 결과이며 배포 검증/청감은 별도다.

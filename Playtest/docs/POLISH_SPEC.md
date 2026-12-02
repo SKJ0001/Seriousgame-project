@@ -159,3 +159,9 @@
 - 확인 화면: `screens/POLISH_P8_1_RegressionWorldDefault.png`(세상), `POLISH_P8_1_Inspect2.png`(살펴보기), `POLISH_P8_1_Choices2.png`/`Collection.png`(명명·도감), `POLISH_P8_1_Start.png`/`End.png`(시작·끝).
 - 두 수집 경로 완주·240초 실제 시간 상한·커서 전환 검사 PASS. Play 정지·auto tick/배경 실행 override 해제. M-OPS 보존·분리, 빌드하지 않음.
 - 사용자가 직접 플레이 후 남은 작업 진행 요청. P8 STOP 해제, P9 완료→P10 전체/성능 검증 후 최종 Play 확인. 빌드 금지 유지.
+
+## P10 현재 상태 (2026-12-02)
+
+- P9 소리 구현 및 양쪽 수집 경로 완주, P10 전체/저사양 에디터 검증 완료. 현재 콘솔 에러/경고0/0. 상세 결과는 PROGRESS 마지막 기록과 `screens/POLISH_P10_1_Profile.txt`.
+- CPU 작업 평균2.6~3.7ms, GPU 평균13.0~14.0ms(상태별3초), 목표30fps. 기존 기계 글자판·M-OPS 변경 보존, Play 정지, 빌드 없음.
+- **STOP: 경섭 최종 에디터 Play 확인 대기.** 새 파도/효과음의 체감 크기·질감과 한 판 끝까지 흐름 확인 후 P10 완료 처리. M-OPS는 그 이후 별도 진행.

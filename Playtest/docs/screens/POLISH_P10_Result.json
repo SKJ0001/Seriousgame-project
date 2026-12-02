@@ -1,0 +1,9 @@
+{
+  "result": "PASS",
+  "route": 1,
+  "frames": 2849,
+  "executeMs": 95934,
+  "profileStates": 8,
+  "userPlayConfirmation": "pending",
+  "buildRun": false
+}
