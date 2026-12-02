@@ -18,6 +18,7 @@ namespace Rainbow.Playtest
         float opening, duration;
         int openedFrame;
         bool hovered, resumePending;
+        public bool Hovered => hovered;
         Texture2D worldTable, originalWorld, originalInspect;
         Font font;
         GUIStyle label, box;
@@ -77,6 +78,7 @@ namespace Rainbow.Playtest
             flow.world.enabled = flow.pointer.enabled = false; flow.lens.InputBlocked = true;
             if (openSound) audioSource.PlayOneShot(openSound);
         }
+        public void EndSession() { IsOpen = false; PendingItem = null; resumePending = false; if (flap) flap.localRotation = Quaternion.identity; }
         void Close()
         {
             IsOpen = false; PendingItem = null; resumePending = true; InputBlockedThroughFrame = Time.frameCount + 1;
@@ -100,9 +102,9 @@ namespace Rainbow.Playtest
             if (IsOpen || resumePending || Time.frameCount <= InputBlockedThroughFrame) return true;
             return flow.CanUseHand && flow.IsHandPoint(screenPoint);
         }
-        Rect Panel => new(Screen.width / (Screen.height / 720f) / 2 - PanelWidth / 2, 160, PanelWidth, PanelHeight);
-        Rect CloseRect => new(Panel.x + PanelWidth - 115, Panel.y + 18, 95, 40);
-        Rect OptionRect(int i) => new(Panel.x + 30 + i * 205, Panel.y + 215, 190, 60);
+        public Rect Panel => new(Screen.width / (Screen.height / 720f) / 2 - PanelWidth / 2, 160, PanelWidth, PanelHeight);
+        public Rect CloseRect => new(Panel.x + PanelWidth - 115, Panel.y + 18, 95, 40);
+        public Rect OptionRect(int i) => new(Panel.x + 30 + i * 205, Panel.y + 215, 190, 60);
         void Styles()
         {
             if (label != null) return;
@@ -111,6 +113,7 @@ namespace Rainbow.Playtest
         }
         void OnGUI()
         {
+            if (PaperUI.Active) return;
             Styles();
             float scale = Screen.height / 720f, width = Screen.width / scale;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);

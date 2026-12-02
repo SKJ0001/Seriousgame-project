@@ -1,0 +1,6 @@
+PASS Valid native cursor Cursor
+PASS Valid native cursor CursorHover
+PASS Start with native cursor
+PASS Hovered cursor via real pointer
+PASS Bag cursor
+PASS Default cursor restored

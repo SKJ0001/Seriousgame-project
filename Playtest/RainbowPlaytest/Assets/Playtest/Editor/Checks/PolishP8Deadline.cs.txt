@@ -1,0 +1,30 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+public static class PolishP8Deadline
+{
+ public static async Task<object> Run(){
+  var f=UnityEngine.Object.FindAnyObjectByType<BottleFlow>();var ui=PaperUI.Instance;
+  var path=Path.GetFullPath("../docs/screens/POLISH_P8_Deadline_Verify.txt");File.WriteAllText(path,"");
+  void Check(bool ok,string label){if(!ok)throw new Exception(label);File.AppendAllText(path,"PASS "+label+"\n");}
+  async Task Until(Func<bool> condition,int milliseconds=30000){var end=DateTime.UtcNow.AddMilliseconds(milliseconds);while(!condition()){if(DateTime.UtcNow>end)throw new Exception("Timeout "+f.State);await Task.Delay(40);}}
+  async Task KeyPress(Key key){InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(key));await Task.Delay(80);InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState());await Task.Delay(120);}
+  async Task Click(Vector2 p){InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p});await Task.Delay(80);InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p}.WithButton(MouseButton.Left));await Task.Delay(80);InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p});await Task.Delay(150);}
+  await Click(new Vector2(Screen.width/2,Screen.height/2));await Until(()=>ui.Started);var began=DateTime.UtcNow;
+  await KeyPress(Key.D);await Until(()=>!f.world.Moving);await KeyPress(Key.D);await Until(()=>!f.world.Moving);
+  await Until(()=>f.State==BottleFlow.Phase.Floating);var point=f.world.camReal.WorldToViewportPoint(f.items[0].hitBox.bounds.center);
+  await Click(new Vector2(point.x*Screen.width,point.y*Screen.height));await Until(()=>f.State==BottleFlow.Phase.Inspecting);await KeyPress(Key.Escape);
+  Check(f.journal.IsOpen&&f.journal.PendingItem,"Naming stays open during deadline test");float phase=f.PhaseTime;float lastKey=ui.Elapsed;
+  while(ui.Elapsed<239){if(ui.Elapsed-lastKey>15){await KeyPress(Key.D);lastKey=ui.Elapsed;}await Task.Delay(100);}
+  Check(f.journal.IsOpen&&f.CollectedCount==1&&f.PhaseTime==phase,"239 seconds: naming modal holds stage, day timer advances");
+  await Until(()=>f.State==BottleFlow.Phase.End,5000);
+  Check(ui.Elapsed>=240&&ui.Elapsed<241&&!f.journal.IsOpen&&!f.inspectRoot.activeSelf,"Four minute deadline closes modal and ends");
+  Check(!f.pointer.enabled&&!f.world.enabled&&!f.lens.enabled,"No gameplay input after deadline");
+  ScreenCapture.CaptureScreenshot(Path.GetFullPath("../docs/screens/POLISH_P8_Deadline_End.png"));await Task.Delay(250);PolishEyes.Validate();
+  return new{result="PASS",daySeconds=ui.Elapsed,wallSeconds=(DateTime.UtcNow-began).TotalSeconds,collected=f.CollectedCount};
+ }
+}

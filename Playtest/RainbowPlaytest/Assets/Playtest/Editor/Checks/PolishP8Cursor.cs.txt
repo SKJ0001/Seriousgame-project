@@ -1,0 +1,21 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+public static class PolishP8Cursor
+{
+ public static async Task<object> Run(){
+  var ui=PaperUI.Instance;var f=ui.flow;var log=Path.GetFullPath("../docs/screens/POLISH_P8_Cursor_Verify.txt");File.WriteAllText(log,"");
+  void Check(bool ok,string text){if(!ok)throw new Exception(text);File.AppendAllText(log,"PASS "+text+"\n");}
+  async Task KeyPress(Key key){InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(key));await Task.Delay(90);InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState());await Task.Delay(700);}
+  async Task Move(Vector2 p,bool click=false){InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p});await Task.Delay(150);if(click){InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p}.WithButton(MouseButton.Left));await Task.Delay(90);InputSystem.QueueStateEvent(Mouse.current,new MouseState{position=p});await Task.Delay(200);}}
+  foreach(var t in new[]{ui.cursor,ui.hoverCursor})Check(t.width==36&&t.height==36&&t.isReadable&&t.alphaIsTransparency&&t.format==TextureFormat.RGBA32&&t.mipmapCount==1,"Valid native cursor "+t.name);
+  await Move(new Vector2(640,360),true);Check(ui.Started,"Start with native cursor");await KeyPress(Key.D);await KeyPress(Key.D);
+  var p=f.world.camReal.WorldToViewportPoint(f.journal.GetComponent<Collider>().bounds.center);await Move(new Vector2(p.x*Screen.width,p.y*Screen.height));Check(f.pointer.Hovered,"Hovered cursor via real pointer");
+  await Move(new Vector2(p.x*Screen.width,p.y*Screen.height),true);Check(f.journal.IsOpen,"Bag cursor");await KeyPress(Key.Escape);await Move(new Vector2(20,500));Check(!f.journal.IsOpen&&!f.pointer.Hovered,"Default cursor restored");
+  return new{result="PASS"};
+ }
+}

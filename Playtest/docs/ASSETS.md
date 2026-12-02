@@ -68,3 +68,7 @@
 ### P7 생성 아트 (2026-12-02)
 - `Data/PolishArt/FamilyPhoto.png`: 내장 imagegen 원본,128px import. Frame/Picture62tri, WaterloggedArm340tri, Hook72tri, Rope20tri×4. `LowPolyProp.shader` 단순 면 명암·정점 스냅, 그림자 없음. 실물30/글자31 복사본 연결.
 - `LensHand.asset`340tri→`LensHandGraphic.asset`256px 베이크, 렌즈 `frameGraphic` 슬롯 연결. `ArmIcon.asset`256px·사진 아이콘 연결. `PolishArt.Apply` 반복 생성, 외부 아트 원본 미수정. 전체 프롬프트/경로/슬롯은 GENERATED_ART.md.
+
+### P8 종이 UI (2026-12-02)
+- `Data/PaperUI/NeoDunggeunmoPro-Regular.ttf`: Neo둥근모 Pro v1.020, [공식 배포](https://github.com/neodgm/neodgm-pro/releases/tag/v1.020). SIL OFL1.1 원문 `NeoDunggeunmoPro-LICENSE.txt` 포함, 폰트 파일 미수정. Unity6.6 IMGUI Controls/Customization 공식 문서 기준 기존 UI 유지.
+- `CrumpledPaper.asset`:256×128 절차 생성, 삼각 면 명암·접힌 선·결·불규칙 테두리. `Cursor/CursorHover.asset`:36×36 크림/분홍·남색 테두리. PaperUI 직렬화 슬롯으로 교체, `PolishUI.Apply` 반복 연결. 기계 눈 글자판은 P6 이후 변경 없음.

@@ -117,6 +117,7 @@ namespace Rainbow.Playtest
 
         void OnGUI()
         {
+            GUI.depth = -250;
             var half = new Rect(Screen.width * 0.5f, 0, Screen.width * 0.5f, Screen.height);
             GUI.BeginGroup(half);
             if (IsChanging)
@@ -134,9 +135,9 @@ namespace Rainbow.Playtest
                     var matrix=GUI.matrix; GUIUtility.RotateAroundPivot(-22,hand.center); GUI.DrawTexture(hand,frameGraphic); GUI.matrix=matrix;
                 }
             }
-            if (HintVisible && !InputBlocked && !UnderwaterHint) GUI.Box(new Rect(half.width - 220, half.height - 64, 204, 40), "Space : change lens");
+            if (!PaperUI.Active && HintVisible && !InputBlocked && !UnderwaterHint) GUI.Box(new Rect(half.width - 220, half.height - 64, 204, 40), "Space : change lens");
             GUI.EndGroup();
-            if (HintVisible && !InputBlocked && UnderwaterHint)
+            if (!PaperUI.Active && HintVisible && !InputBlocked && UnderwaterHint)
             {
                 if (!hintFont) hintFont = Font.CreateDynamicFontFromOSFont("Apple SD Gothic Neo", 22);
                 underwaterStyle ??= new GUIStyle(GUI.skin.box) { font = hintFont, fontSize = 22, alignment = TextAnchor.MiddleCenter, wordWrap = true };

@@ -1,0 +1,8 @@
+{
+  "result": "PASS",
+  "untouchedMopsFiles": 40,
+  "sharedFiles": 8,
+  "mopsInputAndHintLogicPreserved": true,
+  "atlasUnchangedSinceP6": true,
+  "buildRun": false
+}

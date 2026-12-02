@@ -104,7 +104,7 @@ namespace Rainbow.Playtest
                 case Phase.Hand:
                     if (journal && journal.BlocksPointer(new Vector2(-1, -1))) break;
                     if (!journal) ObservationTime += Time.deltaTime;
-                    if (ObservationTime >= observeSeconds) { world.enabled = pointer.enabled = lens.enabled = false; SetPhase(Phase.Ending); }
+                    if (ObservationTime >= observeSeconds) FinishDay();
                     break;
                 case Phase.Ending:
                     if (elapsed >= fadeSeconds) SetPhase(Phase.End);
@@ -172,6 +172,17 @@ namespace Rainbow.Playtest
             if (journal) journal.NameItem(CurrentItem);
         }
 
+        public SalvageItem HandItem(int index) => index < hand.Count ? hand[index] : null;
+        public void FinishDay()
+        {
+            if (State == Phase.Ending || State == Phase.End) return;
+            if (journal) journal.EndSession();
+            inspectRoot.SetActive(false); world.camReal.enabled = world.camText.enabled = true;
+            if (hook) hook.gameObject.SetActive(false);
+            world.enabled = pointer.enabled = lens.enabled = false;
+            SetPhase(Phase.Ending);
+        }
+
         void CaptureBackground()
         {
             if (background) Destroy(background);
@@ -209,10 +220,11 @@ namespace Rainbow.Playtest
 
         public bool CanUseHand => State == Phase.Waiting || State == Phase.Symbols || State == Phase.Rising || State == Phase.Floating || State == Phase.Hand;
 
-        static Rect HandRect(int index, float width) => new Rect(width / 2 - HandSlots * (SlotSize + 8) / 2 + index * (SlotSize + 8), 640, SlotSize, SlotSize);
+        public static Rect HandRect(int index, float width) => new Rect(width / 2 - HandSlots * (SlotSize + 8) / 2 + index * (SlotSize + 8), 640, SlotSize, SlotSize);
 
         void OnGUI()
         {
+            if (PaperUI.Active) return;
             if (journal && journal.IsOpen) return;
             float scale = Screen.height / 720f;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);

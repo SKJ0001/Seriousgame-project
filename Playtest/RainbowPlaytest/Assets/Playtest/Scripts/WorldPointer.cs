@@ -10,6 +10,8 @@ namespace Rainbow.Playtest
         [SerializeField] float reach = 200f;
         IWorldInteractable hovered;
         Texture2D hoverCursor;
+        public static Vector2 Position => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
+        public bool Hovered => hovered != null;
         void Start()
         {
             Cursor.lockState = CursorLockMode.None;
@@ -28,7 +30,7 @@ namespace Rainbow.Playtest
             var mouse = Mouse.current;
             if (mouse != null)
             {
-                var p = mouse.position.ReadValue();
+                var p = Position;
                 if (journal && journal.BlocksPointer(p)) return;
                 var ray = view.ViewportPointToRay(new Vector3(p.x / Screen.width, p.y / Screen.height, 0));
                 if (Physics.Raycast(ray, out var hit, reach, 1 << 30))
@@ -37,14 +39,14 @@ namespace Rainbow.Playtest
             if (!ReferenceEquals(next, hovered))
             {
                 hovered?.SetHovered(false); hovered = next; hovered?.SetHovered(true);
-                Cursor.SetCursor(hovered != null ? hoverCursor : null, Vector2.zero, CursorMode.Auto);
+                if (!PaperUI.Active) Cursor.SetCursor(hovered != null ? hoverCursor : null, Vector2.zero, CursorMode.Auto);
             }
             if (hovered != null && mouse.leftButton.wasPressedThisFrame) hovered.Click();
         }
         void OnDisable()
         {
             hovered?.SetHovered(false); hovered = null;
-            Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
+            if (!PaperUI.Active) Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
         }
         void OnDestroy() { if (hoverCursor) Destroy(hoverCursor); }
     }

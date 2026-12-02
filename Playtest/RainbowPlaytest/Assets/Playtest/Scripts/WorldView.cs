@@ -80,6 +80,7 @@ namespace Rainbow.Playtest
 
         void OnGUI()
         {
+            if (PaperUI.Active) return;
             if (!turned && Time.timeSinceLevelLoad < hintSeconds)
                 {
                 float scale = Screen.height / 720f;

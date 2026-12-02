@@ -1,0 +1,4 @@
+PASS Naming stays open during deadline test
+PASS 239 seconds: naming modal holds stage, day timer advances
+PASS Four minute deadline closes modal and ends
+PASS No gameplay input after deadline

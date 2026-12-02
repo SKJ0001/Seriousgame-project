@@ -69,3 +69,9 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 
 ## POLISH P7
 - `PolishP7Verify.cs.txt`: P6 실제 입력 전체 흐름에 생성 메시 삼각형/사진128px/갈고리·줄과 렌즈 손·암전·던짐/끌기·모델 화면 확인 추가. `PolishP7Verify.Run(0|1)`, 각 timeout160초. `POLISH_P7_<route>_*` 저장.
+
+## POLISH P8
+- `PolishP8Verify.cs.txt`→Temp 복사, `PolishP8Verify.Run(0|1)`: P7 전체 실제 입력 경로+UI 폰트/종이/36px 커서·시작 진행 정지·조기 종료. 각 약75초,timeout160초.
+- `PolishP8Deadline.cs.txt`→Temp 복사, `PolishP8Deadline.Run()`: 실제240초 동안 이름 선택창 유지, 단계시간 정지와 하루시간 진행 분리,239초 미종료→240초 모달 종료/끝 검증.15초마다 실제 키 입력으로 기존 M-OPS 무입력 리셋을 피함. timeout290초, 시간/진행 상태를 강제로 넘기지 않는다.
+
+- `PolishP8Cursor.cs.txt`: 생성 커서의 RGBA32/readable/alphaIsTransparency/no mip/36px 조건과 실제 입력으로 시작·가방 호버/열기·닫기 후 기본 복귀 검사. 약4초. 최종 콘솔 경고0 확인.
