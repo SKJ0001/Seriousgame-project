@@ -50,3 +50,8 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 - CLI 호출에 `--caller plugin --skill unity-cli` 사용. Play 시작 전 auto tick/배경 실행을 켜고, 종료 후 둘 다 복원. 생성 메뉴는 `Playtest/Build M4 Journal`; M0~M3를 다시 생성했다면 마지막에 M4 메뉴를 다시 실행해 새 글자판/도감 연결을 복구한다.
 
 `M4Feedback.cs.txt` → `Temp/M4Feedback.cs`, `--entry M4Feedback.Run`: 새 Play에서 뒤쪽/W로 내려다보기, 가방 갑판 범위·바닥 접촉·두 눈 bounds·앞끝 보존, 도감/명명 실제 클릭, 휠 120 입력의 0.09 거리 변화(3배), 손 아이콘 참조를 확인한다. `M4_Feedback_*.png` 저장.
+
+## POLISH P3
+
+- `PolishP3Verify.cs.txt`를 `Temp/PolishP3Verify.cs`로 복사, 새 Play에서 `script run --file Temp/PolishP3Verify.cs --entry PolishP3Verify.Run --args '[0]' --timeout 150` 실행. `[1]`은 상자/팔 경로. `[0,true]`는 테두리 시간차 화면 확인 후 조기 반환.
+- 실제 Input System 이벤트로 시작→병 명명→3단계 중 하나씩 선택→미선택 잠김→손 3개 재살펴보기→관찰→끝. 진행 상태/타이머를 강제로 변경하지 않음. 손 4번째 빈칸·도감 입력 차단·부유 동기화·P1 눈 분리를 함께 검사.

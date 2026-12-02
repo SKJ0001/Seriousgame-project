@@ -14,6 +14,13 @@ Shader "Rainbow/Playtest/WorldTextSurface"
         _GlyphSize ("Glyph size (m)", Float) = 0.12
         _Seed ("Seed", Float) = 0
         _NoSnap ("No axis snap (1 = pure object space, for objects you rotate by hand)", Float) = 0
+        _Highlight ("Choice highlight", Float) = 0
+        _OutlineOnly ("Outline only", Float) = 0
+        _OutlineWidth ("Outline width (m)", Float) = 0.035
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
+        _ZWrite ("Depth write", Float) = 1
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test", Float) = 4
+        _Depth ("Submerged depth (normalized)", Range(0,1)) = 0
     }
     SubShader
     {
@@ -21,11 +28,15 @@ Shader "Rainbow/Playtest/WorldTextSurface"
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
+            Cull [_Cull]
+            ZWrite [_ZWrite]
+            ZTest [_ZTest]
+            Blend SrcAlpha OneMinusSrcAlpha
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap; CBUFFER_END
+            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _Highlight, _OutlineOnly, _OutlineWidth, _Depth; CBUFFER_END
             TEXTURE2D(_TxAtlas); SAMPLER(sampler_TxAtlas);
             TEXTURE2D(_TxWords); SAMPLER(sampler_point_clamp);
             float _WorldYaw;
@@ -43,7 +54,9 @@ Shader "Rainbow/Playtest/WorldTextSurface"
             }
             V vert(A i)
             {
-                V o; float3 w = TransformObjectToWorld(i.pos.xyz); o.w = w; o.clip = TransformWorldToHClip(w);
+                V o; float3 w = TransformObjectToWorld(i.pos.xyz);
+                if (_OutlineOnly > 0.5) w += TransformObjectToWorldDir(normalize(i.pos.xyz)) * _OutlineWidth;
+                o.w = w; o.clip = TransformWorldToHClip(w);
                 bool sea = abs(_WordId - 1) < 0.5;
                 // 물체: 물체 기준 좌표(크기만 반영) → 물체가 움직이거나 돌아도 글자가 붙어 있음 / 바다: 세계 좌표
                 float3 sc = float3(length(UNITY_MATRIX_M._m00_m10_m20), length(UNITY_MATRIX_M._m01_m11_m21), length(UNITY_MATRIX_M._m02_m12_m22));
@@ -62,6 +75,7 @@ Shader "Rainbow/Playtest/WorldTextSurface"
 
             half4 frag(V i) : SV_Target
             {
+                if (_OutlineOnly > 0.5) return half4(_TxAccent.rgb, 0.5 + 0.3 * sin(_Time.y * 2.1));
                 // 면 방향에 따라 글자를 놓을 평면을 고름 (위·옆 세 방향). 바깥에서 볼 때 왼→오른쪽으로 읽히게
                 float3 n = normalize(i.n), an = abs(n);
                 float2 uv;
@@ -71,7 +85,7 @@ Shader "Rainbow/Playtest/WorldTextSurface"
                 // 모르는 것 = 지금 끼운 눈의 단어표에서 이 물체 줄이 비어 있음 (눈을 바꾸면 아는 것이 될 수 있음)
                 bool sea = abs(_WordId - 1) < 0.5, unknown = !sea && WordGlyph(_WordId, 31) < 0.5;
 
-                float2 g = uv / _GlyphSize;
+                float2 g = uv / (_GlyphSize * lerp(1, 0.5, _Depth));
                 float2 cell = floor(g); float2 local = frac(g);
                 float idx = 0;
                 float L = WordGlyph(sea ? 1 : _WordId, 31);
@@ -96,7 +110,8 @@ Shader "Rainbow/Playtest/WorldTextSurface"
                 // 글자판에서 글자 읽기 (멀어서 작아지면 자연스럽게 흐려지도록 경사 샘플)
                 float2 at = float2(fmod(idx, 16), floor(idx / 16));
                 float2 auv = float2((at.x + 0.06 + local.x * 0.88) / 16, 1 - (at.y + 1 - (0.06 + local.y * 0.88)) / 16);
-                float ink = idx > 0.5 ? SAMPLE_TEXTURE2D_GRAD(_TxAtlas, sampler_TxAtlas, auv, ddx(g) * 0.88 / 16, ddy(g) * 0.88 / 16).r : 0;
+                float blur = lerp(1, 5, _Depth);
+                float ink = idx > 0.5 ? SAMPLE_TEXTURE2D_GRAD(_TxAtlas, sampler_TxAtlas, auv, ddx(g) * 0.88 / 16 * blur, ddy(g) * 0.88 / 16 * blur).r : 0;
 
                 float dist = length(i.w - _WorldSpaceCameraPos);
                 float3 paper = _TxPaper.rgb;
@@ -109,7 +124,7 @@ Shader "Rainbow/Playtest/WorldTextSurface"
                     ink *= lerp(1.0, 0.75, saturate(dist / 80));
                 }
                 float3 inkCol = unknown ? _TxAccent.rgb : _TxInk.rgb;
-                return half4(lerp(paper, inkCol, saturate(ink)), 1);
+                return half4(lerp(paper, inkCol, saturate(ink)), lerp(1, 0.12, _Depth));
             }
             ENDHLSL
         }

@@ -50,3 +50,9 @@
 - `Data/Budget/`: 바다 flipbook/배경 PNG와 대응 재질은 원본 복사본이며 최대 512px import. 소스 PNG 자체 해상도는 보존되어 재import 값으로 교체 가능. 한글 D2Coding 글자판은 그대로.
 - `OilSeaTile_Low.asset`(858삼각형), `BottleInspect_Low.asset`(1000삼각형): 원본 위치 양자화 후 퇴화면 제거, UV/서브메시 유지. 세상 실제/글자 및 살펴보기 세 벌이 각각 같은 복사본을 참조. 최종 소품 교체 시 같은 예산 검사 적용.
 - 기존 BottleSurface/HookPull 임시 WAV는 Vorbis quality 0.5. 소리 내용은 P9에서 교체 예정.
+
+### POLISH P3 수집 슬롯
+
+- `SalvageItem.realModel / textModel / inspectModel / slotIcon`: 5개 물건의 세상·글자·살펴보기·손 아이콘 교체 슬롯. 병은 기존 상세 모델, 부표/상자는 원본 로우폴리 소품을 씬 복사하여 사용.
+- `Data/Salvage/`: 행별 TextSurface 재질·테두리 공용 재질과 48px 손 아이콘. 사진(액자+가족 형태)·팔(손가락 포함)은 기본 큐브 합성 임시 모델이며 P7 최종 아트로 교체. 각각 132/84삼각형(실물 기준), 물체당 1000 이하.
+- `WorldTextSurface`의 테두리 폭/숨쉬기와 잠김 깊이 투명도·작은 글자·흐림으로 표시. 별도 후처리·추가 RT 없음. 사진/팔 단어 행13/14는 P6까지 빈 행 유지.

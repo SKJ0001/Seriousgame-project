@@ -14,6 +14,11 @@ namespace Rainbow.Playtest
         public GameObject inspectRoot, realBottle, textBottle;
         public Collider hitBox;
         public LineRenderer hook;
+        public SalvageItem[] items = System.Array.Empty<SalvageItem>();
+        public SalvageItem CurrentItem { get; private set; }
+        public int Stage { get; private set; }
+        public int CollectedCount { get; private set; }
+        [SerializeField] float nextStageDelay = 5f;
         [SerializeField] float appearAfter = 10f, symbolLead = 3f, riseSeconds = 2f, hookSeconds = 1.3f;
         [SerializeField] int requiredViewChanges = 2;
         [SerializeField] float observeSeconds = 20f, fadeSeconds = 1.5f;
@@ -24,14 +29,18 @@ namespace Rainbow.Playtest
         [SerializeField, InspectorName("Bottle.SurfaceSound")] AudioClip surfaceSound;
         [SerializeField, InspectorName("Hand.SlotIcon")] Texture2D slotIcon;
         public Texture2D SlotIcon => slotIcon;
-        const int HandSlots = 3;
+        public const int HandSlots = 4;
         const float SlotSize = 64f;
         public Phase State { get; private set; }
-        public bool InHand { get; private set; }
+        public bool InHand => items.Length > 0 && items[0].InHand;
         public float ObservationTime { get; private set; }
         public float PhaseTime => elapsed;
         float elapsed, hookDuration;
         bool hinted, hovered;
+        bool reinspecting;
+        Phase resumePhase;
+        float resumeElapsed;
+        readonly System.Collections.Generic.List<SalvageItem> hand = new();
         Vector3 surface, haulStart;
         Texture2D background;
         AudioSource sound;
@@ -53,35 +62,47 @@ namespace Rainbow.Playtest
         void Update()
         {
             elapsed += Time.deltaTime;
+            foreach (var item in items) item.Tick(Time.deltaTime);
             if (!(journal && journal.IsOpen) && !hinted && (State == Phase.Symbols || State == Phase.Rising || State == Phase.Floating || State == Phase.Inspecting)
                 && !LensController.EarthEye && (State == Phase.Inspecting || VisibleOnRight()))
             { hinted = true; lens.ShowSpaceHint(); }
-            if (journal && journal.Named && journal.EarthSeen && InHand && !journal.IsOpen &&
+            if (CollectedCount == 3 && journal && journal.Named && journal.EarthSeen && InHand && !journal.IsOpen &&
                 (State == Phase.Hand || State == Phase.Inspecting))
                 ObservationTime = Mathf.Min(observeSeconds, ObservationTime + Time.deltaTime);
+            if (CanUseHand && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
+                !(journal && journal.BlocksPointer(new Vector2(-1, -1))))
+            {
+                float scale = Screen.height / 720f;
+                Vector2 mouse = Mouse.current.position.ReadValue();
+                var point = new Vector2(mouse.x / scale, (Screen.height - mouse.y) / scale);
+                for (int i = 0; i < hand.Count; i++)
+                    if (HandRect(i, Screen.width / scale).Contains(point))
+                    { CurrentItem = hand[i]; reinspecting = true; resumePhase = State; resumeElapsed = elapsed; OpenInspect(); return; }
+            }
             switch (State)
             {
                 case Phase.Waiting:
-                    if (elapsed >= appearAfter && world.ViewChanges >= requiredViewChanges)
+                    if (elapsed >= (Stage == 0 ? appearAfter : nextStageDelay) && world.ViewChanges >= requiredViewChanges)
                     {
-                        textBottle.SetActive(true); transform.position = surface + submergedOffset;
+                        foreach (var item in items) if (item.stage == Stage) item.Rise(0, -1, submergedOffset, Vector3.zero);
                         if (surfaceSound) sound.PlayOneShot(surfaceSound);
                         SetPhase(Phase.Symbols);
                     }
                     break;
                 case Phase.Symbols:
-                    transform.position = Vector3.Lerp(surface + submergedOffset, surface, Mathf.Clamp01(elapsed / symbolLead));
-                    if (elapsed >= symbolLead) { realBottle.SetActive(true); realBottle.transform.localPosition = submergedOffset; SetPhase(Phase.Rising); }
+                    foreach (var item in items) if (item.stage == Stage)
+                        item.Rise(Mathf.Clamp01(elapsed / symbolLead), -1, submergedOffset, Vector3.zero);
+                    if (elapsed >= symbolLead) SetPhase(Phase.Rising);
                     break;
                 case Phase.Rising:
-                    transform.position = Vector3.Lerp(surface, surface + surfaceDrift, Mathf.SmoothStep(0, 1, elapsed / riseSeconds));
-                    realBottle.transform.localPosition = Vector3.Lerp(submergedOffset, Vector3.zero, Mathf.SmoothStep(0, 1, elapsed / riseSeconds));
-                    if (elapsed >= riseSeconds) { hitBox.enabled = true; SetPhase(Phase.Floating);
-                        if (TryGetComponent<SurfaceBob>(out var bob)) bob.enabled = true; }
+                    float rise = Mathf.SmoothStep(0, 1, elapsed / riseSeconds);
+                    foreach (var item in items) if (item.stage == Stage)
+                    { item.Rise(1, rise, submergedOffset, Stage == 0 ? surfaceDrift * rise : Vector3.zero); if (elapsed >= riseSeconds) item.Float(); }
+                    if (elapsed >= riseSeconds) SetPhase(Phase.Floating);
                     break;
                 case Phase.Hooking:
                     AnimateHook();
-                    if (elapsed >= hookDuration) { if (hook) hook.gameObject.SetActive(false); realBottle.SetActive(false); textBottle.SetActive(false); OpenInspect(); }
+                    if (elapsed >= hookDuration) { if (hook) hook.gameObject.SetActive(false); CurrentItem.realModel.SetActive(false); CurrentItem.textModel.SetActive(false); OpenInspect(); }
                     break;
                 case Phase.Inspecting:
                     if ((Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) ||
@@ -89,13 +110,6 @@ namespace Rainbow.Playtest
                     break;
                 case Phase.Hand:
                     if (journal && journal.BlocksPointer(new Vector2(-1, -1))) break;
-                    if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-                    {
-                        float scale = Screen.height / 720f;
-                        Vector2 mouse = Mouse.current.position.ReadValue();
-                        if (HandRect(0, Screen.width / scale).Contains(new Vector2(mouse.x / scale, (Screen.height - mouse.y) / scale)))
-                        { OpenInspect(); break; }
-                    }
                     if (!journal) ObservationTime += Time.deltaTime;
                     if (ObservationTime >= observeSeconds) { world.enabled = pointer.enabled = lens.enabled = false; SetPhase(Phase.Ending); }
                     break;
@@ -108,10 +122,18 @@ namespace Rainbow.Playtest
         public void SetHovered(bool value) => hovered = value;
         public void Click()
         {
-            if (State != Phase.Floating || world.Moving) return;
-            hitBox.enabled = false; world.enabled = pointer.enabled = false;
-            if (TryGetComponent<SurfaceBob>(out var bob)) bob.enabled = false;
-            haulStart = transform.position;
+            if (items.Length > 0) Retrieve(items[0]);
+        }
+
+        public void Retrieve(SalvageItem item)
+        {
+            if (State != Phase.Floating || item.stage != Stage || item.State != SalvageItem.Phase.Floating ||
+                world.Moving || lens.IsChanging || hand.Count >= HandSlots || (journal && journal.BlocksPointer(new Vector2(-1, -1)))) return;
+            CurrentItem = item; reinspecting = false;
+            item.Haul();
+            foreach (var other in items) if (other != item && other.stage == Stage) other.Sink();
+            world.enabled = pointer.enabled = false;
+            haulStart = item.transform.position;
             hookDuration = throwAction && !throwAction.empty ? throwAction.length : hookSound ? Mathf.Max(hookSeconds, hookSound.length) : hookSeconds;
             if (hook) hook.gameObject.SetActive(true);
             if (hookSound) sound.PlayOneShot(hookSound);
@@ -125,7 +147,7 @@ namespace Rainbow.Playtest
             Vector3 hand = cam.position + cam.forward * 0.6f - cam.up * 0.45f - cam.right * 0.25f;
             Vector3 tip;
             if (t < 0.45f) tip = Vector3.Lerp(hand, haulStart, t / 0.45f) + Vector3.up * Mathf.Sin(t / 0.45f * Mathf.PI) * 0.65f;
-            else { tip = Vector3.Lerp(haulStart, hand, Mathf.SmoothStep(0, 1, (t - 0.45f) / 0.55f)); transform.position = tip; }
+            else { tip = Vector3.Lerp(haulStart, hand, Mathf.SmoothStep(0, 1, (t - 0.45f) / 0.55f)); CurrentItem.transform.position = tip; }
             if (hook)
             {
                 hook.positionCount = 5;
@@ -138,6 +160,9 @@ namespace Rainbow.Playtest
             CaptureBackground();
             world.enabled = pointer.enabled = false;
             world.camReal.enabled = world.camText.enabled = false;
+            foreach (var item in items) item.inspectModel.SetActive(item == CurrentItem);
+            // All inspect copies use the world rows, including the bottle's runtime name.
+            inspect.wordTable = world.wordTable; inspect.wordTableEarth = world.wordTableEarth;
             inspectRoot.SetActive(true);
             inspect.Init();
             inspect.bgA = inspect.bgAEarth = background; inspect.ApplyBackground(false);
@@ -148,7 +173,9 @@ namespace Rainbow.Playtest
             inspectRoot.SetActive(false);
             world.camReal.enabled = world.camText.enabled = true;
             world.enabled = pointer.enabled = true;
-            InHand = true; SetPhase(Phase.Hand);
+            if (reinspecting) { SetPhase(resumePhase); elapsed = resumeElapsed; reinspecting = false; return; }
+            CurrentItem.Keep(); hand.Add(CurrentItem); CollectedCount++;
+            Stage++; SetPhase(CollectedCount == 3 ? Phase.Hand : Phase.Waiting);
         }
 
         void CaptureBackground()
@@ -181,8 +208,12 @@ namespace Rainbow.Playtest
         public bool IsHandPoint(Vector2 point)
         {
             float scale = Screen.height / 720f;
-            return HandRect(0, Screen.width / scale).Contains(new Vector2(point.x / scale, (Screen.height - point.y) / scale));
+            for (int i = 0; i < HandSlots; i++)
+                if (HandRect(i, Screen.width / scale).Contains(new Vector2(point.x / scale, (Screen.height - point.y) / scale))) return true;
+            return false;
         }
+
+        public bool CanUseHand => State == Phase.Waiting || State == Phase.Symbols || State == Phase.Rising || State == Phase.Floating || State == Phase.Hand;
 
         static Rect HandRect(int index, float width) => new Rect(width / 2 - HandSlots * (SlotSize + 8) / 2 + index * (SlotSize + 8), 640, SlotSize, SlotSize);
 
@@ -196,14 +227,14 @@ namespace Rainbow.Playtest
                 GUI.Box(new Rect(width / 2 - 150, 40, 300, 45), "Something behind you...  A / D");
             if (State == Phase.Floating && hovered) GUI.Box(new Rect(width / 2 - 90, 560, 180, 36), "Click : retrieve");
             if (State == Phase.Inspecting) GUI.Box(new Rect(width / 2 - 220, 24, 440, 42), "Drag : rotate    Wheel : zoom    Right click / ESC : keep");
-            if (State == Phase.Hand)
+            if (CanUseHand)
             {
                 for (int i = 0; i < HandSlots; i++)
                 {
                     var rect = HandRect(i, width);
-                    if (i == 0 && InHand)
+                    if (i < hand.Count)
                     {
-                        GUI.Box(rect, slotIcon ? new GUIContent(slotIcon) : new GUIContent("Bottle"));
+                        GUI.Box(rect, hand[i].slotIcon ? new GUIContent(hand[i].slotIcon) : new GUIContent(hand[i].name));
                     }
                     else GUI.Box(rect, "");
                 }

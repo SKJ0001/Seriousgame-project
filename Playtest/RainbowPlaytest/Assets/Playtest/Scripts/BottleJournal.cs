@@ -41,7 +41,7 @@ namespace Rainbow.Playtest
         }
         void Update()
         {
-            if (flow.State == BottleFlow.Phase.Inspecting && !flow.lens.IsChanging)
+            if (flow.State == BottleFlow.Phase.Inspecting && flow.CurrentItem == flow.items[0] && !flow.lens.IsChanging)
             {
                 if (LensController.EarthEye) EarthSeen = true;
                 else Discovered = true;
@@ -103,7 +103,7 @@ namespace Rainbow.Playtest
         public bool BlocksPointer(Vector2 screenPoint)
         {
             if (IsOpen || resumePending || Time.frameCount <= InputBlockedThroughFrame) return true;
-            return flow.State == BottleFlow.Phase.Hand && flow.IsHandPoint(screenPoint);
+            return flow.CanUseHand && flow.IsHandPoint(screenPoint);
         }
         Rect Panel => new(Screen.width / (Screen.height / 720f) / 2 - PanelWidth / 2, 160, PanelWidth, PanelHeight);
         Rect CloseRect => new(Panel.x + PanelWidth - 115, Panel.y + 18, 95, 40);
@@ -132,9 +132,9 @@ namespace Rainbow.Playtest
                 if (Named) GUI.Label(new Rect(Panel.x + 30, Panel.y + 210, 600, 80), "이름을 붙였습니다.\n손 칸의 물건을 다시 살펴보세요.", label);
                 GUI.Label(new Rect(Panel.x + 30, Panel.y + 300, 600, 30), "우클릭 / ESC : 닫기", label);
             }
-            else if (flow.State == BottleFlow.Phase.Hand && !Named)
+            else if (flow.CanUseHand && flow.InHand && !Named)
                 GUI.Box(new Rect(width / 2 - 280, 90, 560, 65), Discovered ? "뒤쪽 가방을 열어 이름을 붙이세요." : "손 칸을 눌러 기본눈으로 살펴보세요.", box);
-            else if (flow.State == BottleFlow.Phase.Inspecting && Discovered && !Named)
+            else if (flow.State == BottleFlow.Phase.Inspecting && flow.CurrentItem == flow.items[0] && Discovered && !Named)
                 GUI.Box(new Rect(width / 2 - 240, 90, 480, 40), "도감에 빈 항목이 생겼습니다.", box);
             if (!IsOpen && hovered) GUI.Box(new Rect(width / 2 - 150, 545, 300, 40), "클릭 : 가방 열기", box);
             GUI.matrix = Matrix4x4.identity;

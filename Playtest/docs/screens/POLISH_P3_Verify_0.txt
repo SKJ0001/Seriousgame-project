@@ -1,0 +1,17 @@
+PASS Player loop advancing
+PASS Five items / four empty slots
+PASS Nothing clickable before appearance
+PASS Stage 1 bottle only
+PASS Target in view M3 Bottle (0.52, 0.38, 5.20)
+PASS Bottle kept
+PASS Target in view M4 Journal Bag (0.33, 0.03, 1.82)
+PASS Bag opened during stage delay
+PASS Journal blocks world/lens
+PASS Existing bottle naming
+PASS First hand slot reopens bottle while waiting
+PASS No ending after only one item
+PASS Stage 2 simultaneous pair
+PASS Bob and tilt moving
+PASS Real/text bob synchronized P3 Buoy
+PASS Real/text bob synchronized P3 Crate
+PASS Choice outline renderers enabled in both eyes

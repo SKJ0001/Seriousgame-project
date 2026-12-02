@@ -165,3 +165,11 @@ tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.p
 - 참고 문서: Unity CLI playmode-verification-loop.md, Pipeline commands/scripts.md·capture.md·editor-lifecycle-and-observability.md, Unity 6000.6 QualitySettings.vSyncCount / ProfilerRecorder / FrameTimingManager 공식 API. 30fps 대기 시간과 CPU 실제 작업 시간을 구분해 기록했다.
 - **새 채팅 인계:** 대화 맥락이 길어져 P3의 큰 흐름 변경 전에 검증된 P2까지 커밋하고 멈춘다. P1/P2 체크 완료, **다음은 POLISH_SPEC 12장 P3**. P3 이후 P4→P5→P6 후보 제안 STOP까지 진행. P6/P8/P10 STOP만 사용자 확인. P3의 사진/팔 최종 아트는 P7이므로 단계 흐름 검증용 임시 모델과 교체 슬롯부터 준비할 것. P6 전 이름·글자판은 임의 확정하지 않는다.
 - 작업트리에 중단된 M-OPS 변경이 의도적으로 남아 있다. `Temp/PolishBaseline/manifest.json` 및 `tracked.patch`와 파일 복사본이 최초 기준. 이번 P1/P2 커밋은 씬의 Exhibition Session, 기존 입력/리셋·빌드 수정과 문서의 M-OPS 기록을 포함하지 않도록 부분 스테이징했다. 다음도 `git add Playtest` 전체 추가 금지; 기존 변경을 보존하며 해당 작업만 분리할 것. Play 정지, auto tick/배경 실행 override 해제. 빌드하지 않음.
+
+## 2026-12-02 POLISH P3 완료 — 3단계 선택 수집
+
+- 병 → 부표/상자 → 가족사진/팔 순으로 단계마다 하나만 수집. 기존 첫 등장 조건 유지, 손 보관 후 다음 단계 5초. 미선택 물건은 즉시 클릭 차단 후 6초/1.8m 잠김(아랫눈만 수중 글자 표시). 4칸 손 UI와 각 물건 재살펴보기, 단계 완료 전 조기 종료 방지. 기존 병 명명/아랫눈 확인은 P6 전 임시 종료 전제 유지.
+- SurfaceBob 진폭9cm·기울기5도·8초, 양쪽 동기화. 두 선택지에 저비용 메시 테두리 숨쉬기. 초기 법선 확장 테두리가 각진 메시에서 약하게 보여 중심 방향 확장으로 보정; 두 시간차 화면에서 켜짐/옅어짐 확인. 사진/팔은 교체 슬롯에 임시 큐브 모델(132/84삼각형), 새 이름·글자판은 아직 확정/재생성하지 않음.
+- 검증: 컴파일 성공, 실제 입력 두 경로 모두 처음~끝 PASS(부표/사진 66.33초·1977프레임, 상자/팔 66.16초·1972프레임). 도감 입력 차단·미선택 잠김·손3개 재열기/빈4칸·관찰20초·살펴보기 종료 지연·P1 눈 분리 확인. 테두리 최종 보정은 별도 실제 입력 시각 검사 PASS. 콘솔 에러/경고0/0. `POLISH_P3_*` 화면 직접 확인, FullResults/Verify/Console 저장.
+- 기존 M-OPS 변경은 `Temp/PolishP3Baseline`에 추가 백업하고 보존. 씬 Exhibition Session·가상커서 참조·M-OPS 문서 기록은 인덱스에서 분리, 해당 변경은 커밋하지 않음. 빌드 없음. 사용 문서: Unity CLI playmode-verification-loop, Pipeline scripts/capture/editor lifecycle, Unity 6000.6 Renderer.SetPropertyBlock 공식 API(최종 구현은 물건별 재질+테두리 렌더러).
+- 다음: P4 수면 아래 떠오름과 정확한 Space 안내. P3 손맛은 P8/P10 STOP에서 함께 사용자 확인.
