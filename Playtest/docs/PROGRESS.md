@@ -187,3 +187,10 @@ tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.p
 - 검증: 컴파일 성공 → 양쪽49타일 같은 메시/변환·파동식/시계/값 일치 및 임시 재질 튜닝 추종 PASS → 시간차 `POLISH_P5_0_Seam1/2/3.png` 직접 확인(수면 경계 연결) → P4 수중 검사와 부표/사진 포함 처음~끝 PASS(73.14초,2181프레임). 현재 콘솔 에러/경고0/0, Verify/Console 저장. 최종 CPU/GPU 재측정은 계획대로 P10.
 - 기존 M-OPS 변경 보존·분리, 빌드 없음. Play 정지, auto tick 및 배경 실행 override 해제.
 - 다음: P6 후보5개씩 제안 후 STOP. 3개씩 사용자 선택 전에는 이름/글자판을 바꾸지 않는다.
+
+## 2026-12-02 POLISH P6 STOP — 이름 선택 대기
+
+- `docs/NAMING_CANDIDATES.md`에 5개 물건×후보5개, 각각 한 줄 의도와 추천3개를 작성. 추천: 병 물씨/고치/남은숨, 부표 문지기/늦잠/달빚, 상자 겨울/허물/먼잔치, 사진 머문날/돌아봄/남의봄, 팔 약속/마중/온기빚. 기존 물씨·고치 유지, 숨통→남은숨 교체 의견. 모두 사용자 미확정.
+- POLISH_SPEC P6 STOP에 따라 여기서 대기. 새 이름/글자판은 바꾸지 않았으며 현재 명명은 기존 병만 가능, 사진/팔 아랫눈 단어도 P6 재생성 대기. 사진/팔은 P7용 임시 모델, UI는 P8 대기 상태.
+- 사용자 선택 뒤 P6 데이터/글자판 재생성→기존4장 회귀→살펴보기 닫기 명명/가방 모아보기/3개 명명 후 종료까지 구현·검증. 이후 P7→P8 STOP. 빌드는 P10 사용자 확인 뒤 M-OPS에서만.
+- 최종 보존 점검: 시작 시 미커밋 파일42개 바이트 동일, 공유6파일의 M-OPS 입력 참조/Exhibition Session/문서 기존 내용 유지. 글자판은 P2부터 변경 없음. Unity가 URPProjectSettings에 자동 추가한 폴더 키1줄만 시작값으로 복원. `POLISH_P6_Preservation.json` 저장. 최종 에디터 stopped/컴파일 미진행/콘솔0·0, auto tick·배경 실행 override 해제.
