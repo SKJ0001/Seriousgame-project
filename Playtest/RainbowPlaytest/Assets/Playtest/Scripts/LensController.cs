@@ -25,7 +25,6 @@ namespace Rainbow.Playtest
         float elapsed, activeSwapSeconds;
         bool seated;
         Material blur;
-        Texture2D ring;
         AudioSource audioSource;
         Font hintFont;
         GUIStyle underwaterStyle;
@@ -50,22 +49,13 @@ namespace Rainbow.Playtest
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             ApplyGlobals();
-            ring = new Texture2D(256, 256, TextureFormat.RGBA32, false);
-            var pixels = new Color[256 * 256];
-            for (int y = 0; y < 256; y++)
-            for (int x = 0; x < 256; x++)
-            {
-                float r = Vector2.Distance(new Vector2(x, y), new Vector2(127.5f, 127.5f));
-                float edge = Mathf.Clamp01(1 - Mathf.Abs(r - 120) / 3);
-                pixels[y * 256 + x] = new Color(0.7f, 0.74f, 0.78f, edge);
-            }
-            ring.SetPixels(pixels); ring.Apply();
+
         }
 
         public bool TrySwap()
         {
             if (IsChanging || InputBlocked) return false;
-            // The hand clip is an asset slot; bind its visual rig when the final art arrives.
+            // An optional replacement clip controls the same gesture duration.
             activeSwapSeconds = swapHandAction && !swapHandAction.empty && swapHandAction.length > 0 ? swapHandAction.length : swapSeconds;
             elapsed = 0; seated = false; IsChanging = true; HintVisible = false;
             return true;
@@ -129,20 +119,20 @@ namespace Rainbow.Playtest
         {
             var half = new Rect(Screen.width * 0.5f, 0, Screen.width * 0.5f, Screen.height);
             GUI.BeginGroup(half);
-            Texture frame = frameGraphic ? frameGraphic : ring;
-            if (IsChanging && frame)
+            if (IsChanging)
             {
                 float t = Progress;
-                float size = Mathf.Min(half.width * 0.92f, half.height * 0.8f);
-                float alpha = Mathf.Min(t / 0.12f, (1 - t) / 0.2f);
-                GUI.color = new Color(1, 1, 1, alpha * 0.6f);
-                var seat = new Rect((half.width - size) / 2, (half.height - size) / 2, size, size);
-                GUI.DrawTexture(seat, frame);
-                float slide = t < 0.3f ? -Mathf.SmoothStep(0, 1, t / 0.3f) : t < SeatTime ? 1 - Mathf.SmoothStep(0, 1, (t - 0.3f) / (SeatTime - 0.3f)) : 0;
-                seat.x += slide * half.width;
-                GUI.color = new Color(1, 1, 1, alpha);
-                GUI.DrawTexture(seat, frame);
+                float cover = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.24f, 0.48f, t)) * (1-Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.66f, 0.92f, t)));
+                GUI.color = new Color(0.025f, 0.025f, 0.045f, cover);
+                GUI.DrawTexture(new Rect(0, 0, half.width, half.height), Texture2D.whiteTexture);
                 GUI.color = Color.white;
+                if (frameGraphic)
+                {
+                    float reach = t < SeatTime ? Mathf.SmoothStep(0,1,t/0.4f) : 1-Mathf.SmoothStep(0,1,(t-0.64f)/0.36f);
+                    float size = half.height * 0.83f;
+                    var hand = new Rect(Mathf.Lerp(half.width*0.58f,half.width*0.06f,reach),Mathf.Lerp(half.height,half.height*0.18f,reach),size,size);
+                    var matrix=GUI.matrix; GUIUtility.RotateAroundPivot(-22,hand.center); GUI.DrawTexture(hand,frameGraphic); GUI.matrix=matrix;
+                }
             }
             if (HintVisible && !InputBlocked && !UnderwaterHint) GUI.Box(new Rect(half.width - 220, half.height - 64, 204, 40), "Space : change lens");
             GUI.EndGroup();
@@ -163,7 +153,6 @@ namespace Rainbow.Playtest
             if (world && world.rightImage) world.rightImage.material = null;
             if (inspect && inspect.rightImage) inspect.rightImage.material = null;
             if (blur) Destroy(blur);
-            if (ring) Destroy(ring);
             if (hintFont) Destroy(hintFont);
         }
     }

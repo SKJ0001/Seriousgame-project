@@ -30,9 +30,13 @@ Material:
     - _GlyphSize: 0.065
     - _Highlight: 1
     - _NoSnap: 0
+    - _Opacity: 1
     - _OutlineOnly: 1
     - _OutlineWidth: 0.05
     - _Seed: 0
+    - _SnapRes: 160
+    - _WaveAmp: 0.07
+    - _WaveLen: 5
     - _WordId: 2
     - _ZTest: 4
     - _ZWrite: 0

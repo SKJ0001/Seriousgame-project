@@ -64,3 +64,7 @@
 
 ### P6 확정 이름 글자판 (2026-12-02)
 - `Data/M4/word_map.json`: 물건5개×이름3개, FamilyPhoto/Arm 아랫눈 행13/14 추가. `hangul_atlas.png` D2Coding 1024px/119자, 기존90자 모양 동일. 원본 RightEye 미수정. `SalvageItem.namingCandidates/wordRow`를 `PolishNaming.Apply`에서 연결. UI 글꼴은 P8 별도 교체.
+
+### P7 생성 아트 (2026-12-02)
+- `Data/PolishArt/FamilyPhoto.png`: 내장 imagegen 원본,128px import. Frame/Picture62tri, WaterloggedArm340tri, Hook72tri, Rope20tri×4. `LowPolyProp.shader` 단순 면 명암·정점 스냅, 그림자 없음. 실물30/글자31 복사본 연결.
+- `LensHand.asset`340tri→`LensHandGraphic.asset`256px 베이크, 렌즈 `frameGraphic` 슬롯 연결. `ArmIcon.asset`256px·사진 아이콘 연결. `PolishArt.Apply` 반복 생성, 외부 아트 원본 미수정. 전체 프롬프트/경로/슬롯은 GENERATED_ART.md.

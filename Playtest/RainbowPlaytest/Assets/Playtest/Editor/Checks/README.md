@@ -66,3 +66,6 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 
 ## POLISH P6
 - `PolishP6Verify.cs.txt` → `Temp/PolishP6Verify.cs`, `PolishP6Verify.Run(0|1)`: 새 Play에서 실제 입력으로 후보/글자표·즉시명명 모달·도감·재살펴보기·20초 종료·눈 재질 검사. route0 부표/사진, route1 상자/팔. 각 실행 약74초, timeout150초. `POLISH_P6_<route>_*` 저장.
+
+## POLISH P7
+- `PolishP7Verify.cs.txt`: P6 실제 입력 전체 흐름에 생성 메시 삼각형/사진128px/갈고리·줄과 렌즈 손·암전·던짐/끌기·모델 화면 확인 추가. `PolishP7Verify.Run(0|1)`, 각 timeout160초. `POLISH_P7_<route>_*` 저장.

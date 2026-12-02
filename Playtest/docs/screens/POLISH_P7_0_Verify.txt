@@ -1,0 +1,53 @@
+PASS Live frames
+PASS Fresh unnamed session
+PASS Initial alien/earth mapping 병
+PASS Candidate glyphs 병
+PASS Initial alien/earth mapping 부표
+PASS Candidate glyphs 부표
+PASS Initial alien/earth mapping 상자
+PASS Candidate glyphs 상자
+PASS Initial alien/earth mapping 가족사진
+PASS Candidate glyphs 가족사진
+PASS Initial alien/earth mapping 팔
+PASS Candidate glyphs 팔
+PASS Triangle budget Hook 72
+PASS Triangle budget WaterloggedArm 340
+PASS Triangle budget Rope 20
+PASS Triangle budget Frame 60
+PASS Triangle budget Picture 2
+PASS Photo 128px
+PASS Mesh hook and rope
+PASS Target visible M3 Bottle
+PASS Immediate naming on inspect close 0
+PASS Naming modal contains input and stage timer
+PASS Choice writes correct word row: 주머니
+PASS Earth name unchanged
+PASS No premature ending
+PASS Target visible P3 Buoy
+PASS Immediate naming on inspect close 1
+PASS Naming modal contains input and stage timer
+PASS Choice writes correct word row: 베개
+PASS Earth name unchanged
+PASS No premature ending
+PASS Target visible P3 FamilyPhoto
+PASS Immediate naming on inspect close 2
+PASS Naming modal contains input and stage timer
+PASS Choice writes correct word row: 창문
+PASS Earth name unchanged
+PASS No premature ending
+PASS All three collected items named
+PASS Rejected items remain unnamed
+PASS Target visible M4 Journal Bag
+PASS Bag is collection view
+PASS Bag pauses ending
+PASS Reinspect named slot 0
+PASS Inspect uses chosen name
+PASS No renaming on reinspection
+PASS Reinspect named slot 1
+PASS Inspect uses chosen name
+PASS No renaming on reinspection
+PASS Reinspect named slot 2
+PASS Inspect uses chosen name
+PASS No renaming on reinspection
+PASS Wait to close inspect before end
+PASS Full flow and eye isolation

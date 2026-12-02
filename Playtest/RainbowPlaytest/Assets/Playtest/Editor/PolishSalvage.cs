@@ -128,7 +128,7 @@ namespace Rainbow.Playtest
             return group.gameObject;
         }
 
-        static void Configure(SalvageItem item, BottleFlow flow, int stage, int row, GameObject real, GameObject text, GameObject inspect, Texture2D icon)
+        internal static void Configure(SalvageItem item, BottleFlow flow, int stage, int row, GameObject real, GameObject text, GameObject inspect, Texture2D icon)
         {
             item.flow = flow; item.stage = stage; item.realModel = real; item.textModel = text; item.inspectModel = inspect; item.slotIcon = icon;
             var material = TextMaterial("Text_" + row, row, false);
