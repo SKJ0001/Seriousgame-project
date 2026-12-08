@@ -1,6 +1,6 @@
 // 도감 수첩 — 피그마 B7: 가방을 클릭하거나 Tab → 왼쪽(맨눈 반)에 스프링 수첩(낡은 종이, 4x4 칸 손그림 물건)
 //   고른 칸 = 분홍 사각. 고른 칸의 물건을 가운데에 놓고(살펴보기처럼) 오른쪽 눈엔 붙인 이름을 보이는 것은 게임 몫 → Selected 이벤트
-//   마우스를 올리거나 클릭하면 고름, 화살표 키로도 움직임. Tab·Esc로 닫음
+//   건진 물건을 클릭하면 고름. 방향키는 가운데 물건 회전. Tab·Esc로 닫음
 // 쓰는 법: Collect("Clock")처럼 건진 물건을 알려 주면 그 칸에 손그림이 보임(안 건진 칸은 비어 있음). Open()/Close()
 //   칸 순서·손그림 = UI/ui_item_sketches(4x4), 이름 목록 = order (ui_item_sketches_order.txt와 같음)
 using System;
@@ -70,6 +70,15 @@ public class NotebookView : MonoBehaviour
     public void Collect(string item) { Build(); got.Add(item); int i = Array.IndexOf(order, item); if (i >= 0 && i < 16) cells[i].enabled = true; }
     public bool Has(string item) => got.Contains(item);
 
+    public void StainArmCell()
+    {
+        int i = Array.IndexOf(order, "Arm");
+        if (i < 0 || !got.Contains("Arm") || CellRect(i).Find("Dried edge")) return;
+        var edge = UiBits.Img(CellRect(i), "Dried edge", selectPink, new Color(.40f,.065f,.06f,.36f));
+        UiBits.Stretch(edge.rectTransform);
+        edge.raycastTarget = false;
+    }
+
     public void Open() { Build(); IsOpen = AnyOpen = true; UiBits.SetAlpha(group, 1); if (cur >= 0) Pick(cur); else for (int i = 0; i < order.Length && i < 16; i++) if (got.Contains(order[i])) { Pick(i); break; } }
     public void Close() { if (!IsOpen) return; IsOpen = AnyOpen = false; UiBits.SetAlpha(group, 0); Closed?.Invoke(); }
     public void Toggle() { if (IsOpen) Close(); else Open(); }
@@ -88,9 +97,10 @@ public class NotebookView : MonoBehaviour
     {
         if (!IsOpen) return;
         if (keys && (RbInput.Down(KeyCode.Escape))) { Close(); return; }
+        if (!RbInput.Click) return;
         var canvas = GetComponentInParent<Canvas>(); var cam = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         for (int i = 0; i < 16; i++)
-            if (i != cur && RectTransformUtility.RectangleContainsScreenPoint(CellRect(i), RbInput.Mouse, cam)) { Pick(i); break; }
+            if (i != cur && i < order.Length && got.Contains(order[i]) && RectTransformUtility.RectangleContainsScreenPoint(CellRect(i), RbInput.Mouse, cam)) { Pick(i); break; }
     }
 }
 

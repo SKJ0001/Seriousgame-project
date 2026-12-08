@@ -99,10 +99,11 @@ public class HookThrow : MonoBehaviour
         return d.magnitude <= maxDistance ? p : new Vector3(c.x, p.y, c.z) + d.normalized * maxDistance;
     }
     public void CancelAim() { if (state == State.Aim) { state = State.Hold; StopAim(); } }
-    public void Throw(Vector3 target, Transform item = null)
+    bool contactOnMesh;
+    public void Throw(Vector3 target, Transform item = null, bool directContact = false)
     {
         if (state != State.Hold && state != State.Aim) return;
-        StopAim(); target = Clamp(target); to = new Vector3(target.x, seaLevel + 0.03f, target.z); from = hook.position; t0 = now; state = State.Fly;
+        StopAim(); contactOnMesh = directContact && (Clamp(target)-target).sqrMagnitude < .0001f; target = Clamp(target); to = new Vector3(target.x, seaLevel + 0.03f, target.z); from = hook.position; t0 = now; state = State.Fly;
         caught = item;
     }
     public void Pull() { if (state == State.Float) state = State.Pull; }
@@ -134,7 +135,7 @@ public class HookThrow : MonoBehaviour
                 {
                     state = State.Float; t0 = t;
                     if (RiseFX.I) RiseFX.I.Splash(new Vector3(to.x, seaLevel, to.z), 0.9f);
-                    if (caught && Vector3.Distance(new Vector3(caught.position.x, 0, caught.position.z), new Vector3(to.x, 0, to.z)) > catchRadius) caught = null;
+                    if (caught && !contactOnMesh && Vector3.Distance(new Vector3(caught.position.x, 0, caught.position.z), new Vector3(to.x, 0, to.z)) > catchRadius) caught = null;
                     if (caught)
                     {
                         if (RiseFX.I) RiseFX.I.Play(catchTex, caught.position + Vector3.up * 0.1f, 0.8f, false, 0.6f, false, true, true, 1, 0.5f);
@@ -175,7 +176,7 @@ public class HookThrow : MonoBehaviour
         var dir = Quaternion.AngleAxis(8 * Mathf.Sin(t * 1.7f), Vector3.up) * flatFwd;
         hook.rotation = Quaternion.FromToRotation(Vector3.up, (dir + Vector3.up * 0.12f).normalized);
         var p = to; p.y = seaLevel + 0.03f + 0.02f * Mathf.Sin(t * 2.3f); hook.position = p + dir * halfLen * 0.3f;
-        if (caught) { var c = Tip; c.y = caught.position.y; caught.position = c; }
+        if (caught) { var c = contactOnMesh ? to + caughtOffset : Tip; c.y = caught.position.y; caught.position = c; }
     }
 
     // 점선 곡선 (손 → 떨어질 자리)

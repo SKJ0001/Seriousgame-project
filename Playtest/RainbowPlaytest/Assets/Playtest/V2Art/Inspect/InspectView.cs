@@ -113,7 +113,7 @@ public class InspectView : MonoBehaviour
     {
         var it = Find(name); if (it == null) { Debug.LogWarning("[InspectView] 살펴볼 수 없는 물건: " + name); return; }
         Hook();
-        Load(it); NeedsName = W && !W.HasUpperName(it.name) && W.Candidates(it.name).Length > 0; Show(true); IsOpen = AnyOpen = true; turned = 0; turnedSent = false;
+        Load(it); NeedsName = W && !NotebookView.AnyOpen && (!W.HasUpperName(it.name) || it.name == "HookOld") && W.Candidates(it.name).Length > 0; Show(true); IsOpen = AnyOpen = true; turned = 0; turnedSent = false;
         var w0 = W; if (w0) earthEye = w0.lowerEye;   // 세상 화면에서 끼고 있던 눈 그대로
         if (namePanel) namePanel.Close();   // 열린 채 다른 물건으로 바꿔 열어도 그 물건의 후보로 새로 뜨게(12/7 Play 확인에서 발견)
         ResetPose(); ApplyEye(); Opened?.Invoke(it.name); NameStep();
@@ -153,12 +153,13 @@ public class InspectView : MonoBehaviour
     }
     static void DestroyNow(GameObject g) { if (Application.isPlaying) Destroy(g); else DestroyImmediate(g); }
 
+    public Mesh grownArmMesh;
     public void ShowGrownWrist()
     {
+        if (!grownArmMesh || Current != "Arm") return;
         foreach (var model in new[] {goReal, goText})
         {
-            var scale = model.transform.localScale;
-            model.transform.localScale = Vector3.Scale(scale, new Vector3(1.12f, 1.18f, 1.65f));
+            model.GetComponentInChildren<MeshFilter>().sharedMesh = grownArmMesh;
         }
     }
     public void ResetPose() { rot = Quaternion.Euler(restEuler); dist = distance; ApplyPose(); }

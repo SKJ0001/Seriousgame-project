@@ -32,6 +32,8 @@ namespace Rainbow.Playtest
             flow.paperSound = Sound("Paper");
             flow.tutorial = ui.GetComponentInChildren<Art.TutorialWindow>(true);
             flow.hint = ui.GetComponentInChildren<Art.SpaceHint>(true);
+            flow.titleMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Playtest/Data/Story/TideTitle.asset");
+            flow.titleMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Playtest/Data/PolishArt/LowPoly.mat");
             flow.arrow = Load<Texture2D>("Tutorial/ui_turn_arrow.png");
             EditorSceneManager.SaveScene(scene, "Assets/Playtest/Scenes/FirstPlay.unity");
         }

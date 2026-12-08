@@ -39,6 +39,7 @@ namespace Rainbow.Playtest
                 }
                 var direction = Quaternion.Euler(0,i * 360f/ids.Length,0)*forward;
                 item.position = real.transform.position + direction*radius;
+                if (id == "HookOld") item.rotation = Quaternion.LookRotation(direction) * Quaternion.Euler(12, 0, -62);
                 SetDepth(item,-2.3f);
                 item.gameObject.SetActive(true);
                 floating.Add(item);
@@ -64,18 +65,29 @@ namespace Rainbow.Playtest
         IEnumerator WristCue()
         {
             // 처음 보관한 팔을 다시 꺼낼 이유를 상자의 움직임과 뚜껑 아래 핏자국으로 만든다.
-            yield return new WaitForSeconds(.6f);
-            if (stage != Stage.Wrist) yield break;
-            tutorial.Show("상자 안에서 뭔가 움직인 것 같다…");
+            book.StainArmCell();
             var originally = bag.holdEuler;
-            var stain = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Destroy(stain.GetComponent<Collider>());
-            stain.name = "핏자국";
-            var bounds = bag.bag.GetComponentInChildren<MeshRenderer>().bounds;
-            stain.transform.position = bounds.center + (real.transform.position-bounds.center).normalized * bounds.extents.z;
-            stain.transform.SetParent(bag.bag, true);
-            var mat = stain.GetComponent<Renderer>().material;
-            mat.color = new Color(.32f,.025f,.035f);
+            var stain = new GameObject("Lid seep").transform;
+            stain.SetParent(bag.bag, false);
+            // Bag body front is +Z. Latch at x=0, plank edges below the lid.
+            stain.localPosition = new Vector3(-.026f,.082f,.119f);
+            void Patch(Vector3 offset, Vector3 size, float tilt, Color color)
+            {
+                var patch = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(patch.GetComponent<Collider>());
+                patch.transform.SetParent(stain, false);
+                patch.transform.localPosition = offset;
+                patch.transform.localRotation = Quaternion.Euler(0,0,tilt);
+                patch.transform.localScale = size;
+                patch.GetComponent<Renderer>().material.color = color;
+            }
+            var rust = new Color(.30f,.043f,.045f);
+            Patch(new Vector3(.005f,-.015f,0), new Vector3(.124f,.022f,.009f),4,rust);
+            Patch(new Vector3(.027f,-.050f,.001f), new Vector3(.033f,.084f,.011f),-9,rust);
+            Patch(new Vector3(-.026f,-.035f,0), new Vector3(.013f,.050f,.010f),6,new Color(.24f,.028f,.035f));
+            stain.localScale = Vector3.zero;
+            yield return new WaitForSeconds(.6f);
+            if (stage == Stage.Wrist) tutorial.Show("상자 안에서 뭔가 움직인 것 같다…");
             float elapsed = 0;
             while (stage == Stage.Wrist)
             {
@@ -83,10 +95,10 @@ namespace Rainbow.Playtest
                 float pulse = Mathf.Max(0,Mathf.Cos(elapsed*2));
                 bag.holdEuler = originally + Vector3.forward*(Mathf.Sin(elapsed*28)*pulse*pulse*2.2f);
                 float size = Mathf.Clamp01(elapsed/2f);
-                Vector3 parentScale = bag.bag.lossyScale;
-                stain.transform.localScale = new Vector3(.025f/parentScale.x,.085f/parentScale.y,.018f/parentScale.z)*size;
+                stain.localScale = Vector3.one * size;
                 yield return null;
             }
+            stain.localScale = Vector3.one;
             bag.holdEuler = originally;
         }
 
@@ -94,6 +106,7 @@ namespace Rainbow.Playtest
         {
             stage = Stage.Approach;
             tutorial.Clear();
+            surface.keys = false;
             surface.SetNear(false);
             StartCoroutine(Approach());
         }
@@ -114,14 +127,23 @@ namespace Rainbow.Playtest
             ending.follow = new[]{text};
             // E1 동안은 두 눈을 계속 갈아 끼울 수 있다.
             ending.Phase += phase => {
+                if (phase == "E4" && title) {
+                    emptyRaft = true;
+                    title.gameObject.SetActive(true);
+                    PoseTitle();
+                }
                 if (phase == "E2") {
+                    turns.active = false;
+                    turns.enabled = surface.enabled = bag.enabled = hook.enabled = false;
+                    bag.bag.gameObject.SetActive(false);
+                    hook.hook.gameObject.SetActive(false);
+                    turns.left.enabled = turns.right.enabled = false;
                     stage = Stage.Ending;
                     hint.Show(false);
                     audioSource.PlayOneShot(surfaceSound);
                 }
             };
-            turns.active = false;
-            ending.disableDuring = new Behaviour[]{surface,bag,hook};
+            ending.disableDuring = System.Array.Empty<Behaviour>();
             ending.Play();
         }
     }

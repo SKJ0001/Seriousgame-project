@@ -7,6 +7,7 @@
 // 쓰는 법: Play(). 진행 중 막을 것(돌기·W 시야·가방·갈고리 스크립트)은 disableDuring에 넣음
 using System;
 using System.Collections;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,7 +24,7 @@ public class EndingSequence : MonoBehaviour
     [Header("E1 몰려옴")]
     public float riseTime = 5.5f, stagger = 2.2f, armStartDepth = 3.2f, armTopY = 0.05f;   // armTopY = 다 올라온 팔 한가운데 높이(손끝은 수면 위 1m쯤)
     [Header("E2 끌려감")]
-    public float fallTime = 3f, fallPitch = 72f, fallRoll = 32f, fallDepth = 0.9f, splitTilt = 28f;
+    public float fallTime = 3f, fallPitch = 72f, fallRoll = 32f, fallDepth = 0.9f, fallReach = 2.15f, splitTilt = 28f;
     [Header("E3 암흑 / E4 빈 뗏목")]
     public float darkTime = 3f, emptyFade = 2.5f;
     public Vector3 emptyCamPos = new(4.2f, 2.1f, -7.6f), emptyLookAt = new(0, 0.35f, -0.3f);
@@ -61,7 +62,7 @@ public class EndingSequence : MonoBehaviour
     {
         float e = u * u, s = Mathf.SmoothStep(0, 1, u);
         var q = Quaternion.Euler(0, yaw, 0);
-        var pos = eye + q * new Vector3(0, 0, 0.9f * s); pos.y = Mathf.Lerp(eye.y, -fallDepth, e);
+        var pos = eye + q * new Vector3(0, 0, fallReach * s); pos.y = Mathf.Lerp(eye.y, -fallDepth, e);
         cam.transform.SetPositionAndRotation(pos, Quaternion.Euler(Mathf.Lerp(pitch0, fallPitch, s), yaw, Mathf.Lerp(0, fallRoll, s)));
         foreach (var c in follow) if (c) c.transform.SetPositionAndRotation(cam.transform.position, cam.transform.rotation);
     }
@@ -88,7 +89,8 @@ public class EndingSequence : MonoBehaviour
     IEnumerator Run()
     {
         Playing = true; foreach (var b in disableDuring) if (b) b.enabled = false;
-        var canvas = right ? right.canvas : left ? left.canvas : null;
+        var panel = right ? right : left;
+        var canvas = panel ? panel.GetComponentInParent<Canvas>() : null;
         if (canvas) { veil = UiBits.Img(canvas.transform, "EndingVeil", null, new Color(0, 0, 0, 0)); UiBits.Stretch(veil.rectTransform); veil.transform.SetAsLastSibling(); }
         // E1
         Phase?.Invoke("E1");
@@ -98,14 +100,36 @@ public class EndingSequence : MonoBehaviour
         // E2
         Phase?.Invoke("E2");
         var eye = cam.transform.position; float yaw = cam.transform.eulerAngles.y, p0 = cam.transform.eulerAngles.x; if (p0 > 180) p0 -= 360;
+        var forward = Quaternion.Euler(0,yaw,0) * Vector3.forward;
+        var grippers = Enumerable.Range(0,arms.Length).Where(i => arms[i])
+            .OrderByDescending(i => Vector3.Dot(Vector3.ProjectOnPlane(armTop[i]-eye,Vector3.up).normalized,forward)).Take(3).ToArray();
+        OilBubbles bubbles = null;
+        if (canvas)
+        {
+            var rt = UiBits.Rect("Oil film bubbles",canvas.transform);
+            UiBits.Stretch(rt);
+            bubbles = rt.gameObject.AddComponent<OilBubbles>();
+            bubbles.raycastTarget = false;
+        }
         if (left) { left.rectTransform.anchorMin = Vector2.zero; left.rectTransform.anchorMax = Vector2.one; left.rectTransform.offsetMin = left.rectTransform.offsetMax = Vector2.zero; left.uvRect = new Rect(0, 0, 1, 1); }
         for (float t = 0; t < fallTime; t += Time.deltaTime)
         {
             float u = t / fallTime; PoseArms(riseTime + 1 + t); FallPose(eye, yaw, u, p0); TiltSplit(SplitAngle(u));
+            for (int j=0;j<grippers.Length;j++)
+            {
+                int i=grippers[j];
+                var hand=arms[i].transform;
+                float reach=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.02f+j*.035f,.35f+j*.035f,u));
+                var local = Quaternion.Inverse(Quaternion.Euler(0,yaw,0)) * (armTop[i]-eye);
+                var grab = new Vector3(Mathf.Clamp(local.x*.21f,-.62f,.62f),-.65f,.82f+.09f*j);
+                hand.position=Vector3.Lerp(hand.position,cam.transform.TransformPoint(grab),reach);
+            }
+            if (bubbles) bubbles.SetFall(u);
             if (veil) veil.color = Color.Lerp(new Color(underwater.r, underwater.g, underwater.b, 0), underwater, UnderwaterAmount() * 0.85f + Mathf.Max(0, u - 0.8f) * 0.75f);
             yield return null;
         }
         // E3
+        if (bubbles) bubbles.gameObject.SetActive(false);
         Phase?.Invoke("E3");
         if (veil) veil.color = Color.black;
         if (right) right.enabled = false;

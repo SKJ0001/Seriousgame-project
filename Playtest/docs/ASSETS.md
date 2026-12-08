@@ -81,3 +81,7 @@
 ### P9 합성 소리 (2026-12-02)
 - `Tools/make_polish_audio.py`: 고정 seed의 자체 합성, 외부 음원/패키지 없음. `Data/Audio/Sea.wav`23.65초 stereo 필터 노이즈·6/8초 파도·교차 혼합 루프, SeaAmbience.volume0.4/1.5초 fade.
 - Lens0.12초, Throw0.58초, Catch0.22초, Paper0.28초, Surface0.55초. 기존 렌즈/갈고리/부상/도감 슬롯과 새 catchSound 연결. 효과음 source0.45~0.55. 전부 Vorbis0.6; 파도 CompressedInMemory, 효과음 DecompressOnLoad. P9 Sea Audio 한 곳에 활성 Listener1개, 살펴보기에서도 유지.
+
+### 12/9 물건과 제목
+
+- `Data/Story`의 ArmFound와 ArmRegrown은 보관 전후의 팔 메시다. StoryDetailArt가 빗의 감긴 머리카락, 지도에 팬 네 줄, 알 안 아기의 눈꺼풀과 아가미도 생성한다. TideTitle은 앨리스 디지털코딩체의 글자에 깊이와 유막색 옆면을 준 입체 메시다. 첫 화면과 엔딩에서 같은 메시를 사용한다.

@@ -96,9 +96,9 @@ namespace Rainbow.Playtest
             if(!mat){mat=new Material(Shader.Find("Rainbow/Playtest/LowPolyProp"));AssetDatabase.CreateAsset(mat,path);}
             mat.SetTexture("_BaseMap",texture);EditorUtility.SetDirty(mat);return mat;
         }
-        static Mesh SaveMesh(string name,Geometry geometry)
+        internal static Mesh SaveMesh(string name,Geometry geometry,string folder=Data)
         {
-            var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(Data+name+".asset");if(!mesh){mesh=new Mesh{name=name};AssetDatabase.CreateAsset(mesh,Data+name+".asset");}
+            var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(folder+name+".asset");if(!mesh){mesh=new Mesh{name=name};AssetDatabase.CreateAsset(mesh,folder+name+".asset");}
             mesh.Clear();mesh.SetVertices(geometry.vertices);mesh.SetColors(geometry.colors);mesh.SetUVs(0,geometry.uvs);
             mesh.SetTriangles(Enumerable.Range(0,geometry.vertices.Count).ToArray(),0);mesh.RecalculateNormals();mesh.RecalculateBounds();EditorUtility.SetDirty(mesh);
             if(mesh.vertexCount/3>1000)throw new InvalidOperationException(name+" over triangle budget");return mesh;
@@ -142,7 +142,7 @@ namespace Rainbow.Playtest
             if(!texture){texture=new Texture2D(size,size,TextureFormat.RGBA32,false);AssetDatabase.CreateAsset(texture,Data+name+".asset");}
             texture.filterMode=FilterMode.Point;texture.SetPixels(pixels);texture.Apply();EditorUtility.SetDirty(texture);return texture;
         }
-        class Geometry
+        internal class Geometry
         {
             public readonly List<Vector3> vertices=new();public readonly List<Color> colors=new();public readonly List<Vector2> uvs=new();
             void Tri(Vector3 a,Vector3 b,Vector3 c,Color color,Vector2 ua,Vector2 ub,Vector2 uc)

@@ -109,7 +109,7 @@
    "match": "HookOld",
    "alien": "갈고리",
    "earth": "갈고리",
-   "candidates": []
+   "candidates": ["갈고리", "갈고리", "갈고리"]
   },
   {
    "match": "HookPlayer",
@@ -242,7 +242,7 @@
    "candidates": [
     "껍데기",
     "집",
-    "등딱지"
+    "딱정벌레"
    ]
   },
   {

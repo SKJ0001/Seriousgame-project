@@ -39,6 +39,7 @@ namespace Rainbow.Playtest
                     foreach (var node in model.GetComponentsInChildren<Transform>(true))
                         if (node.name == "Choice Outline") Object.DestroyImmediate(node.gameObject);
                     foreach (var node in model.GetComponentsInChildren<Transform>(true)) node.gameObject.layer = 0;
+                    if (id == "Arm") model.GetComponentInChildren<MeshFilter>().sharedMesh = StoryDetailArt.Arm(false);
                     var rs = model.GetComponentsInChildren<Renderer>();
                     var bounds = rs[0].bounds;
                     foreach (var r in rs) bounds.Encapsulate(r.bounds);
@@ -49,6 +50,20 @@ namespace Rainbow.Playtest
                 }
             }
             finally { EditorSceneManager.CloseScene(old,true); }
+            items.Find(i => i.name == "Arm").restEuler = new Vector3(-31,58,-15);
+            items.Find(i => i.name == "EggBaby").restEuler = new Vector3(18,220,5);
+            inspect.grownArmMesh = StoryDetailArt.Arm(true);
+            foreach (string id in new[]{"Comb","EggBaby","MapPlate"})
+            {
+                var item = items.Find(i => i.name == id);
+                var model = Object.Instantiate(item.prefab);
+                model.name = id;
+                StoryDetailArt.Decorate(model);
+                item.prefab = PrefabUtility.SaveAsPrefabAsset(model, folder + "/" + id + ".prefab");
+                Object.DestroyImmediate(model);
+            }
+            var hook = items.Find(i => i.name == "HookOld");
+            hook.restEuler.z = -59;
             book.order = Slots;
             book.sketchCells = Slots.Select(id => System.Array.IndexOf(sketches,id)).ToArray();
             book.extraIcons = icons;

@@ -1960,6 +1960,7 @@ MonoBehaviour:
   fallPitch: 72
   fallRoll: 32
   fallDepth: 0.9
+  fallReach: 2.15
   splitTilt: 28
   darkTime: 3
   emptyFade: 2.5
@@ -2386,6 +2387,8 @@ MonoBehaviour:
   catchSound: {fileID: 8300000, guid: b8c061f56feb24e4a8486ecfd59d63a2, type: 3}
   surfaceSound: {fileID: 8300000, guid: cf1a7b0eebfc74563ac14c55a493d0e7, type: 3}
   paperSound: {fileID: 8300000, guid: c905ea3e0f6014cbbacdc5fa028ba020, type: 3}
+  titleMesh: {fileID: 4300000, guid: 790d4b1e9f86e4eb290d7606340333ce, type: 2}
+  titleMaterial: {fileID: 2100000, guid: b7e08a39720ce476c9655d54f9bcf5cc, type: 2}
 --- !u!4 &525781554
 Transform:
   m_ObjectHideFlags: 0
@@ -7629,7 +7632,7 @@ MonoBehaviour:
     restEuler: {x: 10.124491, y: 185.81064, z: 1.0248461}
     glyphSize: 0.014558782
   - name: Comb
-    prefab: {fileID: 6638112474983836484, guid: 401f0e318fbd54faa696b0d20425d6f5, type: 3}
+    prefab: {fileID: 4227840630793002790, guid: d253623c6e4f0478bbd6170bcf1c26c9, type: 3}
     center: {x: 0, y: 0, z: 0}
     radius: 0.1441603
     restEuler: {x: 5.4218655, y: 183.91568, z: 0.37055784}
@@ -7641,13 +7644,13 @@ MonoBehaviour:
     restEuler: {x: 2.5101602, y: 193.33386, z: 0.5947316}
     glyphSize: 0.015879922
   - name: EggBaby
-    prefab: {fileID: 4883859789986178980, guid: 2380d07022f05f009f164641fd591d23, type: 3}
+    prefab: {fileID: 6420310649471474393, guid: a404c782ed89648e9a6cccfa6775ba08, type: 3}
     center: {x: 0, y: 0, z: 0}
     radius: 0.14476076
-    restEuler: {x: 21.653172, y: 200.8199, z: 7.987132}
+    restEuler: {x: 18, y: 220, z: 5}
     glyphSize: 0.013028469
   - name: MapPlate
-    prefab: {fileID: 6669650152469156134, guid: cb5d7513757d50a48de47781d9743738, type: 3}
+    prefab: {fileID: 3755868515307601938, guid: c30370d02ddd9431fb5cfb52d6f6fe6d, type: 3}
     center: {x: 0, y: 0, z: 0}
     radius: 0.23138265
     restEuler: {x: 5.4218655, y: 183.91568, z: 0.37055784}
@@ -7656,7 +7659,7 @@ MonoBehaviour:
     prefab: {fileID: 4166341270547335540, guid: 9055089e948c5f658d77b72cc4915094, type: 3}
     center: {x: 0, y: 0, z: 0}
     radius: 0.3893074
-    restEuler: {x: 5.4900193, y: 191.5739, z: 1.1224706}
+    restEuler: {x: 5.4900193, y: 191.5739, z: -59}
     glyphSize: 0.035037667
   - name: LensUpper
     prefab: {fileID: 3766098625749959914, guid: 120b5c5ef22e5af1b5623fb5cbd2edf4, type: 3}
@@ -7690,10 +7693,10 @@ MonoBehaviour:
     glyphSize: 0.040545084
   - name: Arm
     prefab: {fileID: 4204869721639694977, guid: 553512016518e4d4f97505bd0d1f8c31, type: 3}
-    center: {x: -0.020924345, y: 0, z: -0.05434525}
-    radius: 0.4694046
-    restEuler: {x: -8, y: 25, z: -28}
-    glyphSize: 0.04459344
+    center: {x: -0.020759203, y: 0, z: -0.085463494}
+    radius: 0.44816586
+    restEuler: {x: -31, y: 58, z: -15}
+    glyphSize: 0.042575758
   pivot: {fileID: 33587661}
   textSurface: {fileID: 2100000, guid: 8108758c858d51428e308b84579a8776, type: 2}
   fill: 1.15
@@ -7720,6 +7723,7 @@ MonoBehaviour:
   namePanel: {fileID: 0}
   notebook: {fileID: 0}
   waitForTurn: 0
+  grownArmMesh: {fileID: 4300000, guid: ff51a5bfc69cb43de8bc227a58983712, type: 2}
 --- !u!1001 &1823259777
 PrefabInstance:
   m_ObjectHideFlags: 0

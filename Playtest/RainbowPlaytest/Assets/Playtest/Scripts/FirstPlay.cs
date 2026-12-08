@@ -15,6 +15,10 @@ namespace Rainbow.Playtest
         public Art.SpaceHint hint;
         public Texture2D arrow;
         public AudioClip seaSound, lensSound, throwSound, catchSound, surfaceSound, paperSound;
+        public Mesh titleMesh;
+        public Material titleMaterial;
+        Transform title;
+        bool emptyRaft;
         AudioSource audioSource;
         enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Journal, Collect, Wrist, FinalReview, Approach, Ending }
         Stage stage;
@@ -57,6 +61,16 @@ namespace Rainbow.Playtest
             }
             MakeTextCopy(GameObject.Find("Sea").transform, true);
             SetupView();
+            if (titleMesh && titleMaterial)
+            {
+                title = new GameObject("무지개 수면 아래",typeof(MeshFilter),typeof(MeshRenderer)).transform;
+                title.SetParent(real.transform,false);
+                title.GetComponent<MeshFilter>().sharedMesh = titleMesh;
+                var renderer = title.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = titleMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                PoseTitle();
+            }
             inspect.gameObject.SetActive(true);
             inspect.canSwap = false;
             inspect.waitForTurn = true;
@@ -148,6 +162,7 @@ namespace Rainbow.Playtest
         }
         IEnumerator Opening()
         {
+            if (title) title.gameObject.SetActive(false);
             stage = Stage.Opening; audioSource.Play();
             yield return new WaitForSeconds(2);
             audioSource.PlayOneShot(lensSound);
@@ -203,6 +218,7 @@ namespace Rainbow.Playtest
             if (stage >= Stage.Swap && Art.RbInput.Down(KeyCode.Space)) {
                 audioSource.PlayOneShot(lensSound);
                 cover.Play(()=> {
+                    if (stage == Stage.Ending) return;
                     words.SetEye(!words.lowerEye);
                     hint.Set(words.lowerEye,lensName); hint.Show(true);
                     if (stage == Stage.Swap) { tutorial.Done(); stage = Stage.Bottle; inspect.canSwap = true; BeginRise(bottle); }
@@ -231,7 +247,7 @@ namespace Rainbow.Playtest
                 }
             }
             bool valid = water.Raycast(ray,out float dist);
-            var point = aimed ? aimed.position : valid ? ray.GetPoint(dist) : ray.GetPoint(100);
+            var point = aimed ? (LargeTarget(aimed) ? ray.GetPoint(closest) : aimed.position) : valid ? ray.GetPoint(dist) : ray.GetPoint(100);
             if (hook.state == Art.HookThrow.State.Hold && mouse.leftButton.wasPressedThisFrame && !Art.TurnArrows.PointerInBand && !Art.BagView.PointerOver && (valid || aimed)) hook.Aim(point);
             if (hook.state != Art.HookThrow.State.Aim) return;
             if (mouse.leftButton.isPressed) hook.Aim(point);
@@ -241,21 +257,31 @@ namespace Rainbow.Playtest
                 foreach (var item in floating)
                 {
                     float distance = Vector3.Distance(point,item.position);
-                    if (!aimed && valid && distance <= nearest) { nearest = distance; hit = item; }
+                    if (!aimed && valid && distance <= nearest && (!LargeTarget(item) || distance <= hook.catchRadius * .25f)) { nearest = distance; hit = item; }
                 }
                 audioSource.PlayOneShot(throwSound);
-                hook.Throw(hit ? hit.position : point, hit);
+                hook.Throw(hit && !LargeTarget(hit) ? hit.position : point, hit, aimed && LargeTarget(aimed));
                 if (hit) tutorial.Done();
             }
         }
-        void LateUpdate() { if (text && words) text.backgroundColor = words.lowerEye ? words.paperLow : words.paper; }
+        static bool LargeTarget(Transform item) => item.name == "Buoy" || item.name == "Crate";
+        void PoseTitle()
+        {
+            const float depth = .40f;
+            float width = Mathf.Min(.67f, .95f / real.aspect);
+            var origin = real.ViewportToWorldPoint(new Vector3(.5f, emptyRaft ? .73f : .57f, depth));
+            title.position = origin;
+            title.localScale = Vector3.one * (2 * depth * Mathf.Tan(real.fieldOfView * Mathf.Deg2Rad * .5f) * real.aspect * width / titleMesh.bounds.size.x);
+            float tick = Mathf.Floor(Time.unscaledTime * 8) / 8;
+            title.localRotation = Quaternion.Euler(-6 + Mathf.Sin(tick)*1.4f, -8 + Mathf.Sin(tick*.73f)*2.4f, -1.2f);
+        }
+        void LateUpdate() { if (title && title.gameObject.activeSelf) PoseTitle(); if (text && words) text.backgroundColor = words.lowerEye ? words.paperLow : words.paper; }
         void OnGUI()
         {
             if (stage != Stage.Title) return;
-            var style = new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=Mathf.RoundToInt(Screen.height*.055f) };
+            var style = new GUIStyle(GUI.skin.label) { alignment=TextAnchor.MiddleCenter, fontSize=Mathf.RoundToInt(Screen.height*.0275f) };
             style.normal.textColor = Color.white;
-            GUI.Label(new Rect(0,Screen.height*.36f,Screen.width,Screen.height*.2f),"무지개 수면 아래",style);
-            style.fontSize /= 2;
+
             GUI.Label(new Rect(0,Screen.height*.53f,Screen.width,Screen.height*.1f),"클릭하여 시작",style);
         }
         void OnDestroy() { if (target) { if (text) text.targetTexture=null; target.Release(); Destroy(target); } }
