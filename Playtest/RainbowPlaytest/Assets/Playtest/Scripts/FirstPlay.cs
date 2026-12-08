@@ -22,6 +22,7 @@ namespace Rainbow.Playtest
         AudioSource audioSource;
         enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Journal, Collect, Wrist, FinalReview, Approach, Ending }
         Stage stage;
+        const float SurfaceZoomFov = 30f; // 20.2°에서 쓰던 광학 배율의 약 2/3
         Camera real, text;
         Art.RightEyeWords words;
         Art.InspectView inspect;
@@ -46,6 +47,7 @@ namespace Rainbow.Playtest
             audioSource.loop = true; audioSource.volume = .4f; audioSource.clip = seaSound;
             words = GetComponent<Art.RightEyeWords>();
             surface = FindAnyObjectByType<Art.SurfaceView>();
+            surface.nearFov = SurfaceZoomFov;
             real = surface.GetComponent<Camera>();
             inspect = FindAnyObjectByType<Art.InspectView>(FindObjectsInactive.Include);
             hook = FindAnyObjectByType<Art.HookThrow>();
@@ -94,6 +96,7 @@ namespace Rainbow.Playtest
                 if (!item) return;
                 floating.Remove(item);
                 item.gameObject.SetActive(false);
+                surface.ReturnToDefault();
                 inspect.Open(item.name);
                 if (item == lens) tutorial.Show(Art.TutorialWindow.Step.A7_Inspect);
             };

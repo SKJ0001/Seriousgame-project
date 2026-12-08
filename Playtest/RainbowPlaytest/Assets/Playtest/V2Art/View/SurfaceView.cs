@@ -45,6 +45,13 @@ public class SurfaceView : MonoBehaviour
         Changed?.Invoke(on);
     }
 
+    public void ReturnToDefault()
+    {
+        SetNear(false);
+        k = 0;
+        ApplyView();  // 살펴보기가 글자 셰이더를 설정하기 전에 수면 시야 복원을 끝낸다.
+    }
+
     // 카메라를 좌우 방향 yaw(도), 숙임 정도 s(0 = 평소, 1 = W 시야)에 맞춤. 에디터 렌더도 이걸 씀
     public void Pose(float yaw, float s)
     {
@@ -66,6 +73,11 @@ public class SurfaceView : MonoBehaviour
     {
         if (!cam) return;
         k = Mathf.MoveTowards(k, Near ? 1 : 0, Time.deltaTime / Mathf.Max(moveTime, 0.01f));
+        ApplyView();
+    }
+
+    void ApplyView()
+    {
         if (!Near && k <= 0) foreach (var g in hideNear) if (g && !g.activeSelf) g.SetActive(true);   // 다 돌아온 뒤에 다시 보임
         float s = Mathf.SmoothStep(0, 1, k);
         Pose(cam.transform.eulerAngles.y, s);
