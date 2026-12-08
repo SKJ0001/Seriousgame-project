@@ -159,9 +159,13 @@
   },
   {
    "match": "Arm",
-   "alien": "팔",
+   "alien": "",
    "earth": "팔",
-   "candidates": []
+   "candidates": [
+    "뿌리",
+    "손잡이",
+    "갈퀴"
+   ]
   },
   {
    "match": "Raft",
@@ -215,25 +219,47 @@
    "match": "Bottle",
    "alien": "",
    "earth": "병",
-   "candidates": ["후보1", "후보2", "후보3"]
+   "candidates": [
+    "후보1",
+    "후보2",
+    "후보3"
+   ]
   },
   {
    "match": "Buoy",
    "alien": "",
    "earth": "부표",
-   "candidates": []
+   "candidates": [
+    "방울",
+    "베개",
+    "알"
+   ]
   },
   {
    "match": "Crate",
    "alien": "",
    "earth": "상자",
-   "candidates": []
+   "candidates": [
+    "껍데기",
+    "집",
+    "등딱지"
+   ]
   },
   {
    "match": "ShadowWhale",
    "alien": "",
    "earth": "고래",
    "candidates": []
+  },
+  {
+   "match": "FamilyPhoto",
+   "alien": "",
+   "earth": "가족사진",
+   "candidates": [
+    "접시",
+    "거울",
+    "창문"
+   ]
   }
  ]
 }

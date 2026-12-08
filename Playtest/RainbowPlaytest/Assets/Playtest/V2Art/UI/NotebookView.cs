@@ -15,6 +15,8 @@ public class NotebookView : MonoBehaviour
     public Texture2D notebook, sketches;
     public Sprite selectPink;
     public string[] order = new string[0];
+    public int[] sketchCells;
+    public Texture2D[] extraIcons;
     public float height = 1010;                                     // 수첩 그림 높이(기준 화면 1080)
     public Color dim = new(0, 0, 0, 0.45f);                          // 왼쪽 반을 살짝 어둡게
     public bool keys = true;
@@ -55,7 +57,10 @@ public class NotebookView : MonoBehaviour
             c.anchoredPosition = new Vector2((Grid.x + (i % 4) * cw + cw * 0.06f) * s, -(Grid.y + (i / 4) * ch + ch * 0.06f) * s);
             c.sizeDelta = new Vector2(cw * 0.88f * s, ch * 0.88f * s);
             var r = c.gameObject.AddComponent<RawImage>(); r.texture = sketches; r.raycastTarget = false;
-            r.uvRect = new Rect((i % 4) / 4f, 1 - (i / 4 + 1) / 4f, 0.25f, 0.25f); r.enabled = false; cells[i] = r;
+            int tile = sketchCells != null && i < sketchCells.Length ? sketchCells[i] : i;
+            if (extraIcons != null && i < extraIcons.Length && extraIcons[i]) r.texture = extraIcons[i];
+            else r.uvRect = new Rect((tile % 4) / 4f, 1 - (tile / 4 + 1) / 4f, .25f, .25f);
+            r.enabled = false; cells[i] = r;
         }
         pink = UiBits.Img(book, "Select", selectPink, Color.white); pink.rectTransform.anchorMin = pink.rectTransform.anchorMax = new Vector2(0, 1); pink.rectTransform.pivot = new Vector2(0, 1);
         pink.enabled = false;

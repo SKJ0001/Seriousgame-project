@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
@@ -7,7 +8,7 @@ using Art = Rainbow.Playtest.V2Art;
 
 namespace Rainbow.Playtest
 {
-    public class FirstPlay : MonoBehaviour
+    public partial class FirstPlay : MonoBehaviour
     {
         public Art.NotebookView book;
         public Art.TutorialWindow tutorial;
@@ -15,7 +16,7 @@ namespace Rainbow.Playtest
         public Texture2D arrow;
         public AudioClip seaSound, lensSound, throwSound, catchSound, surfaceSound, paperSound;
         AudioSource audioSource;
-        enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Journal, Complete }
+        enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Journal, Collect, Wrist, FinalReview, Approach, Ending }
         Stage stage;
         Camera real, text;
         Art.RightEyeWords words;
@@ -27,7 +28,9 @@ namespace Rainbow.Playtest
         Art.BagView bag;
         RawImage right;
         RenderTexture target;
-        Transform lens, bottle, activeItem;
+        Transform lens, bottle;
+        readonly List<Transform> floating = new();
+        readonly List<MeshRenderer> aimRenderers = new();
         float rise;
         bool leftTurn, rightTurn, zoomed, sawBook;
         string lensName = "아랫눈";
@@ -62,17 +65,20 @@ namespace Rainbow.Playtest
                 if (stage == Stage.Lens) tutorial.Show(Art.TutorialWindow.Step.A8_Name);
             };
             words.Changed += () => { if (stage >= Stage.Swap) hint.Set(words.lowerEye,lensName); if (stage == Stage.Bottle && !words.lowerEye && inspect.IsOpen) tutorial.Done(); };
-            inspect.NeedUpper += _ => tutorial.Show(Art.TutorialWindow.Step.B4_NameNeedsUpper);
+            inspect.NeedUpper += _ => { if (stage == Stage.Bottle) tutorial.Show(Art.TutorialWindow.Step.B4_NameNeedsUpper); };
             inspect.Stored += Stored;
-            bag.Open += () => { if (stage >= Stage.Journal) book.Toggle(); };
+            bag.Open += () => { if (stage >= Stage.Journal && stage <= Stage.FinalReview && hook.state == Art.HookThrow.State.Hold) book.Toggle(); };
             book.Selected += item => {
                 if (item == null) { inspect.Close(); return; }
                 inspect.Open(item);
                 SetReviewLayout(true);
+                if (item == "Arm" && (stage == Stage.Wrist || sawWrist)) inspect.ShowGrownWrist();
             };
-            book.Closed += () => { inspect.Close(); SetReviewLayout(false); if (sawBook) stage = Stage.Complete; };
+            book.Closed += () => { inspect.Close(); SetReviewLayout(false); if (stage == Stage.Journal && sawBook || stage == Stage.Wrist && sawWrist) { tutorial.Clear(); NextGroup(); }
+                else if (stage == Stage.FinalReview) BeginApproach(); };
             hook.onPulledIn += item => {
                 if (!item) return;
+                floating.Remove(item);
                 item.gameObject.SetActive(false);
                 inspect.Open(item.name);
                 if (item == lens) tutorial.Show(Art.TutorialWindow.Step.A7_Inspect);
@@ -166,13 +172,13 @@ namespace Rainbow.Playtest
         }
         void BeginRise(Transform item)
         {
-            activeItem = item; rise = 0;
+            floating.Clear(); floating.Add(item); rise = 0;
             var forward = Vector3.ProjectOnPlane(real.transform.forward,Vector3.up).normalized;
             item.position = real.transform.position + forward*4.7f + real.transform.right*.45f;
-            SetDepth(-2.3f);
+            SetDepth(item,-2.3f);
             item.gameObject.SetActive(true);
         }
-        void SetDepth(float y) { var p = activeItem.position; p.y = y; activeItem.position = p; }
+        static void SetDepth(Transform item,float y) { var p = item.position; p.y = y; item.position = p; }
         void Stored(string item,string name)
         {
             audioSource.PlayOneShot(paperSound);
@@ -182,7 +188,7 @@ namespace Rainbow.Playtest
                 tutorial.Show(Art.TutorialWindow.Step.A9_Swap);
             } else if (item == bottle.name && stage == Stage.Bottle) {
                 stage = Stage.Journal; bag.keys = true; tutorial.Show(Art.TutorialWindow.Step.B7_Notebook);
-            }
+            } else if (stage == Stage.Collect && floating.Count == 0) FinishGroup();
         }
         void Update()
         {
@@ -191,6 +197,8 @@ namespace Rainbow.Playtest
                 return;
             }
             if (stage == Stage.Journal && book.IsOpen && !sawBook) { sawBook = true; tutorial.Done(); }
+            if (stage == Stage.Wrist && inspect.IsOpen && inspect.Current == "Arm" && book.IsOpen) sawWrist = true;
+            if (stage == Stage.Ending) return;
             if (stage < Stage.Lens || cover.Playing || inspect.IsOpen || book.IsOpen) return;
             if (stage >= Stage.Swap && Art.RbInput.Down(KeyCode.Space)) {
                 audioSource.PlayOneShot(lensSound);
@@ -200,26 +208,43 @@ namespace Rainbow.Playtest
                     if (stage == Stage.Swap) { tutorial.Done(); stage = Stage.Bottle; inspect.canSwap = true; BeginRise(bottle); }
                 }); return;
             }
-            if (stage != Stage.Lens && stage != Stage.Bottle) return;
+            if (stage != Stage.Lens && stage != Stage.Bottle && stage != Stage.Collect) return;
             if (rise < 1) {
                 rise = Mathf.MoveTowards(rise,1,Time.deltaTime/2.4f);
-                SetDepth(Mathf.Lerp(-2.3f,.065f,rise));
-                if (rise == 1) { Art.Highlight.Set(activeItem.gameObject,true); audioSource.PlayOneShot(surfaceSound); }
+                foreach (var item in floating) SetDepth(item, Mathf.Lerp(-2.3f,.065f,rise));
+                if (rise == 1) { foreach (var item in floating) Art.Highlight.Set(item.gameObject,true); audioSource.PlayOneShot(surfaceSound); }
                 return;
             }
             if (hook.state == Art.HookThrow.State.Float) { audioSource.PlayOneShot(catchSound); hook.Pull(); return; }
             var mouse = Mouse.current;
-            if (mouse == null) return;
+            if (mouse == null || (!mouse.leftButton.wasPressedThisFrame && hook.state != Art.HookThrow.State.Aim)) return;
             var ray = real.ScreenPointToRay(mouse.position.ReadValue());
+            Transform aimed = null;
+            float closest = float.PositiveInfinity;
+            foreach (var item in floating)
+            {
+                item.GetComponentsInChildren(false, aimRenderers);
+                foreach (var r in aimRenderers)
+                {
+                    if (r.gameObject.layer == 31 || !r.bounds.IntersectRay(ray,out float distance) || distance >= closest) continue;
+                    aimed = item; closest = distance;
+                }
+            }
             bool valid = water.Raycast(ray,out float dist);
-            var point = valid ? ray.GetPoint(dist) : ray.GetPoint(100);
-            if (hook.state == Art.HookThrow.State.Hold && mouse.leftButton.wasPressedThisFrame && !Art.TurnArrows.PointerInBand && valid) hook.Aim(point);
+            var point = aimed ? aimed.position : valid ? ray.GetPoint(dist) : ray.GetPoint(100);
+            if (hook.state == Art.HookThrow.State.Hold && mouse.leftButton.wasPressedThisFrame && !Art.TurnArrows.PointerInBand && !Art.BagView.PointerOver && (valid || aimed)) hook.Aim(point);
             if (hook.state != Art.HookThrow.State.Aim) return;
             if (mouse.leftButton.isPressed) hook.Aim(point);
             if (mouse.leftButton.wasReleasedThisFrame) {
-                bool hit = valid && Vector3.Distance(point,activeItem.position) <= hook.catchRadius;
+                Transform hit = aimed;
+                float nearest = hook.catchRadius;
+                foreach (var item in floating)
+                {
+                    float distance = Vector3.Distance(point,item.position);
+                    if (!aimed && valid && distance <= nearest) { nearest = distance; hit = item; }
+                }
                 audioSource.PlayOneShot(throwSound);
-                hook.Throw(hit ? activeItem.position : point, hit ? activeItem : null);
+                hook.Throw(hit ? hit.position : point, hit);
                 if (hit) tutorial.Done();
             }
         }

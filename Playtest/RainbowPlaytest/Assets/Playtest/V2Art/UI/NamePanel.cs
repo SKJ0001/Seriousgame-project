@@ -19,7 +19,7 @@ public class NamePanel : MonoBehaviour
     public event Action<int, string> Picked;
     public event Action<string> Stored;
 
-    RectTransform root; CanvasGroup group; Image[] rowBg = new Image[3]; Text[] rowText = new Text[3]; Image btnBg, btnFrame; Text btnText;
+    RectTransform root; CanvasGroup group; Image[] rowBg = new Image[3]; Text[] rowText = new Text[3]; Image btnBg, btnFrame; Text btnText, title;
     string[] cands = new string[0]; int sel = -1; float pressT = -1;
     public bool IsOpen { get; private set; }
     public int Selected => sel;
@@ -38,7 +38,8 @@ public class NamePanel : MonoBehaviour
         v.padding = new RectOffset(p, p, p, p); v.spacing = fontSize * 0.35f; v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
         var fit = root.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         root.sizeDelta = new Vector2(width, 0);
-        Line(UiBits.Txt(root, "Header", font, fontSize, Color.white, TextAnchor.MiddleCenter)).text = header;
+        title = Line(UiBits.Txt(root, "Header", font, fontSize, Color.white, TextAnchor.MiddleCenter));
+        title.text = header;
         for (int i = 0; i < 3; i++)
         {
             var row = UiBits.Rect("Row" + (i + 1), root); row.gameObject.AddComponent<LayoutElement>().preferredHeight = fontSize * 1.5f;
@@ -57,8 +58,17 @@ public class NamePanel : MonoBehaviour
     public void Open(string[] candidates)
     {
         Build(); cands = candidates ?? new string[0]; sel = -1; pressT = -1; IsOpen = true;
-        for (int i = 0; i < 3; i++) { rowText[i].text = i < cands.Length ? $"{i + 1}. {cands[i]}" : ""; rowBg[i].gameObject.SetActive(i < cands.Length); }
+        title.text = header;
+        for (int i = 0; i < 3; i++) { rowText[i].transform.parent.gameObject.SetActive(i < cands.Length); rowText[i].text = i < cands.Length ? $"{i + 1}. {cands[i]}" : ""; rowBg[i].gameObject.SetActive(i < cands.Length); }
         Refresh(); UiBits.SetAlpha(group, 1);
+    }
+    public void OpenKnown(string word)
+    {
+        Open(System.Array.Empty<string>());
+        title.text = word;
+        cands = new[]{word};
+        sel = 0;
+        Refresh();
     }
     public void Close() { IsOpen = false; UiBits.SetAlpha(group, 0); }
     // 화면의 이 점이 패널 위인가(열려 있을 때만) — 살펴보기에서 패널을 누를 때 물건이 돌지 않게
@@ -70,7 +80,7 @@ public class NamePanel : MonoBehaviour
     }
     public void Select(int i)
     {
-        if (!IsOpen || i < 0 || i >= cands.Length || pressT >= 0) return;
+        if (!IsOpen || i < 0 || i >= cands.Length || !rowText[i].gameObject.activeInHierarchy || pressT >= 0) return;
         sel = i; Refresh(); Picked?.Invoke(i, cands[i]);
     }
     public void Store() { if (!IsOpen || sel < 0 || pressT >= 0) return; pressT = 0; Refresh(); }

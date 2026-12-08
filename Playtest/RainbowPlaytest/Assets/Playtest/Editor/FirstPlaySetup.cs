@@ -20,8 +20,10 @@ namespace Rainbow.Playtest
             words.atlasChars = Load<TextAsset>("RightEye/hangul_atlas_chars.txt");
             words.atlas = Load<Texture2D>("RightEye/hangul_atlas.png");
             flow.book = ui.GetComponentInChildren<Art.NotebookView>(true);
+            StoryAssets.Configure(Object.FindAnyObjectByType<Art.InspectView>(FindObjectsInactive.Include),flow.book);
             flow.book.height = 790;
             flow.book.listenToBag = false;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(flow.book);
             flow.seaSound = Sound("Sea");
             flow.lensSound = Sound("Lens");
             flow.throwSound = Sound("Throw");

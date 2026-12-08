@@ -153,6 +153,14 @@ public class InspectView : MonoBehaviour
     }
     static void DestroyNow(GameObject g) { if (Application.isPlaying) Destroy(g); else DestroyImmediate(g); }
 
+    public void ShowGrownWrist()
+    {
+        foreach (var model in new[] {goReal, goText})
+        {
+            var scale = model.transform.localScale;
+            model.transform.localScale = Vector3.Scale(scale, new Vector3(1.12f, 1.18f, 1.65f));
+        }
+    }
     public void ResetPose() { rot = Quaternion.Euler(restEuler); dist = distance; ApplyPose(); }
     public void SetPose(Quaternion r, float d) { rot = r; dist = d; ApplyPose(); }
     void ApplyPose()
@@ -187,6 +195,8 @@ public class InspectView : MonoBehaviour
     void NameStep()
     {
         if (!namePanel || cur == null || (waitForTurn && !turnedSent)) return;
+        if (!NeedsName && !earthEye && !NotebookView.AnyOpen && !namePanel.IsOpen)
+        { namePanel.OpenKnown(W.Word(cur.name,false)); return; }
         if (NeedsName && !earthEye) { if (!namePanel.IsOpen) namePanel.Open(W.Candidates(cur.name)); }
         else
         {
