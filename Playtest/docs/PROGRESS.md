@@ -274,3 +274,5 @@ tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.p
 - 전시용 미커밋분을 포함한 복구 지점 739357e. codex/v2-first-play에서 V2Art 복사본에 별도 GUID·셰이더 이름·네임스페이스를 사용. 기존 씬과 v1 원본 보존. Unity 6000.6.8f1.
 - 시작 → 윗눈과 고래 → 좌우 45° 회전 및 W/S 확대 → 떠오르는 렌즈를 누르고 겨눠 놓아 던지고 다시 눌러 당기기 → 돌려보고 윗말 선택·보관 → Space로 교체 → 생수병 건지기·명명 → Tab으로 오른쪽 수첩 열고 닫기까지. 수첩 재열람 중 중앙 물건과 왼쪽 상자가 함께 보인다. 이후 단계는 다음 작업.
 - 실제 Input System 입력으로 첫 렌즈 ‘물밑눈’과 생수병 ‘부레’ 보관 후 수첩 열기/닫기까지 통과. 화면은 screens/V2_FirstPlay_Notebook.png. 테스트는 FirstPlay.unity에서 Play. 갈고리 차징 동작과 W 시야 회전을 사람이 확인할 차례.
+
+- 첫 플레이 조작 수정: 갈고리는 놓아 던지면 착수 후 자동 회수. 세상에서 A/D와 ←/→는 회전, W/S와 ↑/↓는 확대·복귀. 수첩은 마우스로 칸을 고르고 WASD·방향키로 중앙 물건을 회전한다.

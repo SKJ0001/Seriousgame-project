@@ -56,13 +56,9 @@ public class TurnArrows : MonoBehaviour
 #if ENABLE_INPUT_SYSTEM
     static Vector2 MousePos => Mouse.current != null ? Mouse.current.position.ReadValue() : new Vector2(-1, -1);
     static bool Click => Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
-    static bool KeyLeft => Keyboard.current != null && Keyboard.current.leftArrowKey.wasPressedThisFrame;
-    static bool KeyRight => Keyboard.current != null && Keyboard.current.rightArrowKey.wasPressedThisFrame;
 #else
     static Vector2 MousePos => Input.mousePosition;
     static bool Click => Input.GetMouseButtonDown(0);
-    static bool KeyLeft => Input.GetKeyDown(KeyCode.LeftArrow);
-    static bool KeyRight => Input.GetKeyDown(KeyCode.RightArrow);
 #endif
 
     void OnEnable() { I = this; }
@@ -77,8 +73,8 @@ public class TurnArrows : MonoBehaviour
         if (on)
         {
             if (hover != 0 && Click) Turn(hover);
-            if (KeyLeft) Turn(-1);
-            if (KeyRight) Turn(1);
+            if (RbInput.Down(KeyCode.LeftArrow) || RbInput.Down(KeyCode.A)) Turn(-1);
+            if (RbInput.Down(KeyCode.RightArrow) || RbInput.Down(KeyCode.D)) Turn(1);
         }
         float k = Time.deltaTime / Mathf.Max(0.01f, fadeTime);
         aL = Mathf.MoveTowards(aL, hover == -1 ? 1 : 0, k); aR = Mathf.MoveTowards(aR, hover == 1 ? 1 : 0, k);

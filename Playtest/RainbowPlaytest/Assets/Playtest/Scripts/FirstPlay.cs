@@ -207,9 +207,9 @@ namespace Rainbow.Playtest
                 if (rise == 1) { Art.Highlight.Set(activeItem.gameObject,true); audioSource.PlayOneShot(surfaceSound); }
                 return;
             }
+            if (hook.state == Art.HookThrow.State.Float) { audioSource.PlayOneShot(catchSound); hook.Pull(); return; }
             var mouse = Mouse.current;
             if (mouse == null) return;
-            if (hook.state == Art.HookThrow.State.Float && Art.RbInput.Click) { audioSource.PlayOneShot(catchSound); hook.Pull(); return; }
             var ray = real.ScreenPointToRay(mouse.position.ReadValue());
             bool valid = water.Raycast(ray,out float dist);
             var point = valid ? ray.GetPoint(dist) : ray.GetPoint(100);

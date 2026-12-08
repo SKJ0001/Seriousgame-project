@@ -213,12 +213,12 @@ public class InspectView : MonoBehaviour
     // 휠 한 칸의 값이 Input System 설정·기기마다 달라서(1 또는 120 등) 방향만 씀
     static float Wheel { get { float y = Mouse.current != null ? Mouse.current.scroll.ReadValue().y : 0; return Mathf.Abs(y) < 0.01f ? 0 : Mathf.Sign(y); } }
     static bool Held(Key k) => Keyboard.current != null && Keyboard.current[k].isPressed;
-    static bool Q => Held(Key.Q); static bool E => Held(Key.E); static bool Wk => Held(Key.W); static bool S => Held(Key.S);
+    static bool RotateLeft => Held(Key.Q) || Held(Key.A) || Held(Key.LeftArrow); static bool RotateRight => Held(Key.E) || Held(Key.D) || Held(Key.RightArrow); static bool RotateUp => Held(Key.W) || Held(Key.UpArrow); static bool RotateDown => Held(Key.S) || Held(Key.DownArrow);
 #else
     static bool Drag => Input.GetMouseButton(0);
     static Vector2 MousePos => Input.mousePosition;
     static float Wheel => Input.mouseScrollDelta.y;
-    static bool Q => Input.GetKey(KeyCode.Q); static bool E => Input.GetKey(KeyCode.E); static bool Wk => Input.GetKey(KeyCode.W); static bool S => Input.GetKey(KeyCode.S);
+    static bool RotateLeft => Input.GetKey(KeyCode.Q) || Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow); static bool RotateRight => Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow); static bool RotateUp => Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow); static bool RotateDown => Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow);
 #endif
 
     // 화면 위 한 점 → 보이지 않는 공 위의 점(화면 기준: x 오른쪽, y 위, z 보는 사람 쪽). 공 바깥은 공 테두리로 붙임 → 바깥을 원 그리듯 끌면 순수하게 빙글 돎
@@ -255,10 +255,10 @@ public class InspectView : MonoBehaviour
             dragging = true; lastMouse = m;
         }
         else dragging = false;
-        if (Q) yaw += 90 * Time.deltaTime;
-        if (E) yaw -= 90 * Time.deltaTime;
-        if (Wk) pitch += 90 * Time.deltaTime;
-        if (S) pitch -= 90 * Time.deltaTime;
+        if (RotateLeft) yaw += 90 * Time.deltaTime;
+        if (RotateRight) yaw -= 90 * Time.deltaTime;
+        if (RotateUp) pitch += 90 * Time.deltaTime;
+        if (RotateDown) pitch -= 90 * Time.deltaTime;
         rot = Quaternion.AngleAxis(yaw, t.up) * Quaternion.AngleAxis(pitch, t.right) * rot;   // 화면 기준으로 돌림
         dist = Mathf.Clamp(dist - Wheel * 0.07f * distance, minDistance, maxDistance);
         if (RbInput.Down(KeyCode.R)) { rot = Quaternion.Euler(restEuler); dist = distance; }

@@ -83,11 +83,6 @@ public class NotebookView : MonoBehaviour
     {
         if (!IsOpen) return;
         if (keys && (RbInput.Down(KeyCode.Escape))) { Close(); return; }
-        int c = cur < 0 ? 0 : cur;
-        if (RbInput.Down(KeyCode.LeftArrow)) Pick(c % 4 == 0 ? c : c - 1);
-        if (RbInput.Down(KeyCode.RightArrow)) Pick(c % 4 == 3 ? c : c + 1);
-        if (RbInput.Down(KeyCode.UpArrow)) Pick(c < 4 ? c : c - 4);
-        if (RbInput.Down(KeyCode.DownArrow)) Pick(c > 11 ? c : c + 4);
         var canvas = GetComponentInParent<Canvas>(); var cam = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         for (int i = 0; i < 16; i++)
             if (i != cur && RectTransformUtility.RectangleContainsScreenPoint(CellRect(i), RbInput.Mouse, cam)) { Pick(i); break; }
