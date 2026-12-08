@@ -42,7 +42,7 @@ namespace Rainbow.Playtest
             if (!PendingItem && ((Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
                 (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame))) { Close(); return; }
             if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
-            Vector2 p = Mouse.current.position.ReadValue();
+            Vector2 p = ExhibitionSession.PointerPosition;
             float scale = Screen.height / 720f;
             p = new Vector2(p.x / scale, (Screen.height - p.y) / scale);
             if (!PendingItem && CloseRect.Contains(p)) { Close(); return; }

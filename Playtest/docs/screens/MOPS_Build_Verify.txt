@@ -1,0 +1,6 @@
+M-OPS standalone QA: real Input System events; no timer/state overrides
+2026-12-01T22:59:03.3136190Z FAIL System.Exception: Timeout
+  at MOPSPlayerCheck.<Run>g__Until|0_3 (System.Func`1[TResult] p, System.Int32 ms) [0x00043] in <34657890bf11429dba0003f1831195de>:0 
+  at MOPSPlayerCheck.<Run>g__Begin|0_7 () [0x0014c] in <34657890bf11429dba0003f1831195de>:0 
+  at MOPSPlayerCheck+<>c__DisplayClass0_0.<Run>g__Complete|13 () [0x000f0] in <34657890bf11429dba0003f1831195de>:0 
+  at MOPSPlayerCheck.Run () [0x003d7] in <34657890bf11429dba0003f1831195de>:0 

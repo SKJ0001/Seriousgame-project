@@ -1,0 +1,20 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityPipeline.Microsoft.CodeAnalysis;
+using UnityPipeline.Microsoft.CodeAnalysis.CSharp;
+public static class MOPSCompile {
+ public static string Run() {
+  string Literal(string value) => "@\"" + value.Replace("\"", "\"\"") + "\"";
+  var source=File.ReadAllText("Assets/Playtest/Editor/Checks/MOPSBuild.cs.txt")
+    .Replace("Path.GetFullPath(\"../docs/screens\")", Literal(Path.GetFullPath("../docs/screens")));
+  int split=source.IndexOf("string folder");
+  source=source.Substring(0,split)+"public static class MOPSPlayerCheck { public static async Task<object> Run() {\n"+source.Substring(split)+"\n}}";
+  var refs=Directory.GetFiles("Builds/QA/RainbowPlaytestQA.app/Contents/Resources/Data/Managed","*.dll").Select(p=>MetadataReference.CreateFromFile(Path.GetFullPath(p)));
+  var compilation=CSharpCompilation.Create("MOPSPlayerCheck",new[]{CSharpSyntaxTree.ParseText(source)},refs,new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+  using(var output=File.Create("Temp/MOPSPlayerCheck.dll")) {var result=compilation.Emit(output);if(!result.Success)throw new Exception(string.Join("\n",result.Diagnostics));}
+  File.WriteAllText("Temp/RunQA.cs", "var a = System.Reflection.Assembly.Load(System.IO.File.ReadAllBytes(" + Literal(Path.GetFullPath("Temp/MOPSPlayerCheck.dll")) + "));\n" +
+    "a.GetType(\"MOPSPlayerCheck\").GetMethod(\"Run\").Invoke(null,null);\nreturn \"QA started; read MOPS_Build_Verify.txt\";");
+  return "QA assembly compiled against player DLLs";
+ }
+}

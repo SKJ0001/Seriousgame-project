@@ -51,6 +51,23 @@ unity command script run --file Temp/M3Verify.cs --entry M3Verify.Run --timeout 
 
 `M4Feedback.cs.txt` → `Temp/M4Feedback.cs`, `--entry M4Feedback.Run`: 새 Play에서 뒤쪽/W로 내려다보기, 가방 갑판 범위·바닥 접촉·두 눈 bounds·앞끝 보존, 도감/명명 실제 클릭, 휠 120 입력의 0.09 거리 변화(3배), 손 아이콘 참조를 확인한다. `M4_Feedback_*.png` 저장.
 
+## M-OPS 전시 흐름 / 빌드 반복 리셋
+
+- `MOPSVerify.cs.txt` → `Temp/MOPSVerify.cs`, `script run --entry MOPSVerify.Run --timeout 120`: 새 Play의 검은 시작 화면에서 타이머 정지 → 클릭 → 기존 M4 전체 흐름. 시간을 넘기지 않고 25초 힌트·20초 관찰 포함.
+- `MOPSReset.cs.txt` → `Temp/MOPSReset.cs`, `script run --entry MOPSReset.Run`: Ctrl+Shift+R 실제 Input System 이벤트 → 새 씬/기본눈 전역값/빈 손·도감·이름/숨은 병/0 타이머·전환 횟수 확인.
+- `MOPSBuild.cs.txt`: 독립 맥 QA 앱에서 두 번 완주 + 혼합 리셋 10회 + 11번째 병 건지기. 끝 화면 30초, 무입력 120초 두 번을 실제 시간으로 기다린다. 중간 렌즈 교체/살펴보기/명명한 도감/갈고리/손/회전 중 리셋 포함. Q/E/W/S/R/Tab 개발 키 차단도 검사한다.
+- 백그라운드 자동화는 테스트에서만 `Application.runInBackground=true`로 바꾸고, 게임 가상 커서 좌표를 공급한다. 키/버튼/드래그는 Input System 이벤트를 넣는다. 진행 상태·타이머는 조작하지 않는다. 물리 마우스의 화면 경계·포커스 전환 손맛 검증과 구분한다.
+
+QA 재현 (프로젝트 루트):
+
+1. Pipeline의 `settings.runtime_pipeline set --settings '{"enable-in-development-builds":true}' --confirm true`; 도메인 재로드 후 ready 확인.
+2. `build run --target StandaloneOSX --output-path Builds/QA/RainbowPlaytestQA.app --options '["Development"]' --scenes '["Assets/Playtest/Scenes/Playtest.unity"]' --confirm true`. 완료 확인 후 앱 실행.
+3. `MOPSCompile.cs.txt`를 `Temp/MOPSCompile.cs`로 복사. 에디터의 `script run --file Temp/MOPSCompile.cs --entry MOPSCompile.Run`. 플레이어 DLL로 임시 검사 DLL과 실행 스크립트를 컴파일한다. 런타임 eval은 Input System 참조/await 지원이 에디터와 달라 검사 DLL을 로드하는 방식이다.
+4. `unity command --runtime-path Builds/QA/RainbowPlaytestQA.app script eval --file <Temp/RunQA.cs의 절대 경로>`. 비동기 검사 시작. `../docs/screens/MOPS_Build_Verify.txt`를 읽어 마지막 PASS/FAIL 확인(약 7분). 완료 전 검사 중복 실행 금지.
+5. QA 앱 종료. development 토글을 false로 복원하고 배포용 `Playtest > Build Exhibition Mac` 실행. 배포 앱에는 Pipeline 실행 서버 및 검사 DLL이 들어가지 않는다.
+
+모든 CLI 호출에는 `--caller plugin --skill unity-pipeline`을 붙인다. 검증 스크립트는 Editor의 `.cs.txt`로만 보관하며 게임 빌드에 포함하지 않는다.
+
 ## POLISH P3
 
 - `PolishP3Verify.cs.txt`를 `Temp/PolishP3Verify.cs`로 복사, 새 Play에서 `script run --file Temp/PolishP3Verify.cs --entry PolishP3Verify.Run --args '[0]' --timeout 150` 실행. `[1]`은 상자/팔 경로. `[0,true]`는 테두리 시간차 화면 확인 후 조기 반환.

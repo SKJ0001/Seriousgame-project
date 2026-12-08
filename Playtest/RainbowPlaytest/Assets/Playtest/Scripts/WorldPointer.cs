@@ -10,12 +10,12 @@ namespace Rainbow.Playtest
         [SerializeField] float reach = 200f;
         IWorldInteractable hovered;
         Texture2D hoverCursor;
-        public static Vector2 Position => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
+        public static Vector2 Position => ExhibitionSession.PointerPosition;
         public bool Hovered => hovered != null;
+        public Texture2D HoverCursor => hoverCursor;
         void Start()
         {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            if (Application.isEditor) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
             hoverCursor = new Texture2D(24, 24, TextureFormat.RGBA32, false);
             var pixels = new Color[24 * 24];
             for (int y = 0; y < 24; y++)

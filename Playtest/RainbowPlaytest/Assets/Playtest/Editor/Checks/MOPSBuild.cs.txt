@@ -1,0 +1,89 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+
+string folder = Path.GetFullPath("../docs/screens");
+string report = Path.Combine(folder,"MOPS_Build_Verify.txt");
+void Note(string s) { File.AppendAllText(report, DateTime.UtcNow.ToString("O")+" "+s+"\n"); }
+void Check(bool ok,string s) { if(!ok) throw new Exception(s); }
+ExhibitionSession Session() => UnityEngine.Object.FindAnyObjectByType<ExhibitionSession>();
+async Task Until(Func<bool> p,int ms=10000) { var end=DateTime.UtcNow.AddMilliseconds(ms);while(!p()){if(DateTime.UtcNow>end)throw new Exception("Timeout");await Task.Delay(20);} }
+async Task KeyPress(params Key[] keys) { InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(keys));await Task.Delay(90);InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState());await Task.Delay(120); }
+async Task Click(Vector2 p, MouseButton button=MouseButton.Left) {
+ // Background automation supplies the software pointer coordinate; buttons/keys use Input System.
+ typeof(ExhibitionSession).GetField("pointerPosition",BindingFlags.Static|BindingFlags.NonPublic).SetValue(null,p);
+ await Task.Delay(80);
+ Check(Vector2.Distance(p,ExhibitionSession.PointerPosition)<2,"Virtual cursor failed "+p+" vs "+ExhibitionSession.PointerPosition);
+ InputSystem.QueueStateEvent(Mouse.current,new MouseState().WithButton(button));await Task.Delay(80);
+ InputSystem.QueueStateEvent(Mouse.current,new MouseState());await Task.Delay(100);
+}
+async Task Shot(string n) { ScreenCapture.CaptureScreenshot(Path.Combine(folder,"MOPS_Build_"+n+".png"));await Task.Delay(200); }
+async Task Begin() {
+ var s=Session();Check(!s.Started,"Not at start");await Click(new Vector2(Screen.width,Screen.height)*0.5f);await Until(()=>s.Started);await Task.Delay(100);
+ Check(!LensController.EarthEye&&s.flow.PhaseTime<1,"Dirty begin");
+}
+async Task Back() { var w=Session().flow.world;await KeyPress(Key.D);await Until(()=>!w.Moving);await KeyPress(Key.D);await Until(()=>!w.Moving); }
+async Task Retrieve(bool wait=true) { var f=Session().flow;await Until(()=>f.State==BottleFlow.Phase.Floating,18000);var p=f.world.camReal.WorldToViewportPoint(f.hitBox.bounds.center);await Click(new Vector2(p.x*Screen.width,p.y*Screen.height));if(wait)await Until(()=>f.State==BottleFlow.Phase.Inspecting); }
+async Task Bag() { var f=Session().flow;var p=f.world.camReal.WorldToViewportPoint(f.journal.GetComponent<Collider>().bounds.center);await Click(new Vector2(p.x*Screen.width,p.y*Screen.height));Check(f.journal.IsOpen,"Bag not open"); }
+async Task Name() { var s=Screen.height/720f;await Click(new Vector2(Screen.width/2-205*s,Screen.height-405*s));Check(Session().flow.journal.Named,"Name missing"); }
+async Task InspectKeys() {
+ var v=Session().flow.inspect;var pose=v.pivot.rotation;var pos=v.pivot.position;
+ foreach(var k in new[]{Key.Q,Key.E,Key.W,Key.S,Key.R,Key.Tab})await KeyPress(k);
+ Check(Quaternion.Angle(pose,v.pivot.rotation)<0.01f&&Vector3.Distance(pos,v.pivot.position)<0.001f&&(int)v.style==0,"Developer keys active in build");
+ // Make the pose non-default, so a live R shortcut cannot pass unnoticed.
+ InputSystem.QueueStateEvent(Mouse.current,new MouseState().WithButton(MouseButton.Left));await Task.Delay(60);
+ InputSystem.QueueDeltaStateEvent(Mouse.current.delta,new Vector2(30,20));await Task.Delay(80);
+ InputSystem.QueueStateEvent(Mouse.current,new MouseState());await Task.Delay(80);
+ pose=v.pivot.rotation;Check(Quaternion.Angle(pose,Quaternion.Euler(v.restEuler))>1,"Drag did not rotate");
+ await KeyPress(Key.R);Check(Quaternion.Angle(pose,v.pivot.rotation)<0.01f,"R reset pose in build");
+ Note("PASS developer Q/E/W/S/R/Tab disabled; mouse drag works");
+}
+async Task Complete() {
+ await Begin();await Back();await Retrieve();var f=Session().flow;await Until(()=>f.journal.Discovered);
+ await InspectKeys();await KeyPress(Key.Space);await Until(()=>!f.lens.IsChanging);await Until(()=>f.journal.EarthSeen);
+ await KeyPress(Key.Escape);await Bag();await Name();await KeyPress(Key.Escape);
+ await Until(()=>f.State==BottleFlow.Phase.End,24000);await Shot("End");
+ Check(f.InHand&&f.journal.Named&&f.journal.EarthSeen,"Incomplete end");
+}
+void Clean() {
+ var s=Session();var f=s.flow;var j=f.journal;
+ Check(!s.Started&&!f.enabled&&!LensController.EarthEye&&!f.InHand&&!j.Discovered&&!j.Named&&!j.EarthSeen&&!j.IsOpen&&!j.ReminderShown,"Residual progress");
+ Check(f.State==BottleFlow.Phase.Waiting&&f.PhaseTime==0&&f.ObservationTime==0&&f.world.ViewChanges==0&&!f.world.Moving,"Residual timer/view");
+ Check(!f.realBottle.activeSelf&&!f.textBottle.activeSelf&&!f.hitBox.enabled&&!f.inspectRoot.activeSelf,"Bottle visible");
+ Check(Shader.GetGlobalTexture("_TxWords")==f.world.wordTable&&Shader.GetGlobalTexture("_TxAtlas")==f.world.atlas&&Shader.GetGlobalFloat("_WorldYaw")==0,"Residual globals");
+ Check(f.world.wordTable.GetRawTextureData<byte>()[9*32+31]==0&&f.inspect.wordTable.GetRawTextureData<byte>()[3*32+31]==0,"Residual name bytes");
+ Check(!f.lens.IsChanging&&!f.lens.HintVisible&&!f.lens.InputBlocked,"Residual lens flags");
+ Check(Vector4.Distance(Shader.GetGlobalColor("_TxPaper"),new Color(.95f,.93f,.88f))<.001f,"Residual lens color");
+}
+async Task ResetKey(int n,string reason) {var old=Session();await KeyPress(Key.LeftCtrl,Key.LeftShift,Key.R);await Until(()=>Session()!=old);await Task.Delay(200);Clean();Note("PASS reset "+n+" "+reason);}
+async Task AutoReset(int n,int ms,string reason) {var old=Session();var start=Time.realtimeSinceStartup;await Until(()=>Session()!=old,ms);await Task.Delay(200);Clean();Note("PASS reset "+n+" "+reason+" waited="+(Time.realtimeSinceStartup-start));}
+var physical = InputSystem.devices.Where(d => (d is Keyboard || d is Mouse) && d.enabled).ToArray();
+foreach (var d in physical) InputSystem.DisableDevice(d);
+var keyboard = InputSystem.AddDevice<Keyboard>();
+var mouse = InputSystem.AddDevice<Mouse>();
+try {
+ File.WriteAllText(report, "M-OPS standalone QA: real Input System events; no timer/state overrides\n");
+ Check(!Application.isEditor&&Screen.fullScreen,"Not fullscreen player");
+ Application.runInBackground=true;
+ Clean();await Shot("Start");
+ await Complete();await ResetKey(1,"end -> shortcut");
+ await Complete();await AutoReset(2,32000,"end -> 30 second auto");
+ await Begin();await KeyPress(Key.Space);await Until(()=>!Session().flow.lens.IsChanging);await AutoReset(3,122000,"earth lens -> 120 second idle");
+ await Begin();await KeyPress(Key.Space);await ResetKey(4,"during lens swap");
+ await Begin();await Back();await Retrieve();await ResetKey(5,"during inspect");
+ await Begin();await Back();await Retrieve();await KeyPress(Key.Escape);await Bag();await Name();await ResetKey(6,"named journal open");
+ await Begin();await Back();await Retrieve(false);await ResetKey(7,"during hook");
+ await Begin();await Back();await Retrieve();await KeyPress(Key.Space);await Until(()=>!Session().flow.lens.IsChanging);await KeyPress(Key.Escape);await ResetKey(8,"earth lens + hand");
+ await Begin();await KeyPress(Key.D);await ResetKey(9,"mid turn before bottle");
+ await Begin();await Back();await Retrieve();await KeyPress(Key.Escape);await Bag();await Name();await AutoReset(10,122000,"named journal -> 120 second idle");
+ await Begin();Check(!Session().flow.journal.Named&&!Session().flow.journal.Discovered&&!Session().flow.InHand,"Dirty restart after 10 resets");await Back();await Retrieve();Check(Session().flow.journal.Discovered,"Cannot play after 10 resets");
+ await Shot("After10_Inspect");Note("PASS all 10 resets; eleventh play retrieved bottle with fresh empty entry");
+ return "PASS 10 mixed resets + replay + build developer keys";
+} catch(Exception e) {Note("FAIL "+e);throw;}
+finally { InputSystem.RemoveDevice(keyboard); InputSystem.RemoveDevice(mouse); foreach(var d in physical) InputSystem.EnableDevice(d); }

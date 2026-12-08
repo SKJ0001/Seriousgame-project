@@ -17,7 +17,7 @@ namespace Rainbow.Playtest
         [SerializeField] float hintSeconds = 30f;
         RenderTexture realRT, textRT;
         Quaternion from, target;
-        float elapsed, restPitch;
+        float elapsed, restPitch, hintElapsed;
         int side;
         bool moving, close, turned;
         public int Side => side;
@@ -46,6 +46,7 @@ namespace Rainbow.Playtest
         void Update()
         {
             Resize();
+            hintElapsed += Time.deltaTime;
             if (moving)
             {
                 elapsed += Time.deltaTime;
@@ -81,7 +82,7 @@ namespace Rainbow.Playtest
         void OnGUI()
         {
             if (PaperUI.Active) return;
-            if (!turned && Time.timeSinceLevelLoad < hintSeconds)
+            if (!turned && hintElapsed < hintSeconds)
                 {
                 float scale = Screen.height / 720f;
                 GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);

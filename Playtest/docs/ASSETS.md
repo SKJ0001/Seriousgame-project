@@ -41,6 +41,11 @@
 
 - M4 피드백: 도감의 빈 이름/명명 완료 항목에 `BottleFlow.SlotIcon`(기존 `Hand.SlotIcon`)을 그대로 재사용. 별도 썸네일 에셋 없음. 뒤쪽 갑판 연장은 Playtest 씬의 Raft/Raft_Text Transform만 변경하며 원본 FBX/재질은 보존.
 
+### M-OPS 시작 문구
+
+- `Assets/Playtest/Data/OpeningText.txt`: 한국어 세계관 임시 문구 두 줄. `Exhibition Session.openingText`에 연결. 파일 수정 후 맥 빌드 재생성; 오른눈 글자판 재생성 불필요(OS 한글 폰트 UI).
+- 빌드 커서는 `ExhibitionSession`의 임시 화살표와 기존 `WorldPointer` 호버 화살표를 사용한다. 별도 아트 파일 없음.
+
 ### POLISH P1 눈 분리
 
 - `Materials/Text_Utility.mat`: 가방/덮개와 임시 갈고리의 기계 눈용 TextSurface 재질. 실물 재질은 유지하며 교체 시 글자 복사본도 함께 유지한다. `TextHook.source`로 현재 줄의 위치를 동기화. 최종 생성 모델 교체는 P7.

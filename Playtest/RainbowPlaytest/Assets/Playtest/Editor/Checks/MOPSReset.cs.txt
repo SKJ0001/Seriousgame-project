@@ -1,0 +1,22 @@
+using System;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using Rainbow.Playtest;
+public static class MOPSReset
+{
+ public static async Task<object> Run()
+ {
+  var old=UnityEngine.Object.FindAnyObjectByType<ExhibitionSession>();
+  InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState(Key.LeftCtrl,Key.LeftShift,Key.R));
+  await Task.Delay(100);InputSystem.QueueStateEvent(Keyboard.current,new KeyboardState());
+  await Task.Delay(500);
+  var s=UnityEngine.Object.FindAnyObjectByType<ExhibitionSession>();var f=s.flow;
+  if(s==old||s.Started||LensController.EarthEye||f.InHand||f.journal.Discovered||f.journal.Named||f.journal.EarthSeen||f.journal.IsOpen||f.PhaseTime!=0||f.world.ViewChanges!=0||f.realBottle.activeSelf||f.textBottle.activeSelf)
+    throw new Exception("Dirty reset");
+  if(Shader.GetGlobalTexture("_TxWords")!=f.world.wordTable||Shader.GetGlobalFloat("_WorldYaw")!=0||f.world.wordTable.GetRawTextureData<byte>()[9*32+31]!=0)
+    throw new Exception("Dirty shader or name table");
+  return "PASS reset: new scene, default lens/globals, empty hand/journal/name, hidden bottle, zero timers and turns";
+ }
+}

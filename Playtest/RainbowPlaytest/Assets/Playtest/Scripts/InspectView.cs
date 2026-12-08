@@ -99,7 +99,9 @@ public class InspectView : MonoBehaviour
     void Start() => Init();
 
     [SerializeField] float dragDegreesPerPixel = 0.6f;
+#if UNITY_EDITOR
     [SerializeField] float keyDegreesPerSecond = 90f;
+#endif
     [SerializeField] float zoomPerScrollUnit = 0.00075f;
 
     void Update()
@@ -113,15 +115,19 @@ public class InspectView : MonoBehaviour
             yaw -= delta.x * dragDegreesPerPixel;
             pitch += delta.y * dragDegreesPerPixel;
         }
+#if UNITY_EDITOR
         if (keyboard != null && keyboard.qKey.isPressed) yaw += keyDegreesPerSecond * Time.deltaTime;
         if (keyboard != null && keyboard.eKey.isPressed) yaw -= keyDegreesPerSecond * Time.deltaTime;
         if (keyboard != null && keyboard.wKey.isPressed) pitch += keyDegreesPerSecond * Time.deltaTime;
         if (keyboard != null && keyboard.sKey.isPressed) pitch -= keyDegreesPerSecond * Time.deltaTime;
+#endif
         var t = camReal.transform;
         rot = Quaternion.AngleAxis(yaw, t.up) * Quaternion.AngleAxis(pitch, t.right) * rot;   // 화면 기준으로 돌림
         dist = Mathf.Clamp(dist - (mouse != null ? mouse.scroll.ReadValue().y : 0f) * zoomPerScrollUnit, minDistance, maxDistance);
+#if UNITY_EDITOR
         if (keyboard != null && keyboard.rKey.wasPressedThisFrame) { rot = Quaternion.Euler(restEuler); dist = distance; }
         if (!overlay && keyboard != null && keyboard.tabKey.wasPressedThisFrame) { style = style == Style.A ? Style.B : Style.A; ApplyStyle(); }
+#endif
         ApplyPose();
     }
 

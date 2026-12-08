@@ -73,7 +73,7 @@ namespace Rainbow.Playtest
                 !(journal && journal.BlocksPointer(new Vector2(-1, -1))))
             {
                 float scale = Screen.height / 720f;
-                Vector2 mouse = Mouse.current.position.ReadValue();
+                Vector2 mouse = ExhibitionSession.PointerPosition;
                 var point = new Vector2(mouse.x / scale, (Screen.height - mouse.y) / scale);
                 for (int i = 0; i < hand.Count; i++)
                     if (HandRect(i, Screen.width / scale).Contains(point))
