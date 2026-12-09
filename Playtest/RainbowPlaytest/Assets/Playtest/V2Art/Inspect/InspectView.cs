@@ -109,11 +109,18 @@ public class InspectView : MonoBehaviour
         if (namePanel && !hooked) { hooked = true; namePanel.Picked += OnPicked; namePanel.Stored += OnStored; }
     }
 
-    public void Open(string name)
+    [NonSerialized] public LensSwap reviewLens;
+    Camera reviewCamera;
+    const float ReviewDepth = .55f, ReviewHeight = .40f;
+
+    public void Open(string name) => Open(name, null);
+
+    public void Open(string name, Camera worldCamera)
     {
         var it = Find(name); if (it == null) { Debug.LogWarning("[InspectView] 살펴볼 수 없는 물건: " + name); return; }
         Hook();
-        Load(it); NeedsName = W && !NotebookView.AnyOpen && (!W.HasUpperName(it.name) || it.name == "HookOld") && W.Candidates(it.name).Length > 0; Show(true); IsOpen = AnyOpen = true; turned = 0; turnedSent = false;
+        reviewCamera = worldCamera;
+        Load(it); NeedsName = W && !NotebookView.AnyOpen && (!W.HasUpperName(it.name) || it.name == "HookOld") && W.Candidates(it.name).Length > 0; Show(!reviewCamera); IsOpen = AnyOpen = true; turned = 0; turnedSent = false;
         var w0 = W; if (w0) earthEye = w0.lowerEye;   // 세상 화면에서 끼고 있던 눈 그대로
         if (namePanel) namePanel.Close();   // 열린 채 다른 물건으로 바꿔 열어도 그 물건의 후보로 새로 뜨게(12/7 Play 확인에서 발견)
         ResetPose(); ApplyEye(); Opened?.Invoke(it.name); NameStep();
@@ -122,6 +129,13 @@ public class InspectView : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = AnyOpen = false; if (namePanel) namePanel.Close(); Show(false);
+        if (reviewCamera)
+        {
+            goReal.SetActive(false);
+            goText.SetActive(false);
+            reviewCamera = null;
+            pivot.localScale = Vector3.one;
+        }
         W?.Reapply();   // 세상 화면의 바다·테두리 값으로 되돌림
         Closed?.Invoke(Current);
     }
@@ -136,7 +150,7 @@ public class InspectView : MonoBehaviour
     {
         cur = it;
         if (goReal) DestroyNow(goReal); if (goText) DestroyNow(goText);
-        goReal = Copy(it, L_REAL, null);
+        goReal = Copy(it, reviewCamera ? 0 : L_REAL, null);
         if (!mText) mText = new Material(textSurface);
         var w = W; mText.SetFloat("_WordId", w ? w.IdFor(it.name) : 3); mText.SetFloat("_GlyphSize", it.glyphSize); mText.SetFloat("_NoSnap", 1);
         goText = Copy(it, L_TEXT, mText);
@@ -168,6 +182,16 @@ public class InspectView : MonoBehaviour
     {
         // 카메라는 고정, 물건만 카메라 앞에서 돎
         var t = camReal.transform;
+        if (reviewCamera)
+        {
+            float span = 2 * ReviewDepth * Mathf.Tan(reviewCamera.fieldOfView * .5f * Mathf.Deg2Rad);
+            float scale = span * ReviewHeight / (2 * cur.radius) * distance / dist;
+            var eye = reviewCamera.transform;
+            pivot.localScale = Vector3.one * scale;
+            pivot.SetPositionAndRotation(eye.position + eye.forward * ReviewDepth, eye.rotation * Quaternion.Inverse(t.rotation) * rot);
+            mText.SetFloat("_GlyphSize", cur.glyphSize * scale);
+            return;
+        }
         pivot.position = t.position + t.forward * dist; pivot.rotation = rot;
     }
 
@@ -176,6 +200,7 @@ public class InspectView : MonoBehaviour
     {
         var w = W;
         if (w) w.SetEye(earthEye);   // 단어표·색(세상 화면과 같은 값)
+        if (reviewCamera) return;
         Shader.SetGlobalFloat("_TxSeaOn", 0);   // 살펴보기에는 바다가 없음
         Shader.SetGlobalFloat("_TxSeaVeil", 0);
         Shader.SetGlobalFloat("_TxUnknownFill", unknownFill); Shader.SetGlobalFloat("_TxUnknownLine", unknownLine);
@@ -185,10 +210,11 @@ public class InspectView : MonoBehaviour
     // 눈 바꿔 끼우기: 렌즈 연출이 있으면 가장 흐릿한 순간에 바꿈. 바꾸는 중에는 다시 누르지 못함
     public void SwapEye()
     {
-        if (lens && lens.Busy) return;
+        var effect = reviewCamera ? reviewLens : lens;
+        if (effect && effect.Busy) return;
         bool to = !earthEye;
-        void Do() { earthEye = to; ApplyEye(); if (IsOpen) NameStep(); }
-        if (lens) lens.Swap(to, Do); else Do();
+        void Do() { earthEye = to; if (IsOpen) { ApplyEye(); NameStep(); } else if (W) W.SetEye(to); }
+        if (effect) effect.Swap(to, Do); else Do();
     }
 
     // ---- 이름 고르기

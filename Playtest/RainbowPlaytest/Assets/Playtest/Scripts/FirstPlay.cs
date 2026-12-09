@@ -27,6 +27,7 @@ namespace Rainbow.Playtest
         Art.RightEyeWords words;
         Art.InspectView inspect;
         Art.HandCover cover;
+        Art.LensSwap worldLens;
         Art.HookThrow hook;
         Art.SurfaceView surface;
         Art.TurnArrows turns;
@@ -86,11 +87,10 @@ namespace Rainbow.Playtest
             bag.Open += () => { if (stage >= Stage.Journal && stage <= Stage.FinalReview && hook.state == Art.HookThrow.State.Hold) book.Toggle(); };
             book.Selected += item => {
                 if (item == null) { inspect.Close(); return; }
-                inspect.Open(item);
-                SetReviewLayout(true);
+                inspect.Open(item, real);
                 if (item == "Arm" && (stage == Stage.Wrist || sawWrist)) inspect.ShowGrownWrist();
             };
-            book.Closed += () => { inspect.Close(); SetReviewLayout(false); if (stage == Stage.Journal && sawBook || stage == Stage.Wrist && sawWrist) { tutorial.Clear(); NextGroup(); }
+            book.Closed += () => { inspect.Close(); if (stage == Stage.Journal && sawBook || stage == Stage.Wrist && sawWrist) { tutorial.Clear(); NextGroup(); }
                 else if (stage == Stage.FinalReview) BeginApproach(); };
             hook.onPulledIn += item => {
                 if (!item) return;
@@ -144,6 +144,10 @@ namespace Rainbow.Playtest
             right.texture = target; right.uvRect = new Rect(.5f,0,.5f,1);
             right.raycastTarget = false; right.enabled = false;
             cover.right = right;
+            worldLens = right.gameObject.AddComponent<Art.LensSwap>();
+            worldLens.material = inspect.lens.material;
+            worldLens.duration = inspect.lens.duration;
+            inspect.reviewLens = worldLens;
             turns = real.gameObject.AddComponent<Art.TurnArrows>();
             turns.view = real.transform; turns.sheet = arrow;
             turns.left = Arrow(canvas.transform); turns.right = Arrow(canvas.transform);
@@ -177,17 +181,6 @@ namespace Rainbow.Playtest
             stage = Stage.Turn; turns.active = surface.keys = true;
             tutorial.Show(Art.TutorialWindow.Step.A4_Look);
         }
-        void SetReviewLayout(bool reviewing)
-        {
-            // 도감 재열람 때는 물건을 가운데에 남기고 왼쪽 상자와 오른쪽 수첩을 드러낸다.
-            var left = inspect.leftImage.rectTransform;
-            var rightHalf = inspect.rightImage.rectTransform;
-            left.anchorMin = reviewing ? new Vector2(.32f,.28f) : Vector2.zero;
-            left.anchorMax = new Vector2(.5f,reviewing ? .72f : 1);
-            rightHalf.anchorMin = new Vector2(.5f,reviewing ? .28f : 0);
-            rightHalf.anchorMax = reviewing ? new Vector2(.68f,.72f) : Vector2.one;
-            left.offsetMin = left.offsetMax = rightHalf.offsetMin = rightHalf.offsetMax = Vector2.zero;
-        }
         void BeginRise(Transform item)
         {
             floating.Clear(); floating.Add(item); rise = 0;
@@ -217,12 +210,14 @@ namespace Rainbow.Playtest
             if (stage == Stage.Journal && book.IsOpen && !sawBook) { sawBook = true; tutorial.Done(); }
             if (stage == Stage.Wrist && inspect.IsOpen && inspect.Current == "Arm" && book.IsOpen) sawWrist = true;
             if (stage == Stage.Ending) return;
-            if (stage < Stage.Lens || cover.Playing || inspect.IsOpen || book.IsOpen) return;
+            if (stage < Stage.Lens || cover.Playing || worldLens.Busy || inspect.IsOpen || book.IsOpen) return;
             if (stage >= Stage.Swap && Art.RbInput.Down(KeyCode.Space)) {
                 audioSource.PlayOneShot(lensSound);
-                cover.Play(()=> {
+                bool lower = !words.lowerEye;
+                cover.Play(null);
+                worldLens.Swap(lower, ()=> {
                     if (stage == Stage.Ending) return;
-                    words.SetEye(!words.lowerEye);
+                    words.SetEye(lower);
                     hint.Set(words.lowerEye,lensName); hint.Show(true);
                     if (stage == Stage.Swap) { tutorial.Done(); stage = Stage.Bottle; inspect.canSwap = true; BeginRise(bottle); }
                 }); return;
