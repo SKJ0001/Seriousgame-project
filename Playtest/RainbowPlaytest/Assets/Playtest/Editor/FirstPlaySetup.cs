@@ -37,6 +37,18 @@ namespace Rainbow.Playtest
             flow.arrow = Load<Texture2D>("Tutorial/ui_turn_arrow.png");
             EditorSceneManager.SaveScene(scene, "Assets/Playtest/Scenes/FirstPlay.unity");
         }
+        [MenuItem("Playtest/V2/Build Web playtest")]
+        public static void BuildWeb()
+        {
+            const string entry = "Assets/Playtest/Scenes/FirstPlay.unity";
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(entry, true) };
+            var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+                scenes = new[] { entry }, locationPathName = "Builds/FirstPlay-Web",
+                target = BuildTarget.WebGL, options = BuildOptions.None
+            });
+            if (result.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                throw new System.Exception("FirstPlay web build failed: " + result.summary.result);
+        }
         static AudioClip Sound(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Playtest/Data/Audio/" + name + ".wav");
         static T Load<T>(string path) where T : Object => AssetDatabase.LoadAssetAtPath<T>(ArtRoot + path);
     }

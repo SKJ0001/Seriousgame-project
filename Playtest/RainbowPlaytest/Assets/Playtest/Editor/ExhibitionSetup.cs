@@ -17,7 +17,6 @@ namespace Rainbow.Playtest
             session.openingText = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Playtest/Data/OpeningText.txt");
             EditorUtility.SetDirty(session);
             EditorSceneManager.MarkSceneDirty(scene); EditorSceneManager.SaveScene(scene);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.defaultIsNativeResolution = true;
             PlayerSettings.resizableWindow = false;
