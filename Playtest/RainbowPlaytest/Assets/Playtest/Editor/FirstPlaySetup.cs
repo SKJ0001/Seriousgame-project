@@ -1,14 +1,14 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using Art = Rainbow.Playtest.V2Art;
+using Art = Rainbow.Playtest.V3Art;
 
 namespace Rainbow.Playtest
 {
     public static class FirstPlaySetup
     {
-        const string ArtRoot = "Assets/Playtest/V2Art/";
-        [MenuItem("Playtest/V2/Build first play")]
+        const string ArtRoot = "Assets/Playtest/V3Art/";
+        [MenuItem("Playtest/V3/Build first play")]
         public static void Build()
         {
             var scene = EditorSceneManager.OpenScene(ArtRoot + "Scenes/World.unity");
@@ -20,7 +20,11 @@ namespace Rainbow.Playtest
             words.atlasChars = Load<TextAsset>("RightEye/hangul_atlas_chars.txt");
             words.atlas = Load<Texture2D>("RightEye/hangul_atlas.png");
             flow.book = ui.GetComponentInChildren<Art.NotebookView>(true);
-            StoryAssets.Configure(Object.FindAnyObjectByType<Art.InspectView>(FindObjectsInactive.Include),flow.book);
+            var inspect = Object.FindAnyObjectByType<Art.InspectView>(FindObjectsInactive.Include);
+            inspect.fill = 1.30f; // 병이 안내창 아래에 들어오도록 여백 확보
+            var panel = ui.GetComponentInChildren<Art.NamePanel>(true);
+            panel.storeLabel = "[ 명명하기 ]";
+            PrefabUtility.RecordPrefabInstancePropertyModifications(panel);
             flow.book.height = 790;
             flow.book.listenToBag = false;
             PrefabUtility.RecordPrefabInstancePropertyModifications(flow.book);
@@ -37,13 +41,12 @@ namespace Rainbow.Playtest
             flow.arrow = Load<Texture2D>("Tutorial/ui_turn_arrow.png");
             EditorSceneManager.SaveScene(scene, "Assets/Playtest/Scenes/FirstPlay.unity");
         }
-        [MenuItem("Playtest/V2/Build Web playtest")]
+        [MenuItem("Playtest/V3/Build Web playtest")]
         public static void BuildWeb()
         {
             const string entry = "Assets/Playtest/Scenes/FirstPlay.unity";
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(entry, true) };
             var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                scenes = new[] { entry }, locationPathName = "Builds/FirstPlay-Web",
+                scenes = new[] { entry }, locationPathName = "Builds/FirstPlay-V3-Web",
                 target = BuildTarget.WebGL, options = BuildOptions.None
             });
             if (result.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)

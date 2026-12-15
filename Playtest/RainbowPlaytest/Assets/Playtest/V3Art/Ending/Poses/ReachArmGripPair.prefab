@@ -1,0 +1,204 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7586074716729129091
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5344442126446861214}
+  - component: {fileID: 8197284285572289165}
+  m_Layer: 0
+  m_Name: ReachArmGripPair
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5344442126446861214
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7586074716729129091}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8756835720707712606}
+  - {fileID: 1313344005625679763}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8197284285572289165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7586074716729129091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e8fde4a99bb5a4988033bb79800b0c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.V3Art.CorpseDragPose
+--- !u!1001 &1563688153846933624
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 5344442126446861214}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.43
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.43
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.43
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.7963874
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.16616008
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.65305257
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7151434
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.6574028
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.17482534
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.16070998
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3887185075125053422, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f13c6dfd1aa45808b46f388ae4697f7b, type: 2}
+    - target: {fileID: 919132149155446097, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_Name
+      value: ReachArmGrip_Hem
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+--- !u!4 &1313344005625679763 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+  m_PrefabInstance: {fileID: 1563688153846933624}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &9082703595593351605
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 5344442126446861214}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.54531497
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.21127169
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.7866141
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7275749
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.66525483
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.12364824
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.11305721
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3887185075125053422, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: f13c6dfd1aa45808b46f388ae4697f7b, type: 2}
+    - target: {fileID: 919132149155446097, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+      propertyPath: m_Name
+      value: ReachArmGrip_Sleeve
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+--- !u!4 &8756835720707712606 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 94f77ae26ce55970908ce761ddd98748, type: 3}
+  m_PrefabInstance: {fileID: 9082703595593351605}
+  m_PrefabAsset: {fileID: 0}

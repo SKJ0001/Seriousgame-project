@@ -307,3 +307,22 @@ tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.p
 
 - 첫 아랫눈 착용과 이후 필드 전환에 기존 시험렌즈의 굴절·초점 효과를 연결했다. 수첩에서 고른 물건은 두 월드 카메라 앞에 직접 표시하고, Space를 누르면 배경과 물건이 오른눈 시야에서 함께 바뀐다.
 - Unity에서 첫 착용 입력으로 아랫눈 전환과 병 부상을 확인했다. 수첩의 병을 선택해 반대쪽 렌즈로 바꾸고 닫는 경로도 확인했다. 화면은 docs/screens/V2_Notebook_Lens.png.
+
+## 2026-12-15 · A — v3 기반과 S0~B8
+
+12/09·11 회의록과 단어표의 도입부, 다운로드 폴더의 와이어프레임 PDF 화면과 주석, v3 README·결말 연결·참고 문서를 대조했다. W·S 방향과 숙인 상태의 Space는 최신 확정 기획을 적용했다. 기존 작업 기준은 codex/v2-first-play의 0610e23이다.
+
+- FirstPlaySetup.Build는 V3Art/Scenes/World.unity 복사본을 열고 UI/RainbowUI, RightEye의 단어표·글자판과 기존 TideTitle, 효과음 6종을 연결한 뒤 FirstPlay.unity로 저장한다. 열려 있는 다른 씬에서 저장하지 않은 작업이 있으면 먼저 보존한다.
+- v3 패키지의 런타임 파일 294개를 별도 GUID·네임스페이스·셰이더명·Resources 키로 분리했다. 원본 경로에 쓰는 아트 편집기 도구 5개는 제외했다. v2에서 조준·자동 회수, 도감 선택 고정·중앙 회전과 렌즈 전환을 이식했다. 수면 확대 시야각은 12/9 조정값 30°를 유지한다.
+- 기존 데이터의 Arm과 MapPlate는 v3 건짐 목록에 없어 이전 손목 연출을 분리하고 그룹 ID를 맞췄다. 5단계 손 성장 확인·마지막 건짐 잠금·두 결말은 C에서 검증한다.
+
+### A 검증
+
+- Unity 6000.6.8f1, WebGL 타깃. FirstPlay 씬의 렌더러 120개, v3 셰이더 9개, 살펴보기 모델 16개(자란 손 포함), 장식 자리 12개를 확인했다. 누락 스크립트, 지원되지 않는 재질, 셰이더 오류, v2 아트 참조가 없었다. 모든 후보와 윗말·아랫말을 글자판과 대조했다.
+- Play 모드에서 새 Input System의 키보드와 마우스 이벤트로 시작했다. A·D 양쪽 회전 뒤 W 확대(30°) → S 기본(64°) → S 숙임(74°) → W 복귀를 확인했다. 렌즈를 겨눠 놓으면 자동 회수되고, 돌려 본 뒤 ‘물밑눈’으로 명명해 Space로 바꿨다. 확대 상태에서 건진 병을 기본 화각으로 복원했다. 아랫눈은 ‘생수’만 보이고 윗눈으로 바꿔야 후보가 나왔다.
+- 오답. ‘숨주머니’ 미리보기에서 확정 이름은 비어 있고 병 도감과 장식은 없었다. ‘부레’로 바꿔 확정하니 도감에는 병이 남고 입의 병과 끈은 비활성, 장식 0개였다. 45°에서 숙이고 Space로 바꾼 뒤 W로 원래 방향에 돌아왔다. 가방 클릭 → 병 선택 → Space → Esc로 닫아 2단계 세 물건이 함께 뜨는 것을 확인했다.
+- 웹. 기존 FirstPlay-Web과 ZIP은 보존했다. Unity CLI의 build run으로 FirstPlay 씬 하나를 Builds/FirstPlay-A-Web에 빌드했다. 새 메뉴 Playtest/V3/Build Web playtest의 기본 출력은 별도 경로 Builds/FirstPlay-V3-Web이다. Brotli 응답 헤더가 있는 로컬 HTTP 서버에서 960×600 브라우저 캔버스로 제목 → 클릭 → 양쪽 회전 → W·S → 첫 렌즈 회수·드래그·‘깊은눈’ 클릭 선택·명명 → Space → 병 회수 → 윗눈 → 1·Enter로 ‘숨주머니’ 확정 → S 장식 확인 → W → Tab·병 재열람·Tab → 다음 물건 부상까지 통과했다.
+- 빌드는 오류 0건, 경고 17건이다. v2의 구형 검색 API와 VNTG 셰이더 경고가 포함된다. 웹 콘솔 오류는 없고 URP의 Edge Adaptive Spatial Upsampling 지원 또는 스트리핑 관련 경고가 4건 있었다. 실제 두 화면과 글자, 명명·도감 조작은 정상이다. D에서 대상 브라우저별 후처리 차이와 소리를 다시 확인한다. 빌드로 자동 변경된 VNTG_RPAsset의 프리필터 값 하나는 원래 값으로 복원했다.
+- 정답. ‘숨주머니’를 미리 보고 Space로 아랫눈을 끼운 상태에서 3·Enter를 눌러도 이름과 장식은 확정되지 않았다. 윗눈 복귀 시 첫 후보 선택이 유지되고 Enter로 확정한 뒤에만 입의 병과 분홍 끈이 나타났다. 숙임에서 A·D, 가장자리 클릭, 중앙 클릭, Tab, 숫자와 Enter를 시도해 회전·조준·도감·명명이 일어나지 않는 것을 확인했다. Space로 ‘빈사람’과 ‘고기’가 바뀌고 W로 원래 방향(315°)에 돌아왔다. Tab → 병 선택 → Space → Tab 후 TinBox·FamilyPhoto·FloatBuoy가 남았다. 2단계에서 숙임 제한을 다시 확인했다. 최종 Play 콘솔 오류 0건, 경고 0건. Play를 종료하고 테스트 입력 설정을 원래대로 돌렸다.
+- 화면은 docs/screens/A_Title.png, A_Zoom.png, A_NameLens.png, A_Lower.png, A_Preview.png, A_Dress.png, A_LowerDress.png, A_NoDress.png, A_WrongBook.png, A_Review.png, A_Next.png에 남겼다.
+- B에서는 InspectView.NameStep에 원본 후보의 표시용 사본을 넘기고 FirstPlay.Stored의 병 판정을 공통으로 확장한다. 지금은 표시 순서가 고정이고 재명명은 아직 없다. 장식 해제와 최신 개수, 자란 손 연결 방법은 HANDOFF를 참고한다.
