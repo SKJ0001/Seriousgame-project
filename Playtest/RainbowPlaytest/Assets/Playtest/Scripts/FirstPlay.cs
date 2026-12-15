@@ -395,7 +395,6 @@ namespace Rainbow.Playtest
                 float nearest = hook.catchRadius;
                 foreach (var item in floating)
                 {
-                    if (!CanCatch(item)) continue;
                     float distance = Vector3.Distance(point,item.position);
                     if (!aimed && valid && distance <= nearest && (!LargeTarget(item) || distance <= hook.catchRadius * .25f)) { nearest = distance; hit = item; }
                 }
@@ -410,7 +409,6 @@ namespace Rainbow.Playtest
             closest = float.PositiveInfinity;
             foreach (var item in floating)
             {
-                if (!CanCatch(item)) continue;
                 item.GetComponentsInChildren(false, aimRenderers);
                 foreach (var r in aimRenderers)
                 {
@@ -438,9 +436,8 @@ namespace Rainbow.Playtest
         {
             lastLower = words.lowerEye;
             foreach (var item in floating)
-                Art.Highlight.Set(item.gameObject, rise >= 1 && CanCatch(item) && (item == hover || lastLower), highlightReal: !lastLower && item == hover);
+                Art.Highlight.Set(item.gameObject, rise >= 1 && (item == hover || lastLower), highlightReal: !lastLower && item == hover);
         }
-        bool CanCatch(Transform item) => item.name != "DrownedHead" || book.Has("HookOld");
         static bool LargeTarget(Transform item) => item.name == "FloatBuoy" || item.name == "TinBox";
         void PoseTitle()
         {
@@ -485,6 +482,7 @@ namespace Rainbow.Playtest
         }
         void OnDestroy()
         {
+            ReleaseUpperCamera();
             Shader.SetGlobalFloat("_EyeAscent", 0);
             if (returnPrompt) Time.timeScale = savedSpeed;
             foreach (var mesh in figureMeshes) if (mesh) Destroy(mesh);

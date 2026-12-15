@@ -23,7 +23,7 @@ namespace Rainbow.Playtest
         {
             corpseSpeaking = true;
             if (final)
-                yield return Caption("이제 좋은 곳에서 편히 쉬기를", 1.25f, .65f, 5);
+                yield return Caption("이제 좋은 곳에서 편히 쉬기를", 1.25f, 1.5f, 5);
             else
             {
                 funeralLineShown = true;

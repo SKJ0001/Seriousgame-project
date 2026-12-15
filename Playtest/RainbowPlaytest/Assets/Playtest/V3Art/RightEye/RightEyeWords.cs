@@ -75,19 +75,24 @@ public class RightEyeWords : MonoBehaviour
 
     void Apply()
     {
+        ApplyCameraEye(lowerEye);
+        Changed?.Invoke();
+    }
+
+    public void ApplyCameraEye(bool lower)
+    {
         Shader.SetGlobalTexture("_TxAtlas", atlas);
         Shader.SetGlobalFloat("_TxPoolStart", poolStart); Shader.SetGlobalFloat("_TxPoolCount", poolCount);
-        Shader.SetGlobalTexture("_TxWords", lowerEye ? tLower : tUpper);
-        Shader.SetGlobalVector("_TxPaper", Lin(lowerEye ? paperLow : paper));
-        Shader.SetGlobalVector("_TxInk", Lin(lowerEye ? inkLow : ink));
-        Shader.SetGlobalVector("_TxAccent", Lin(lowerEye ? accentLow : accent));
-        Shader.SetGlobalVector("_TxLine", Lin(lowerEye ? lineLow : line)); Shader.SetGlobalFloat("_TxLineWidth", highlightLine);
-        Shader.SetGlobalFloat("_TxSeaOn", lowerEye || seeDepth <= 0 ? 0 : 1); Shader.SetGlobalFloat("_TxSeaY", seaLevel); Shader.SetGlobalFloat("_TxSeeDepth", seeDepth); Shader.SetGlobalFloat("_TxRiseScale", riseScale);
+        Shader.SetGlobalTexture("_TxWords", lower ? tLower : tUpper);
+        Shader.SetGlobalVector("_TxPaper", Lin(lower ? paperLow : paper));
+        Shader.SetGlobalVector("_TxInk", Lin(lower ? inkLow : ink));
+        Shader.SetGlobalVector("_TxAccent", Lin(lower ? accentLow : accent));
+        Shader.SetGlobalVector("_TxLine", Lin(lower ? lineLow : line)); Shader.SetGlobalFloat("_TxLineWidth", highlightLine);
+        Shader.SetGlobalFloat("_TxSeaOn", lower || seeDepth <= 0 ? 0 : 1); Shader.SetGlobalFloat("_TxSeaY", seaLevel); Shader.SetGlobalFloat("_TxSeeDepth", seeDepth); Shader.SetGlobalFloat("_TxRiseScale", riseScale);
         // 아랫눈 수면: 윗눈은 바다를 먼저 그리고(1900) 물 아래가 비쳐 올라오게, 아랫눈은 바다를 물체 다음에(3000) 얇은 막으로 덮음
-        Shader.SetGlobalFloat("_TxSeaVeil", lowerEye ? lowerSurface : 0);
-        foreach (var m in seaMats) if (m) m.renderQueue = under || (lowerEye && lowerSurface > 0) ? 3000 : 1900;
-        Shader.SetGlobalFloat("_TxUnknownFill", unknownFill); Shader.SetGlobalFloat("_TxUnknownLine", lowerEye ? unknownLine : 0);
-        Changed?.Invoke();
+        Shader.SetGlobalFloat("_TxSeaVeil", lower ? lowerSurface : 0);
+        foreach (var m in seaMats) if (m) m.renderQueue = under || (lower && lowerSurface > 0) ? 3000 : 1900;
+        Shader.SetGlobalFloat("_TxUnknownFill", unknownFill); Shader.SetGlobalFloat("_TxUnknownLine", lower ? unknownLine : 0);
     }
 
     // ---- 조회
@@ -136,7 +141,15 @@ public class RightEyeWords : MonoBehaviour
     {
         var m = new Material(textSurface); m.SetFloat("_WordId", 1); m.SetFloat("_GlyphSize", glyphSize); m.SetFloat("_ZWrite", 0); m.SetFloat("_Cull", under ? 0 : 2); m.renderQueue = under || (lowerEye && lowerSurface > 0) ? 3000 : 1900;   // _Cull 0 = 물속에서 올려다본 뒷면도 그림(SetUnder가 바꿈)
         seaMats.Add(m);
-        if (waveFrom) { m.SetFloat("_WaveAmp", waveFrom.GetFloat("_WaveAmp")); m.SetFloat("_WaveLen", waveFrom.GetFloat("_WaveLen")); }
+        if (waveFrom)
+        {
+            m.SetTexture("_MainTex", waveFrom.mainTexture);
+            m.SetTextureScale("_MainTex", waveFrom.mainTextureScale);
+            m.SetTextureOffset("_MainTex", waveFrom.mainTextureOffset);
+            m.SetVector("_Scroll", waveFrom.GetVector("_Scroll"));
+            foreach (var key in new[] { "_Cols", "_Rows", "_Frames", "_FPS", "_MipSharp", "_WaveAmp", "_WaveLen" })
+                m.SetFloat(key, waveFrom.GetFloat(key));
+        }
         foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.sharedMaterials = Enumerable.Repeat(m, r.sharedMaterials.Length).ToArray();
     }
     // 물체(루트)의 모든 렌더러에 단어 번호를 붙인 TextSurface 재질을 씌움

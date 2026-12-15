@@ -28,6 +28,13 @@ Shader "RainbowV3/TextSurface"
     Properties
     {
         _WordId ("Word Id", Float) = 2
+        [HideInInspector] _MainTex ("Surface film", 2D) = "white" {}
+        [HideInInspector] _Cols ("Columns", Float) = 4
+        [HideInInspector] _Rows ("Rows", Float) = 4
+        [HideInInspector] _Frames ("Frames", Float) = 16
+        [HideInInspector] _FPS ("Playback speed", Float) = 4
+        [HideInInspector] _MipSharp ("Film sharpness", Float) = .3
+        [HideInInspector] _Scroll ("Film drift", Vector) = (0,0,0,0)
         _GlyphSize ("Glyph size (m)", Float) = 0.12
         _Seed ("Seed", Float) = 0
         _NoSnap ("No axis snap (1 = pure object space, for objects you rotate by hand)", Float) = 0
@@ -50,7 +57,7 @@ Shader "RainbowV3/TextSurface"
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
         HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _PlayerFocus, _WaveAmp, _WaveLen, _ZWrite, _Silhouette, _HideBelowOil; float4 _SeaDrift; CBUFFER_END
+            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _PlayerFocus, _WaveAmp, _WaveLen, _ZWrite, _Silhouette, _HideBelowOil; float _Cols, _Rows, _Frames, _FPS, _MipSharp; float4 _MainTex_ST, _Scroll, _SeaDrift; CBUFFER_END
             float _OilTime, _OilFixed;   // 바다 시간: OilFlipbook과 같은 전역값을 씀 → 왼쪽·오른쪽 물결이 같은 순간에 같은 모양
             TEXTURE2D(_TxAtlas); SAMPLER(sampler_TxAtlas);
             TEXTURE2D(_TxWords); SAMPLER(sampler_point_clamp);
@@ -59,6 +66,8 @@ Shader "RainbowV3/TextSurface"
             float _UwOn, _UwDark, _UwDensity, _UwLight;   // 물속 시점(Underwater.cs)
             float WordGlyph(float id, float i) { return round(SAMPLE_TEXTURE2D_LOD(_TxWords, sampler_point_clamp, float2((i + 0.5) / 32, (id + 0.5) / 64), 0).r * 255); }
             float _EyeAscent;
+            TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+            #include "../Sea/SurfaceFilm.hlsl"
             bool IsSea() { return abs(_WordId - 1) < 0.5; }
             bool IsUnknown() { return !IsSea() && WordGlyph(_WordId, 31) < 0.5; }
             // 물체 중심이 수면 아래 = 떠오르는(가라앉은) 물건. 그 깊이
@@ -126,8 +135,8 @@ Shader "RainbowV3/TextSurface"
             #pragma vertex vert
             #pragma fragment frag
 
-            struct A { float4 pos : POSITION; float3 n : NORMAL; };
-            struct V { float4 clip : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float3 w : TEXCOORD2; };
+            struct A { float4 pos : POSITION; float3 n : NORMAL; float2 uv : TEXCOORD0; };
+            struct V { float4 clip : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float3 w : TEXCOORD2; float2 oilUV : TEXCOORD3; };
             // 한 줄에서 절댓값이 가장 큰 칸만 남김(부호 유지) → 가장 가까운 축
             float3 Snap(float3 v)
             {
@@ -152,7 +161,7 @@ Shader "RainbowV3/TextSurface"
                     w.y += _WaveAmp * (sin(a1) + 0.6 * sin(a2));
                     seaN = normalize(float3(-dh.x, 1, -dh.y));
                 }
-                o.w = w; o.clip = TransformWorldToHClip(w);
+                o.oilUV = TRANSFORM_TEX(i.uv, _MainTex); o.w = w; o.clip = TransformWorldToHClip(w);
                 // 물체: 물체 기준 좌표(크기만 반영) → 물체가 움직이거나 돌아도 글자가 붙어 있음 / 바다: 세계 좌표
                 float3 sc = float3(length(UNITY_MATRIX_M._m00_m10_m20), length(UNITY_MATRIX_M._m01_m11_m21), length(UNITY_MATRIX_M._m02_m12_m22));
                 // 물체 축을 세계 축에 가장 가까운 방향으로 맞춰 읽히게 함(90도 단위). 조금 기울거나 흔들려도 같은 축이라 글자가 붙어 감
@@ -184,12 +193,17 @@ Shader "RainbowV3/TextSurface"
                 if (abs(_WordId - 1) < 0.5)
                 {
                     // 바다: 카메라가 보는 방향(8방향 중 가까운 쪽, 45° 단위)에 맞춰 글자를 세움 → 대각선 시야에서도 줄이 화면과 나란히 읽힘
+                    float2 seaFlow = 0;
                     float2 f = -UNITY_MATRIX_V[2].xz;   // 카메라 앞쪽(수평)
                     if (below) f -= UNITY_MATRIX_V[1].xz;   // 물속에서 올려다볼 때: 앞쪽이 거의 위라 카메라 위쪽으로 방향을 잡음(바로 위를 봐도 흔들리지 않게)
                     float fa = round(atan2(f.y, f.x) / 0.785398) * 0.785398;
                     f = float2(cos(fa), sin(fa));
-                    if (_EyeAscent > .5) f = float2(0, -1);
-                    uv = float2(dot(i.p.xz, float2(f.y, -f.x)), dot(i.p.xz, f));
+                    if (_EyeAscent > .5)
+                    {
+                        f = float2(0, -1);
+                        seaFlow = .045 * sin(i.w.zx * 1.3 + _Time.y) + _Time.y * float2(.13, -.08);
+                    }
+                    uv = float2(dot(i.p.xz, float2(f.y, -f.x)), dot(i.p.xz, f)) + seaFlow;
                 }
                 else if (an.y >= an.x && an.y >= an.z) uv = float2(i.p.x, i.p.z * sign(n.y));
                 else if (an.x >= an.z)            uv = float2(i.p.z * sign(n.x), i.p.y);
@@ -245,6 +259,8 @@ Shader "RainbowV3/TextSurface"
                     {
                         // 아랫눈: 수면 = 얇은 막. 막은 아주 옅게(물 아래가 살짝 가라앉아 보임), 바다 글자는 옅게 떠 있음
                         float gl = saturate(ink / 0.45);
+                        if (_EyeAscent > .5)
+                            return half4(lerp(SurfaceFilm(i.oilUV, i.w.xz), _TxInk.rgb, gl * .55), 1);
                         return half4(lerp(paper, _TxInk.rgb, gl), saturate(_TxSeaVeil * (0.5 + 0.5 * gl)));
                     }
                 }

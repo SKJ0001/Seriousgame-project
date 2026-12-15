@@ -15,7 +15,7 @@ namespace Rainbow.Playtest
         public GameObject wetTrace;
 
         [SerializeField] float staticInterval = .65f;
-        [SerializeField] float glimpseSeconds = 1.5f, riseEyeSeconds = 4f, finalHold = 3f;
+        [SerializeField] float glimpseSeconds = 1.5f, riseEyeSeconds = 4f;
         // v3 E5·G1·F3/G4 시안의 시점. 각 카메라는 자기 화면 절반의 가운데를 본다.
 
         static readonly Vector3 GripView = new(1.55f, 1.48f, 2f), GripFollow = new(1.55f, .48f, .95f);
@@ -118,7 +118,7 @@ namespace Rainbow.Playtest
             foreach (var arm in extraArms) arm.gameObject.SetActive(false);
             if (!survives)
                 yield return Caption("빈 사람의 장식 사이로, 매듭짓지 못한 자리가 보였다.", 1.1f, 1.8f);
-            yield return Caption($"Ending {(survives ? 2 : 1)}. (가제)\n맞게 채운 자리: {score}/{total}", .9f, 2f);
+            yield return Caption($"Ending {(survives ? "2: 적절한 장례" : "1: 비워진 자")}\n맞게 채운 자리: {score}/{total}", .9f, 2f);
             yield return RaftLogo(ending, chest, survives, leftShade, rightShade, fx);
             stage = Stage.Finished;
             yield return new WaitForSeconds(1);
