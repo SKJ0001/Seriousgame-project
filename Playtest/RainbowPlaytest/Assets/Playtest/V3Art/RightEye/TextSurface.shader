@@ -259,9 +259,16 @@ Shader "RainbowV3/TextSurface"
                     {
                         // 아랫눈: 수면 = 얇은 막. 막은 아주 옅게(물 아래가 살짝 가라앉아 보임), 바다 글자는 옅게 떠 있음
                         float gl = saturate(ink / 0.45);
+                        half3 veil = lerp(paper, _TxInk.rgb, gl);
+                        half opacity = saturate(_TxSeaVeil * (.5 + .5 * gl));
                         if (_EyeAscent > .5)
-                            return half4(lerp(SurfaceFilm(i.oilUV, i.w.xz), _TxInk.rgb, gl * .55), 1);
-                        return half4(lerp(paper, _TxInk.rgb, gl), saturate(_TxSeaVeil * (0.5 + 0.5 * gl)));
+                        {
+                            // Match the live eye RT blended over the real sea, even when the left eye is black.
+                            half3 eye = lerp(_TxPaper.rgb, veil, opacity);
+                            half eyeAlpha = opacity * opacity + (1 - opacity);
+                            return half4(lerp(SurfaceFilm(i.oilUV, i.w.xz), eye, eyeAlpha), 1);
+                        }
+                        return half4(veil, opacity);
                     }
                 }
                 else
