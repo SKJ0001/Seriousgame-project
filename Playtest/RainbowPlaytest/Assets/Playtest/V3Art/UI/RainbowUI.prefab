@@ -282,6 +282,8 @@ MonoBehaviour:
   storeLabel: "[ \uBCF4\uAD00\uD558\uAE30 ]"
   blue: {r: 0.098, g: 0.18, b: 0.698, a: 1}
   disabled: {r: 1, g: 1, b: 1, a: 0.35}
+  finalChoiceColor: {r: 1, g: 0.5921569, b: 0.5647059, a: 1}
+  finalSelectedColor: {r: 0.427451, g: 0.09411765, b: 0.1647059, a: 1}
 --- !u!1 &5568411735850314974
 GameObject:
   m_ObjectHideFlags: 0

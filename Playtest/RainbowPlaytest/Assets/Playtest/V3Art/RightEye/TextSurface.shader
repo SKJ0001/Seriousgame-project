@@ -32,6 +32,8 @@ Shader "RainbowV3/TextSurface"
         _Seed ("Seed", Float) = 0
         _NoSnap ("No axis snap (1 = pure object space, for objects you rotate by hand)", Float) = 0
         _Highlight ("Highlight border (1 = on, set by game)", Float) = 0
+        _HideBelowOil ("Submerged salvage hidden in upper eye", Float) = 0
+        _Silhouette ("Lower eye silhouette visibility", Float) = -1
         _NoRise ("Not a rising item (1 = keep full size under water, e.g. swimming creature)", Float) = 0
         [Header(Sea only. Word Id 1. Keep equal to M_OilFlipbook)]
         _WaveAmp ("Wave Height", Float) = 0.07
@@ -47,7 +49,7 @@ Shader "RainbowV3/TextSurface"
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
         HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _WaveAmp, _WaveLen, _ZWrite; float4 _SeaDrift; CBUFFER_END
+            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _WaveAmp, _WaveLen, _ZWrite, _Silhouette, _HideBelowOil; float4 _SeaDrift; CBUFFER_END
             float _OilTime, _OilFixed;   // 바다 시간: OilFlipbook과 같은 전역값을 씀 → 왼쪽·오른쪽 물결이 같은 순간에 같은 모양
             TEXTURE2D(_TxAtlas); SAMPLER(sampler_TxAtlas);
             TEXTURE2D(_TxWords); SAMPLER(sampler_point_clamp);
@@ -61,15 +63,29 @@ Shader "RainbowV3/TextSurface"
             float CenterDepth() { return _TxSeaY - TransformObjectToWorld(float3(0, 0, 0)).y; }
             bool Rising() { return _UwOn < 0.5 && _TxSeaOn > 0.5 && !IsSea() && _NoRise < 0.5 && _TxRiseScale > 0 && _TxRiseScale < 1 && CenterDepth() > 0; }
             // 물 아래 비침: 수면 아래면 보이는 정도(0~1)를 돌려줌. 깊을수록 옅어지고, 비스듬히 볼수록 조금 더 옅어짐(물속을 지나는 길이)
+            float2 WavePhases(float2 xz, float t, float k)
+            {
+                return float2(dot(xz, float2(.8,.6)) * k + t * .9,
+                              dot(xz, float2(-.5,.86)) * k * 1.7 + t * 1.3);
+            }
             float UnderWater(float3 w)
             {
                 if (_UwOn > 0.5) return 1;   // 물속에서는 거리 안개가 대신함
                 float depth = _TxSeaY - w.y;
-                if (_TxSeaOn < 0.5 || IsSea() || depth <= 0) return 1;
+                if (_TxSeaOn < .5 || IsSea()) return 1;
+                if (_HideBelowOil > .5)
+                {
+                    float t = _OilFixed > .5 ? _OilTime : _Time.y + _OilTime;
+                    float2 waves = sin(WavePhases(w.xz, t, 6.2831 / _WaveLen));
+                    return w.y >= _TxSeaY + _WaveAmp * dot(waves, float2(1,.6)) ? 1 : 0;
+                }
+                if (depth <= 0) return 1;
                 float3 v = normalize(w - _WorldSpaceCameraPos);
                 float path = depth * lerp(1, 1 / max(abs(v.y), 0.2), 0.35);   // 플레이어 눈높이가 낮아 대부분 비스듬히 보므로 기울기 영향은 약하게
                 float D = max(_TxSeeDepth, 0.01) * (Rising() ? 1.6 : 1);   // 떠오르는 물건은 작아진 만큼 더 깊이서부터 보이게
-                return pow(saturate(1 - path / D), 1.2) * lerp(1, 0.85, saturate(depth / 0.15));
+                // 기름막 밑에는 얕은 구조물과 큰 동물의 그늘만 약하게 남는다.
+                float limit = _NoRise > .5 ? 2.2 : .65;
+                return .14 * pow(saturate(1 - path / min(D, limit)), 1.6);
             }
             // 물속 색: 종이색 물체가 종이 바다에 묻히지 않게, 잠긴 만큼 잉크 쪽으로 어둡게(물 그림자) 물들임
             float3 UnderTint(float3 col, float3 w)
@@ -127,7 +143,8 @@ Shader "RainbowV3/TextSurface"
                 {
                     // OilFlipbook.shader vert와 똑같은 물결(높이) + 그 기울기로 면 방향을 구해 출렁임이 밝기로도 보이게
                     float t = _OilFixed > 0.5 ? _OilTime : _Time.y + _OilTime, k = 6.2831 / _WaveLen;
-                    float a1 = dot(w.xz, float2(0.8, 0.6)) * k + t * 0.9, a2 = dot(w.xz, float2(-0.5, 0.86)) * k * 1.7 + t * 1.3;
+                    float2 phases = WavePhases(w.xz, t, k);
+                    float a1 = phases.x, a2 = phases.y;
                     float2 dh = _WaveAmp * (cos(a1) * k * float2(0.8, 0.6) + 0.6 * cos(a2) * k * 1.7 * float2(-0.5, 0.86));
                     seaP = float3(w.x + _SeaDrift.x * t, w.y, w.z + _SeaDrift.y * t);   // 글자 자리는 유막처럼 천천히 흘러감
                     w.y += _WaveAmp * (sin(a1) + 0.6 * sin(a2));
@@ -148,10 +165,17 @@ Shader "RainbowV3/TextSurface"
 
             half4 frag(V i, bool front : SV_IsFrontFace) : SV_Target
             {
+                if (_Silhouette >= 0)
+                {
+                    if (_TxSeaVeil <= 0 || _Silhouette < .005) discard;
+                    return half4(lerp(_TxPaper.rgb, _TxInk.rgb, .16), _Silhouette);
+                }
                 bool below = _WorldSpaceCameraPos.y < i.w.y;   // 바다: 물속에서 올려다봄
                 if (IsSea() && !front && !below) discard;
                 float see = UnderWater(i.w);
-                if (see < 0.02) discard;
+                if (see < 0.012) discard;
+                if (see < 1 && !IsSea())
+                    return half4(lerp(_TxPaper.rgb, _TxInk.rgb, .48) * .72, see);
                 // 면 방향에 따라 글자를 놓을 평면을 고름 (위·옆 세 방향). 바깥에서 볼 때 왼→오른쪽으로 읽히게
                 float3 n = normalize(i.n), an = abs(n);
                 float2 uv;
@@ -252,6 +276,7 @@ Shader "RainbowV3/TextSurface"
             LV vertLine(LA i)
             {
                 LV o; o.w = RiseShrink(TransformObjectToWorld(i.pos.xyz));
+                if (_Silhouette >= 0) { o.clip = float4(0, 0, -2, 1); return o; }
                 float width = _Highlight > 0.5 ? max(_TxLineWidth, _TxUnknownLine) : (IsUnknown() ? _TxUnknownLine : 0);
                 if (width <= 0) { o.clip = float4(0, 0, -2, 1); return o; }   // 그리지 않음
                 // 테두리 면을 물체 전체보다 뒤로 밀어 둠: 카메라에서 그 점을 지나는 선을 따라 밀므로 화면 위치는 그대로.
@@ -270,7 +295,7 @@ Shader "RainbowV3/TextSurface"
             half4 fragLine(LV i) : SV_Target
             {
                 float see = UnderWater(i.w);
-                if (see < 0.02) discard;
+                if (see < 1) discard;
                 return half4(UwFog(UnderTint(_TxLine.rgb, i.w), i.w), see);   // 눈마다 정해진 테두리 색(피그마 상호작용 하이라이트)
             }
             ENDHLSL

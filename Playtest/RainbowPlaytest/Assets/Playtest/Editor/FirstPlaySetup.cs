@@ -35,11 +35,13 @@ namespace Rainbow.Playtest
             flow.throwSound = Sound("Throw");
             flow.catchSound = Sound("Catch");
             flow.surfaceSound = Sound("Surface");
+            flow.emergenceSound = Sound("SurfacePlop");
             flow.paperSound = Sound("Paper");
             flow.tutorial = ui.GetComponentInChildren<Art.TutorialWindow>(true);
             flow.hint = ui.GetComponentInChildren<Art.SpaceHint>(true);
             flow.titleMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Playtest/Data/Story/TideTitle.asset");
             flow.titleMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Playtest/Data/PolishArt/LowPoly.mat");
+            flow.boxLeakMaterial = flow.titleMaterial;
             flow.eyeArm = Load<GameObject>("Ending/Poses/ReachArmEyeCover.prefab").GetComponent<Art.ReachEyePose>();
             flow.gripPair = Load<GameObject>("Ending/Poses/ReachArmGripPair.prefab").GetComponent<Art.CorpseDragPose>();
             flow.wetTrace = Load<GameObject>("Ending/G2_WetTrace.prefab");

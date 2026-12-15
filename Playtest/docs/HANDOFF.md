@@ -5,11 +5,12 @@
 ## 현재 상태
 
 - 갱신일 2026-12-15
-- 다음 작업은 경섭님의 [공개판 플레이](https://knyybsjks.itch.io/underneath-the-rainbow-surface) 후 장면별 피드백 반영이다. [로컬 플레이](http://127.0.0.1:19876/)도 가능하다.
+- 후속 폴리싱 1차를 Unity 원본에 반영했다. 다음은 경섭님의 에디터 플레이 피드백이다. 후속 웹 빌드는 총 두 번이며 현재 0회다. 경섭님 OK 후 팀 확인용으로 한 번, 그 웹판에 대한 팀 피드백을 최종 반영한 뒤 한 번 빌드한다.
+- 이전 E 공개판은 [공개판 플레이](https://knyybsjks.itch.io/underneath-the-rainbow-surface)에서 확인할 수 있다. [로컬 플레이](http://127.0.0.1:19876/)도 가능하다.
 - 상태 A 완료 / B 완료 / C 완료 / D 완료 / E 배포 및 공개 검증 완료
 - 기준 브랜치 `codex/v2-first-play`. Unity 6000.6.8f1에서 `RainbowPlaytest/Assets/Playtest/Scenes/FirstPlay.unity`를 쓴다. 씬 재생성 메뉴는 `Playtest/V3/Build first play`다.
 - 웹 실행은 상위 ‘시리어스 게임’ 폴더에서 `python3 Playtest/scripts/serve_firstplay.py`를 실행한 뒤 위 주소를 연다. 서버가 이미 실행 중이면 주소만 연다.
-- 최종 웹 빌드는 `RainbowPlaytest/Builds/FirstPlay-V3-Web/`, 게시한 ZIP은 `RainbowPlaytest/Builds/Rainbow-FirstPlay-V3-Web.zip`이다. 게임을 고치면 `Playtest/V3/Build Web playtest`로 갱신하고 ZIP 루트에 `index.html`, `player.html`, `Build/`, `TemplateData/`를 담는다.
+- 최종 웹 빌드는 `RainbowPlaytest/Builds/FirstPlay-V3-Web/`, 게시한 ZIP은 `RainbowPlaytest/Builds/Rainbow-FirstPlay-V3-Web.zip`이다. 승인된 웹 빌드 시 `Playtest/V3/Build Web playtest`로 갱신하고 ZIP 루트에 `index.html`, `player.html`, `Build/`, `TemplateData/`를 담는다.
 - D에서 양쪽 결말과 재시작, 브라우저 음향 출력을 확인했다. 남은 사람 확인은 6단계 색의 강도와 음량 균형이다. 경섭님이 2026-12-15에 [기존 게임](https://knyybsjks.itch.io/underneath-the-rainbow-surface)의 공개 교체를 승인했다.
 
 ## 단계별 전달 기록
@@ -30,3 +31,10 @@
 
 - 6단계 D6·E1 — 갈고리와 머리의 세 선택지 글자에 소름 끼치는 색을 시도하고 싶다는 경섭님 의견. 색과 강도는 플레이 후 조정한다. 다른 단계의 UI는 유지한다.
   - E 시안은 푸른 패널 위의 옅은 살구색(#FFB5A4)과 선택된 흰 줄 위의 핏빛(#762D40)이다. [머리 선택 화면](screens/E_HeadChoices.png)
+
+
+## 배포 후 Unity 폴리싱 (2026-12-15)
+
+- Play 모드의 Game 창에서 Shift+1~6은 해당 단계의 시작, Shift+7/8은 각각 장식 11개/12개로 마지막 빈사람 확인 직전이다. S로 내려다보고 W로 돌아오면 결말이 시작된다. 각 이동은 현재 플레이를 새로 시작한다.
+- 2단계에서 윗눈 수중 윤곽·포인터 강조·참방 소리·물결에 맞춰 뜨는 높이와 반짝임을 본다. 5단계에서 손을 건져 상자 누혈과 썸네일을 보고 도감에서 자란 손을 뒤집어 본다. 6단계에서 갈고리와 머리의 반응 간격·선택지 색을 본다. 후반에는 아랫눈의 사람 형체와 탐색 중 고래가 있다.
+- 오프닝 두 줄은 윗눈을 끼기 전 상단 그라데이션에 뜬다. 죽는 결말 뒤 장식을 암시하는 한 줄은 시안이다. 크레딧과 결말 상세 조정은 경섭님의 단계별 플레이 피드백 이후, 2회차 공개 기능은 후순위다.

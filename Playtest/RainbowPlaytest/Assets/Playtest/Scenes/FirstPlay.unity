@@ -5474,6 +5474,7 @@ MonoBehaviour:
   namePanel: {fileID: 0}
   notebook: {fileID: 0}
   waitForTurn: 0
+  deferNaming: 0
 --- !u!1001 &1026953071
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6085,6 +6086,7 @@ MonoBehaviour:
   riseEyeSeconds: 4
   finalHold: 3
   fadeSeconds: 1.2
+  boxLeakMaterial: {fileID: 2100000, guid: b7e08a39720ce476c9655d54f9bcf5cc, type: 2}
   book: {fileID: 963148459}
   tutorial: {fileID: 963148458}
   hint: {fileID: 963148457}
@@ -6095,6 +6097,7 @@ MonoBehaviour:
   catchSound: {fileID: 8300000, guid: b8c061f56feb24e4a8486ecfd59d63a2, type: 3}
   surfaceSound: {fileID: 8300000, guid: cf1a7b0eebfc74563ac14c55a493d0e7, type: 3}
   paperSound: {fileID: 8300000, guid: c905ea3e0f6014cbbacdc5fa028ba020, type: 3}
+  emergenceSound: {fileID: 8300000, guid: f769d49beca5144ecb5f0f9cfa38e0a2, type: 3}
   titleMesh: {fileID: 4300000, guid: 790d4b1e9f86e4eb290d7606340333ce, type: 2}
   titleMaterial: {fileID: 2100000, guid: b7e08a39720ce476c9655d54f9bcf5cc, type: 2}
   riseSeconds: 2.4

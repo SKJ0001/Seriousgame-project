@@ -15,6 +15,10 @@ namespace Rainbow.Playtest
         public Art.SpaceHint hint;
         public Texture2D arrow;
         public AudioClip seaSound, lensSound, throwSound, catchSound, surfaceSound, paperSound;
+        public AudioClip emergenceSound;
+        float lastEmergence = -10;
+        Transform hover;
+        bool lastLower;
         public Mesh titleMesh;
         public Material titleMaterial;
         [SerializeField, Min(.1f)] float riseSeconds = 2.4f;
@@ -66,6 +70,9 @@ namespace Rainbow.Playtest
             }
             MakeTextCopy(GameObject.Find("Sea").transform, true);
             SetupView();
+            book.PlaceBehindItem(real);
+            Art.RiseFX.I.WatchItems(floating);
+            Art.RiseFX.I.Emerged += PlayEmergence;
             if (titleMesh && titleMaterial)
             {
                 title = new GameObject("무지개 수면 아래",typeof(MeshFilter),typeof(MeshRenderer)).transform;
@@ -91,7 +98,11 @@ namespace Rainbow.Playtest
             bag.Open += ToggleBook;
             book.Selected += item => {
                 if (item == null) inspect.Close();
-                else if (item == "WebbedHand") book.Replace(item, "WebbedHandGrown");
+                else if (item == "WebbedHand")
+                {
+                    tutorial.Clear();
+                    book.Replace(item, "WebbedHandGrown");
+                }
                 else inspect.Open(item, real);
             };
             book.Closed += () => {
@@ -103,20 +114,27 @@ namespace Rainbow.Playtest
             hook.onPulledIn += item => {
                 if (!item) return;
                 if (item.name == "DrownedHead") inspect.LockRenaming();
+                Art.Highlight.Set(item.gameObject, false);
+                if (hover == item) hover = null;
                 floating.Remove(item);
                 item.gameObject.SetActive(false);
                 surface.ReturnToDefault();
                 inspect.waitForTurn = item == lens;
+                bool finalItem = item.name == "HookOld" || item.name == "DrownedHead";
+                inspect.deferNaming = finalItem;
                 inspect.Open(item.name);
+                if (finalItem) StartCoroutine(FinalItemBeat(item.name));
                 if (item == lens) tutorial.Show(Art.TutorialWindow.Step.A7_Inspect);
             };
             bag.keys = false;
             turns.active = surface.keys = false;
             hint.Show(false);
+            if (practiceStart > 0) StartCoroutine(StartPractice());
         }
 
         void MakeTextCopy(Transform root, bool sea)
         {
+            bool salvage = !sea && inspect.Has(root.name);
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 var rend = mf.GetComponent<MeshRenderer>();
@@ -132,7 +150,7 @@ namespace Rainbow.Playtest
                 copy.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                 copy.AddComponent<MeshRenderer>().sharedMaterials = rend.sharedMaterials;
                 if (sea) words.TagSea(copy, inspect.textSurface, rend.sharedMaterial);
-                else words.Tag(copy, inspect.textSurface, tag == "PlayerBody" ? PlayerGlyph : Mathf.Clamp(rend.bounds.extents.magnitude * .08f,.008f,1.2f));
+                else words.Tag(copy, inspect.textSurface, tag == "PlayerBody" ? PlayerGlyph : Mathf.Clamp(rend.bounds.extents.magnitude * .08f,.008f,1.2f), hideBelowOil: salvage);
             }
         }
 
@@ -248,12 +266,12 @@ namespace Rainbow.Playtest
         {
             if (title) title.gameObject.SetActive(false);
             stage = Stage.Opening; audioSource.Play();
-            yield return new WaitForSeconds(2);
+            yield return Caption("도시가 잠긴 뒤, 우리는 무지개빛 바다 위에 살아간다.\n나는 건짐꾼. 오늘도 물 아래에서 잊힌 것을 건져 올린다.", 2.3f, 2.2f);
             audioSource.PlayOneShot(lensSound);
             cover.Play(()=> { words.SetEye(false); right.enabled = true; });
             yield return new WaitWhile(()=>cover.Playing);
             var whale = FindAnyObjectByType<Art.ShadowWhale>();
-            if (whale) { whale.Refresh(); whale.PassA3(); }
+            if (whale) { whale.Refresh(); whale.PassA3(); whale.wander = true; }
             yield return new WaitForSeconds(3);
             stage = Stage.Turn; turns.active = true;
             tutorial.Show(Art.TutorialWindow.Step.A4_Look);
@@ -265,7 +283,7 @@ namespace Rainbow.Playtest
             item.position = real.transform.position + forward*FirstDistance + real.transform.right*FirstOffset;
             SetDepth(item,RiseDepth);
             item.gameObject.SetActive(true);
-            Art.RiseFX.I.Collect();
+            Art.RiseFX.I.WatchItems(floating);
         }
         static void SetDepth(Transform item,float y) { var p = item.position; p.y = y; item.position = p; }
         void Stored(string item,string name)
@@ -286,12 +304,14 @@ namespace Rainbow.Playtest
                 stage = Stage.Check;
                 tutorial.Show(Art.TutorialWindow.Step.B7a_CheckCorpse);
             } else if (stage == Stage.Collect) {
-                if (item == "HookOld") Art.Highlight.Set(floating[0].gameObject, true);
+                if (item == "WebbedHand") StartCoroutine(LeakFromBox());
                 if (floating.Count == 0) FinishGroup();
+                else if (book.Has("WebbedHand")) ShowHandClue();
             }
         }
         void Update()
         {
+            if (ReadPracticeShortcut()) return;
             if (stage == Stage.Title) {
                 if (Art.RbInput.Click) StartCoroutine(Opening());
                 return;
@@ -304,7 +324,10 @@ namespace Rainbow.Playtest
                 if (turns.active) LookFromDeck();
                 return;
             }
-            if (inspect.IsOpen || book.IsOpen || Art.StarReveal.I.Playing) return;
+            if (rise >= 1)
+                foreach (var item in floating)
+                    if (!hook.IsHauling(item)) SetDepth(item, FloatingHeight + Art.RiseFX.I.WaterHeightAt(item.position));
+            if (inspect.IsOpen || book.IsOpen || Art.StarReveal.I.Playing) { SetHover(null); return; }
             UpdateView();
             if (stage == Stage.Ending || stage < Stage.Lens || cover.Playing || worldLens.Busy) return;
             if (stage >= Stage.Swap && hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.Space)) {
@@ -316,7 +339,7 @@ namespace Rainbow.Playtest
                 });
                 return;
             }
-            if (surface.Leaning) return;
+            if (surface.Leaning) { SetHover(null); return; }
             if (stage == Stage.Swap && words.lowerEye && !turns.Turning) {
                 tutorial.Clear();
                 stage = Stage.Bottle;
@@ -326,17 +349,16 @@ namespace Rainbow.Playtest
             if (stage != Stage.Lens && stage != Stage.Bottle && stage != Stage.Collect) return;
             if (rise < 1) {
                 rise = Mathf.MoveTowards(rise,1,Time.deltaTime/riseSeconds);
-                foreach (var item in floating) SetDepth(item, Mathf.Lerp(RiseDepth,FloatingHeight,rise));
+                foreach (var item in floating) SetDepth(item, Mathf.Lerp(RiseDepth,FloatingHeight + Art.RiseFX.I.WaterHeightAt(item.position),rise));
                 if (rise == 1) {
-                    foreach (var item in floating) Art.Highlight.Set(item.gameObject, CanCatch(item));
-                    audioSource.PlayOneShot(surfaceSound);
+                    RefreshHighlights();
                     if (stage == Stage.Lens) Guide(Art.TutorialWindow.Step.A5_Catch);
                 }
                 return;
             }
             if (hook.state == Art.HookThrow.State.Float) { audioSource.PlayOneShot(catchSound); hook.Pull(); return; }
             var mouse = Mouse.current;
-            if (mouse == null || (!mouse.leftButton.wasPressedThisFrame && hook.state != Art.HookThrow.State.Aim)) return;
+            if (mouse == null || (hook.state != Art.HookThrow.State.Hold && hook.state != Art.HookThrow.State.Aim)) { SetHover(null); return; }
             var ray = real.ScreenPointToRay(mouse.position.ReadValue());
             Transform aimed = null;
             float closest = float.PositiveInfinity;
@@ -350,6 +372,7 @@ namespace Rainbow.Playtest
                     aimed = item; closest = distance;
                 }
             }
+            SetHover(Art.BagView.PointerOver || Art.TurnArrows.PointerInBand ? null : aimed);
             bool valid = water.Raycast(ray,out float dist);
             var point = aimed ? (LargeTarget(aimed) ? ray.GetPoint(closest) : aimed.position) : valid ? ray.GetPoint(dist) : ray.GetPoint(100);
             if (hook.state == Art.HookThrow.State.Hold && mouse.leftButton.wasPressedThisFrame && !Art.TurnArrows.PointerInBand && !Art.BagView.PointerOver && (valid || aimed)) hook.Aim(point);
@@ -369,6 +392,25 @@ namespace Rainbow.Playtest
                 if (hit) tutorial.Clear();
             }
         }
+        void PlayEmergence()
+        {
+            if (Time.time - lastEmergence < .12f || stage >= Stage.Ending) return;
+            lastEmergence = Time.time;
+            if (emergenceSound) audioSource.PlayOneShot(emergenceSound, .8f);
+        }
+
+        void SetHover(Transform item)
+        {
+            if (hover == item && lastLower == words.lowerEye) return;
+            hover = item;
+            RefreshHighlights();
+        }
+        void RefreshHighlights()
+        {
+            lastLower = words.lowerEye;
+            foreach (var item in floating)
+                Art.Highlight.Set(item.gameObject, rise >= 1 && CanCatch(item) && (item == hover || lastLower));
+        }
         bool CanCatch(Transform item) => item.name != "DrownedHead" || book.Has("HookOld");
         static bool LargeTarget(Transform item) => item.name == "FloatBuoy" || item.name == "TinBox";
         void PoseTitle()
@@ -384,12 +426,21 @@ namespace Rainbow.Playtest
         void LateUpdate() { if (title && title.gameObject.activeSelf) PoseTitle(); if (text && words) text.backgroundColor = words.lowerEye ? words.paperLow : words.paper; }
         void OnGUI()
         {
+            DrawCaption();
             if (stage != Stage.Title && stage != Stage.Finished) return;
             var style = new GUIStyle(GUI.skin.label) { font=tutorial.font, alignment=TextAnchor.MiddleCenter, fontSize=Mathf.RoundToInt(Screen.height*.0275f) };
             style.normal.textColor = Color.white;
 
             GUI.Label(new Rect(0,Screen.height*.53f,Screen.width,Screen.height*.1f),stage == Stage.Title ? "클릭하여 시작" : "클릭하여 다시 시작",style);
         }
-        void OnDestroy() { if (target) { if (text) text.targetTexture=null; target.Release(); Destroy(target); } }
+        void OnDestroy()
+        {
+            if (silhouetteInk) Destroy(silhouetteInk);
+            if (captionGradient) Destroy(captionGradient);
+            if (!target) return;
+            if (text) text.targetTexture = null;
+            target.Release();
+            Destroy(target);
+        }
     }
 }

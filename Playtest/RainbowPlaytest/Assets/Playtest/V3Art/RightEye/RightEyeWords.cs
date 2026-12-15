@@ -86,7 +86,7 @@ public class RightEyeWords : MonoBehaviour
         // 아랫눈 수면: 윗눈은 바다를 먼저 그리고(1900) 물 아래가 비쳐 올라오게, 아랫눈은 바다를 물체 다음에(3000) 얇은 막으로 덮음
         Shader.SetGlobalFloat("_TxSeaVeil", lowerEye ? lowerSurface : 0);
         foreach (var m in seaMats) if (m) m.renderQueue = under || (lowerEye && lowerSurface > 0) ? 3000 : 1900;
-        Shader.SetGlobalFloat("_TxUnknownFill", unknownFill); Shader.SetGlobalFloat("_TxUnknownLine", unknownLine);
+        Shader.SetGlobalFloat("_TxUnknownFill", unknownFill); Shader.SetGlobalFloat("_TxUnknownLine", lowerEye ? unknownLine : 0);
         Changed?.Invoke();
     }
 
@@ -140,9 +140,11 @@ public class RightEyeWords : MonoBehaviour
         foreach (var r in root.GetComponentsInChildren<Renderer>()) r.sharedMaterials = Enumerable.Repeat(m, r.sharedMaterials.Length).ToArray();
     }
     // 물체(루트)의 모든 렌더러에 단어 번호를 붙인 TextSurface 재질을 씌움
-    public void Tag(GameObject root, Material textSurface, float glyphSize, float seed = 0)
+    public void Tag(GameObject root, Material textSurface, float glyphSize, float seed = 0, bool hideBelowOil = false)
     {
         var m = new Material(textSurface); m.SetFloat("_WordId", IdFor(root.name)); m.SetFloat("_GlyphSize", glyphSize); m.SetFloat("_Seed", seed);
+        if (hideBelowOil) m.SetFloat("_HideBelowOil", 1);
+        if (root.name.StartsWith("WebbedHand")) m.SetFloat("_Cull", 0);
         foreach (var r in root.GetComponentsInChildren<Renderer>()) r.sharedMaterials = Enumerable.Repeat(m, r.sharedMaterials.Length).ToArray();
     }
 }

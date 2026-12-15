@@ -51,6 +51,15 @@ public class RiseFX : MonoBehaviour
     float now, nextGlint; bool collected; int nextId = 1;
     public readonly List<(Vector3 pos, float strength)> Rising = new();
 
+    public event System.Action Emerged;
+    int glintCursor;
+    public void WatchItems(List<Transform> targets)
+    {
+        glintTargets = targets.ToArray();
+        glintCursor = 0;
+        Collect(glintTargets);
+    }
+
     void OnEnable() { I = this; }
     void Start() { if (!collected) Collect(); }
     void Update() { if (!manualTime) Step(Time.time); }
@@ -58,18 +67,27 @@ public class RiseFX : MonoBehaviour
     // 지켜볼 물체 목록을 다시 모음 (물건을 새로 만들었으면 다시 부를 것)
     public void Collect()
     {
-        I = this; collected = true; items.Clear();   // 에디터 렌더(Play 아님)에서는 OnEnable이 안 불려서 여기서도 등록
+        var targets = new List<Transform>();
         var roots = watch != null && watch.Length > 0 ? watch : new[] { GameObject.Find("Props")?.transform };
         foreach (var root in roots)
         {
             if (!root) continue;
-            foreach (Transform c in root)
-            {
-                if (c.GetComponent<ShadowWhale>()) continue;   // 물 아래를 지나가는 고래는 떠오르는 물건이 아님
-                var rs = c.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) continue;
-                var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
-                items.Add(new Item { t = c, rs = rs, lastY = c.position.y, size = b.extents.magnitude, armed = Top(rs) < SeaY - 0.15f });
-            }
+            foreach (Transform c in root) if (!c.GetComponent<ShadowWhale>()) targets.Add(c);
+        }
+        Collect(targets);
+    }
+    public void Collect(IEnumerable<Transform> targets)
+    {
+        I = this; collected = true; items.Clear();
+        foreach (var target in targets)
+        {
+            if (!target) continue;
+            var rs = target.GetComponentsInChildren<Renderer>();
+            if (rs.Length == 0) continue;
+            var bounds = rs[0].bounds;
+            foreach (var renderer in rs) bounds.Encapsulate(renderer.bounds);
+            items.Add(new Item { t = target, rs = rs, size = bounds.extents.magnitude,
+                lastY = target.position.y, armed = Top(rs) < SeaY - .15f });
         }
     }
 
@@ -97,19 +115,21 @@ public class RiseFX : MonoBehaviour
             var p = it.t.position;
             float v = dt > 1e-4f ? (p.y - it.lastY) / dt : 0; it.lastY = p.y;
             float top = Top(it.rs), depth = sea - p.y;
-            if (top < sea - 0.15f) it.armed = true;
-            if (it.armed && top >= sea) { it.armed = false; Splash(new Vector3(p.x, sea, p.z), Mathf.Clamp(it.size * 4f, 1f, 3f)); }
+            // 등록된 물건이 처음 수면을 넘을 때만 물방울을 낸다.
+            if (it.armed && top >= WaterHeightAt(p)) { it.armed = false; Splash(new Vector3(p.x, sea, p.z), Mathf.Clamp(it.size * 1.2f, .25f, .85f)); Emerged?.Invoke(); }
             if (v > minRiseSpeed && depth > 0.1f && depth < hint) Rising.Add((new Vector3(p.x, sea, p.z), 1 - depth / hint));
         }
         if (glint && glintTargets != null && t >= nextGlint)
         {
             nextGlint = t + glintInterval;
-            foreach (var g in glintTargets)
+            for (int n = 0; n < glintTargets.Length; n++)
             {
+                var g = glintTargets[glintCursor++ % glintTargets.Length];
                 if (!g || !g.gameObject.activeInHierarchy) continue;
-                var rs = g.GetComponentsInChildren<Renderer>(); if (rs.Length == 0 || Top(rs) < sea - 0.02f) continue;   // 물 위에 떠 있을 때만
+                var rs = g.GetComponentsInChildren<Renderer>(); if (rs.Length == 0 || Top(rs) < WaterHeightAt(g.position) - 0.02f) continue;   // 물 위에 떠 있을 때만
                 var j = new Vector3((float)rng.NextDouble() - 0.5f, (float)rng.NextDouble() * 0.6f, (float)rng.NextDouble() - 0.5f) * 0.12f;
                 Spawn(false, glint, g.position + Vector3.up * 0.06f + j, glintSize, 0, 1, glintTime, false, false, 0.5f);
+                break;
             }
         }
         foreach (var f in pool)

@@ -28,6 +28,7 @@ namespace Rainbow.Playtest
         IEnumerator PlayEnding()
         {
             stage = Stage.Ending;
+            if (silhouettes) silhouettes.SetActive(false);
             tutorial.Clear();
             hint.Show(false);
             turns.active = false;
@@ -38,7 +39,9 @@ namespace Rainbow.Playtest
             foreach (var prop in ending.hideAtEnd) if (prop) prop.SetActive(false);
             foreach (var arm in ending.arms) if (arm) arm.SetActive(true);
             ending.PoseArms(0);
-            Art.RiseFX.I.Collect();
+            var whale = FindAnyObjectByType<Art.ShadowWhale>();
+            if (whale) whale.enabled = false;
+            Art.RiseFX.I.Collect(System.Array.ConvertAll(ending.arms, arm => arm ? arm.transform : null));
             yield return Animate(ending.riseTime, t => ending.PoseArms(t * ending.riseTime));
 
             Art.ReachEyePose reach = null;
@@ -116,6 +119,8 @@ namespace Rainbow.Playtest
                 Darken(rightShade, t);
                 if (survives) Darken(leftShade, t);
             });
+            if (!survives)
+                yield return Caption("빈사람의 장식 사이로, 매듭짓지 못한 자리가 보였다.", 1.1f, 1.8f);
             stage = Stage.Finished;
         }
 

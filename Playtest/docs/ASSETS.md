@@ -85,3 +85,5 @@
 ### 12/9 물건과 제목
 
 - `Data/Story`의 ArmFound와 ArmRegrown은 보관 전후의 팔 메시다. StoryDetailArt가 빗의 감긴 머리카락, 지도에 팬 네 줄, 알 안 아기의 눈꺼풀과 아가미도 생성한다. TideTitle은 앨리스 디지털코딩체의 글자에 깊이와 유막색 옆면을 준 입체 메시다. 첫 화면과 엔딩에서 같은 메시를 사용한다.
+
+- `Data/Audio/SurfacePlop.wav` — 기존 SurfaceSplash 물소리에 짧은 물방울 소리를 섞은 0.45초 부상음. FirstPlay.emergenceSound에 연결.

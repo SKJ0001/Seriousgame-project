@@ -44,15 +44,20 @@ namespace Rainbow.Playtest
                 item.gameObject.SetActive(true);
                 floating.Add(item);
             }
-            Art.RiseFX.I.Collect();
+            SetSilhouettes(groupIndex);
+            Art.RiseFX.I.WatchItems(floating);
+            var whale = FindAnyObjectByType<Art.ShadowWhale>();
+            if (whale) whale.wander = true;
         }
+
+        void ShowHandClue() => tutorial.Show("도감 상자 안에서 무언가 움직인 것 같다....", "Tab");
 
         void FinishGroup()
         {
             if (groupIndex == HandGroup && !book.Has("WebbedHandGrown"))
             {
                 stage = Stage.HandReview;
-                tutorial.Show("도감에서 물갈퀴 손을 다시 보세요.", "Tab");
+                ShowHandClue();
                 return;
             }
             if (groupIndex == Groups.Length - 1)

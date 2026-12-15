@@ -16,8 +16,8 @@ public class NamePanel : MonoBehaviour
     public float width = 560, rightMargin = 70, pressShow = 0.25f;
     public string header = "--- 이름을 고르시오. ---", storeLabel = "[ 보관하기 ]";
     public Color blue = new(0.098f, 0.180f, 0.698f), disabled = new(1, 1, 1, 0.35f);
-    [SerializeField] Color finalChoiceColor = new Color32(255, 181, 164, 255);
-    [SerializeField] Color finalSelectedColor = new Color32(118, 45, 64, 255);
+    [SerializeField] Color finalChoiceColor = new Color32(255, 151, 144, 255);
+    [SerializeField] Color finalSelectedColor = new Color32(109, 24, 42, 255);
     public event Action RenameRequested;
     public event Action<int, string> Picked;
     public event Action<string> Stored;

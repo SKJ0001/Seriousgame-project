@@ -99,6 +99,8 @@ public class InspectView : MonoBehaviour
     public bool Has(string name) => Find(name) != null;
 
     public bool waitForTurn;
+    public bool deferNaming;
+    public void FinishReaction() { deferNaming = false; NameStep(); }
     bool hooked;
     void Hook()   // 명명 패널·수첩은 화면 UI 프리팹에 있어 늦게 생길 수 있으므로 열 때 찾음
     {
@@ -199,6 +201,7 @@ public class InspectView : MonoBehaviour
         goReal = Copy(it, reviewCamera ? 0 : L_REAL, null);
         if (!mText) mText = new Material(textSurface);
         var w = W; mText.SetFloat("_WordId", w ? w.IdFor(it.name) : 3); mText.SetFloat("_GlyphSize", it.glyphSize); mText.SetFloat("_NoSnap", 1);
+        mText.SetFloat("_Cull", it.name.StartsWith("WebbedHand") ? 0 : 2);
         goText = Copy(it, L_TEXT, mText);
         // 화면 높이(세로 화각)의 fill배쯤에 물건 지름이 들어오게
         distance = it.radius / Mathf.Sin(camReal.fieldOfView * 0.5f * Mathf.Deg2Rad) * fill;
@@ -259,7 +262,7 @@ public class InspectView : MonoBehaviour
     bool NeedsName { get; set; }
     void NameStep()
     {
-        if (!namePanel || cur == null) return;
+        if (!namePanel || cur == null || deferNaming) return;
         namePanel.ShowRename(CanRename && !NeedsName);
         if (!reviewCamera && waitForTurn && !turnedSent) return;
 

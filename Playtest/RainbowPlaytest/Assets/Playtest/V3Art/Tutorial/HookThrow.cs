@@ -98,6 +98,7 @@ public class HookThrow : MonoBehaviour
         if (!cam) return p; var c = cam.transform.position; var d = new Vector3(p.x - c.x, 0, p.z - c.z);
         return d.magnitude <= maxDistance ? p : new Vector3(c.x, p.y, c.z) + d.normalized * maxDistance;
     }
+    public bool IsHauling(Transform item) => caught == item && state >= State.Float;
     public void CancelAim() { if (state == State.Aim) { state = State.Hold; StopAim(); } }
     bool contactOnMesh;
     public void Throw(Vector3 target, Transform item = null, bool directContact = false)

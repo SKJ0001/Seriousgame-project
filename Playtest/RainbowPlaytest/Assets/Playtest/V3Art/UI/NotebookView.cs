@@ -37,6 +37,22 @@ public class NotebookView : MonoBehaviour
     void OnDisable() { IsOpen = AnyOpen = false; }
     void OnDestroy() { if (BagView.I) BagView.I.Open -= Toggle; }
 
+    public void PlaceBehindItem(Camera eye)
+    {
+        Build();
+        var original = GetComponentInParent<CanvasScaler>();
+        var plane = new GameObject("Notebook plane", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        var canvas = plane.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera = eye;
+        canvas.planeDistance = .83f; // 살펴보는 물건의 중심은 카메라 앞 0.55m
+        var scaler = plane.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = original.uiScaleMode;
+        scaler.referenceResolution = original.referenceResolution;
+        scaler.matchWidthOrHeight = original.matchWidthOrHeight;
+        root.SetParent(plane.transform, false);
+    }
+
     void Build()
     {
         if (root) return;
@@ -62,7 +78,30 @@ public class NotebookView : MonoBehaviour
     }
 
     RectTransform CellRect(int i) => (RectTransform)cells[i].transform;
-    public void Collect(string item) { Build(); got.Add(item); int i = Array.IndexOf(order, item); if (i >= 0 && i < 16) cells[i].enabled = true; }
+    public void Collect(string item)
+    {
+        Build();
+        if (!got.Add(item)) return;
+        int index = Array.IndexOf(order, item);
+        if (index < 0 || index >= cells.Length) return;
+        cells[index].enabled = true;
+        if (item == "WebbedHand") MarkHand(index);
+    }
+
+    void MarkHand(int index)
+    {
+        var cell = CellRect(index);
+        var stain = UiBits.Img(cell, "Blood border", selectPink, new Color(.49f,.06f,.09f));
+        UiBits.Stretch(stain.rectTransform, -8);
+        for (int i = 0; i < 3; i++)
+        {
+            var mark = UiBits.Img(stain.transform, "Claw mark", null, new Color(.31f,.045f,.06f,.9f)).rectTransform;
+            mark.anchorMin = mark.anchorMax = new Vector2(1, 1);
+            mark.anchoredPosition = new Vector2(-23 + 5 * i, -10 - i);
+            mark.sizeDelta = new Vector2(2, 17 + 2 * i);
+            mark.localRotation = Quaternion.Euler(0, 0, -28 - i * 4);
+        }
+    }
     public bool Has(string item) => got.Contains(item);
     // 12/13 스토리보드 D3 「가방 속 물갈퀴 손」: 한 칸의 물건을 다른 그림으로 바꿈(같은 칸 그대로) — Replace("WebbedHand", "WebbedHandGrown")
     //   to의 손그림 = order 안 to 자리(16번째 칸)의 그림. 바꾼 뒤엔 order에서 from 대신 to(Selected도 to로), to의 원래 칸은 비움
@@ -85,6 +124,8 @@ public class NotebookView : MonoBehaviour
         if (i < 0 || i >= 16) return;
         cur = i; float s = height / TexH, cw = Grid.width / 4, ch = Grid.height / 4;
         pink.enabled = true;
+        pink.color = i < order.Length && order[i].StartsWith("WebbedHand")
+            ? new Color(.52f, .08f, .1f) : Color.white;
         pink.rectTransform.anchoredPosition = new Vector2((Grid.x + (i % 4) * cw - cw * 0.03f) * s, -(Grid.y + (i / 4) * ch - ch * 0.03f) * s);
         pink.rectTransform.sizeDelta = new Vector2(cw * 1.06f * s, ch * 1.06f * s);
         Selected?.Invoke(i < order.Length && got.Contains(order[i]) ? order[i] : null);   // 빈 칸이면 null
@@ -95,7 +136,7 @@ public class NotebookView : MonoBehaviour
         if (!IsOpen) return;
         if (keys && (RbInput.Down(KeyCode.Escape))) { Close(); return; }
         if (!RbInput.Click) return;
-        var canvas = GetComponentInParent<Canvas>(); var cam = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        var canvas = book.GetComponentInParent<Canvas>(); var cam = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
         for (int i = 0; i < 16; i++)
             if (i != cur && i < order.Length && got.Contains(order[i]) && RectTransformUtility.RectangleContainsScreenPoint(CellRect(i), RbInput.Mouse, cam)) { Pick(i); break; }
     }
