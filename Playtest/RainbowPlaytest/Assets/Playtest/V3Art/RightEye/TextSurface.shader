@@ -31,6 +31,7 @@ Shader "RainbowV3/TextSurface"
         _GlyphSize ("Glyph size (m)", Float) = 0.12
         _Seed ("Seed", Float) = 0
         _NoSnap ("No axis snap (1 = pure object space, for objects you rotate by hand)", Float) = 0
+        _PlayerFocus ("Separate survivor from deck", Float) = 0
         _Highlight ("Highlight border (1 = on, set by game)", Float) = 0
         _HideBelowOil ("Submerged salvage hidden in upper eye", Float) = 0
         _Silhouette ("Lower eye silhouette visibility", Float) = -1
@@ -49,7 +50,7 @@ Shader "RainbowV3/TextSurface"
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
         HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _WaveAmp, _WaveLen, _ZWrite, _Silhouette, _HideBelowOil; float4 _SeaDrift; CBUFFER_END
+            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _PlayerFocus, _WaveAmp, _WaveLen, _ZWrite, _Silhouette, _HideBelowOil; float4 _SeaDrift; CBUFFER_END
             float _OilTime, _OilFixed;   // 바다 시간: OilFlipbook과 같은 전역값을 씀 → 왼쪽·오른쪽 물결이 같은 순간에 같은 모양
             TEXTURE2D(_TxAtlas); SAMPLER(sampler_TxAtlas);
             TEXTURE2D(_TxWords); SAMPLER(sampler_point_clamp);
@@ -187,6 +188,7 @@ Shader "RainbowV3/TextSurface"
                     if (below) f -= UNITY_MATRIX_V[1].xz;   // 물속에서 올려다볼 때: 앞쪽이 거의 위라 카메라 위쪽으로 방향을 잡음(바로 위를 봐도 흔들리지 않게)
                     float fa = round(atan2(f.y, f.x) / 0.785398) * 0.785398;
                     f = float2(cos(fa), sin(fa));
+                    if (_EyeAscent > .5) f = float2(0, -1);
                     uv = float2(dot(i.p.xz, float2(f.y, -f.x)), dot(i.p.xz, f));
                 }
                 else if (an.y >= an.x && an.y >= an.z) uv = float2(i.p.x, i.p.z * sign(n.y));
@@ -195,17 +197,17 @@ Shader "RainbowV3/TextSurface"
                 // 모르는 것 = 지금 끼운 눈의 단어표에서 이 물체 줄이 비어 있음 (눈을 바꾸면 아는 것이 될 수 있음)
                 bool sea = abs(_WordId - 1) < 0.5, unknown = !sea && WordGlyph(_WordId, 31) < 0.5;
 
-                float2 g = uv / (_GlyphSize * (sea ? lerp(1, .34, _EyeAscent) : 1));
+                float2 g = uv / _GlyphSize;
                 float2 cell = floor(g); float2 local = frac(g);
                 float idx = 0;
                 float L = WordGlyph(sea ? 1 : _WordId, 31);
                 if (sea)
                 {
                     // 바다: 단어 + 빈칸 4. 줄마다 어긋나고, 단어 몇 개는 비움(띄엄띄엄)
-                    float span = (L > 0 ? L : 2) + 4;
+                    float span = (L > 0 ? L : 2) + lerp(4, 7, _EyeAscent);
                     float x = cell.x + fmod(abs(cell.y), 2) * floor(span / 2);
                     float k = x - span * floor(x / span), wi = floor(x / span);
-                    bool show = hash(float2(wi, cell.y) + 3.1) < 0.7;
+                    bool show = hash(float2(wi, cell.y) + 3.1) < lerp(.70, .42, _EyeAscent);
                     if (show && k < (L > 0 ? L : 2))
                         idx = L > 0 ? WordGlyph(1, k) : _TxPoolStart + floor(hash(cell) * _TxPoolCount);
                 }
@@ -224,8 +226,10 @@ Shader "RainbowV3/TextSurface"
 
                 float dist = length(i.w - _WorldSpaceCameraPos);
                 float3 paper = _TxPaper.rgb;
+                if (_PlayerFocus > .5 && _TxSeaVeil > 0) paper += float3(.028, .031, .041);
                 if (sea)
                 {
+                    ink *= lerp(1, smoothstep(.40, 1.35, dist), _EyeAscent);
                     ink *= lerp(0.45, 0.0, saturate((dist - 10) / 60));   // 바다 글자는 옅게, 멀수록 사라짐
                     // 바다 면은 하늘보다 살짝 어둡게 + 물결 기울기에 따라 밝기가 오르내림(멀수록 약하게)
                     float swell = dot(n.xz, normalize(float2(0.3, -0.4))) * lerp(1.0, 0.3, saturate(dist / 40));

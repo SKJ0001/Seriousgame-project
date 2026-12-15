@@ -16,6 +16,29 @@ namespace Rainbow.Playtest
                 yield return Animate(1.2f, t => Darken(shade, t));
                 yield break;
             }
+            var softened = new System.Collections.Generic.Dictionary<Material, Material>();
+            var shader = Resources.Load<Shader>("SubmergedCity");
+            var buildings = new System.Collections.Generic.List<(Renderer renderer, Material[] original)>();
+            foreach (Transform prop in lens.parent)
+            {
+                if (!shader || !(prop.name == "UnderCity" || prop.name.StartsWith("Building"))) continue;
+                foreach (var r in prop.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (r.gameObject.layer == 31) continue;
+                    var original = r.sharedMaterials;
+                    buildings.Add((r, original));
+                    r.sharedMaterials = System.Array.ConvertAll(original, m => {
+                        if (!m) return m;
+                        if (!softened.TryGetValue(m, out var underwater))
+                        {
+                            underwater = new Material(shader);
+                            if (m.HasProperty("_MainTex")) underwater.mainTexture = m.GetTexture("_MainTex");
+                            softened[m] = underwater;
+                        }
+                        return underwater;
+                    });
+                }
+            }
             var material = source.GetComponent<MeshRenderer>().sharedMaterial;
             var start = real.transform.position;
             var rotation = real.transform.rotation;
@@ -62,6 +85,8 @@ namespace Rainbow.Playtest
                 }
                 Darken(shade, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.48f, 1, t)));
             });
+            foreach (var building in buildings) building.renderer.sharedMaterials = building.original;
+            foreach (var m in softened.Values) Destroy(m);
             foreach (var swimmer in swimmers)
             {
                 Destroy(swimmer.sharedMesh);
@@ -72,41 +97,53 @@ namespace Rainbow.Playtest
         IEnumerator RaftLogo(Art.EndingSequence ending, Vector3 chest, bool survives, Image leftShade, Image rightShade, Art.EyeFX fx)
         {
             Transform deck = lens.parent.Find("RaftDeck");
-            Vector3 centre = deck.GetComponentInChildren<Renderer>().bounds.center + Vector3.up * .16f;
-            Vector3 subject = survives ? chest : centre;
-            float halfAspect = right.rectTransform.rect.width / right.rectTransform.rect.height;
-            words.SetEye(true);
+            var deckBounds = deck.GetComponentInChildren<Renderer>().bounds;
+            foreach (var plank in deck.GetComponentsInChildren<Renderer>())
+                deckBounds.Encapsulate(plank.bounds);
+            var centre = deckBounds.center;
+            centre.y = deckBounds.max.y + .10f;
+            var subject = survives ? chest : centre;
             if (survives) ending.seatedPlayer.GetComponentInChildren<MeshRenderer>().enabled = true;
-            text.fieldOfView = survives ? 25 : RaftFov;
+            var city = lens.parent.Find("UnderCity");
+            if (city) city.gameObject.SetActive(false);
+            words.SetEye(true);
+            const int waterLayer = 4;
+            foreach (var renderer in GameObject.Find("Sea").GetComponentsInChildren<MeshRenderer>())
+                if (renderer.gameObject.layer != 31) renderer.gameObject.layer = waterLayer;
+            var surfaceEnd = SurfacedEye + Vector3.up * .95f;
+            var endView = Quaternion.LookRotation(centre - surfaceEnd);
+            float lensAngle = survives ? 24 : RaftFov;
+            var startAt = survives ? Vector3.Lerp(subject, surfaceEnd, .56f) : surfaceEnd;
+            startAt.y = SurfacedEye.y + .13f;
+            var direction = Quaternion.LookRotation(subject - startAt);
+            var across = direction * Vector3.right;
+            real.rect = new Rect(0, 0, 1, 1);
+            real.ResetAspect();
+            float offset = Vector3.Distance(startAt, subject) * Mathf.Tan(lensAngle * .5f * Mathf.Deg2Rad) * real.aspect * .54f;
+            var surfaced = startAt - across * offset;
+            var submerged = new Vector3(surfaced.x, -5.4f, surfaced.z);
+            right.uvRect = new Rect(.5f, 0, .5f, 1);
+            joinedEyes = true;
+            Shader.SetGlobalFloat("_EyeAscent", 1);
+            real.fieldOfView = lensAngle;
             yield return Animate(riseEyeSeconds, t => {
-                var pos = Vector3.Lerp(SunkenEye, SurfacedEye, Mathf.SmoothStep(0, 1, t));
-                var look = Vector3.Lerp(pos + Vector3.up * 3 + Vector3.forward * .3f, subject, Mathf.SmoothStep(0,1,t));
-                AimCamera(text, pos, look);
-                Shader.SetGlobalFloat("_EyeAscent", 1 - t);
-                text.transform.Rotate(Vector3.forward, -48 * (1 - t) * (1 - t), Space.Self);
-                Darken(rightShade, 1 - Mathf.SmoothStep(0, 1, t * 3));
-            });
-            yield return new WaitForSeconds(survives ? Mathf.Max(4.5f, finalHold) : 1.5f);
-
-            Vector3 end = SurfacedEye + text.transform.right * .95f + Vector3.up * .43f;
-            var from = text.transform.rotation;
-            var to = Quaternion.LookRotation(centre - end);
-            real.rect = new Rect(0, 0, 1, 1);
-            real.fieldOfView = RaftFov;
-            float beforeFov = text.fieldOfView;
-            yield return Animate(1.6f, t => {
                 float u = Mathf.SmoothStep(0, 1, t);
-                text.transform.SetPositionAndRotation(Vector3.Lerp(SurfacedEye, end, u), Quaternion.Slerp(from, to, u));
-                real.transform.SetPositionAndRotation(text.transform.position, text.transform.rotation);
-                Darken(leftShade, 1 - Mathf.SmoothStep(0,1,Mathf.InverseLerp(.72f,1,u)));
-                text.aspect = Mathf.Lerp(halfAspect, halfAspect * 2, u);
-                text.fieldOfView = Mathf.Lerp(beforeFov, RaftFov, u);
-                right.uvRect = new Rect(.5f * u, 0, 1 - .5f * u, 1);
+                var pos = Vector3.Lerp(submerged, surfaced, u);
+                var tilt = direction * Quaternion.Euler(-73 * (1-u), 0, -14 * (1-u));
+                real.transform.SetPositionAndRotation(pos, tilt);
+                if (pos.y > .10f) text.cullingMask |= 1 << waterLayer;
+                Darken(rightShade, 1 - Mathf.SmoothStep(0, 1, t * 2.6f));
             });
-            real.rect = new Rect(0, 0, 1, 1);
-            real.fieldOfView = RaftFov;
-            real.transform.SetPositionAndRotation(end, to);
-            // 오른눈의 마지막 아랫눈 영상을 유지한 채 같은 위치의 왼눈만 전환한다.
+            yield return new WaitForSeconds(survives ? Mathf.Max(4.5f, finalHold) : 1.15f);
+
+            // Both halves crop a single full-width projection. The deck crosses the seam as the camera trucks.
+            yield return Animate(2.2f, t => {
+                float u = Mathf.SmoothStep(0, 1, t);
+                real.transform.SetPositionAndRotation(Vector3.Lerp(surfaced, surfaceEnd, u), Quaternion.Slerp(direction, endView, u));
+                real.fieldOfView = Mathf.Lerp(lensAngle, RaftFov, u);
+                Darken(leftShade, 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.01f, .23f, t)));
+            });
+            yield return new WaitForEndOfFrame();
             var still = RenderTexture.GetTemporary(target.descriptor);
             still.filterMode = FilterMode.Point;
             Graphics.Blit(target, still);
@@ -117,17 +154,16 @@ namespace Rainbow.Playtest
             upper.rectTransform.anchorMax = new Vector2(.5f, 1);
             upper.texture = target;
             upper.uvRect = new Rect(0, 0, .5f, 1);
+            text.cullingMask &= ~(1 << waterLayer);
             words.SetEye(false);
-            yield return Animate(.27f, t => {
-                fx.Noise(true, 1 - .5f * t);
-
-            });
+            yield return Animate(.27f, t => fx.Noise(true, 1 - .5f * t));
             fx.Clear();
             yield return new WaitForSeconds(1);
             yield return Animate(.23f, t => fx.Noise(true, t));
             upper.enabled = false;
             words.SetEye(true);
-            yield return null;
+            text.cullingMask |= 1 << waterLayer;
+            yield return new WaitForEndOfFrame();
             right.texture = target;
             RenderTexture.ReleaseTemporary(still);
             Destroy(upper.gameObject);
@@ -140,6 +176,7 @@ namespace Rainbow.Playtest
                 if (title && t > .55f) title.gameObject.SetActive(true);
             });
             right.enabled = false;
+            Shader.SetGlobalFloat("_EyeAscent", 0);
         }
     }
 }

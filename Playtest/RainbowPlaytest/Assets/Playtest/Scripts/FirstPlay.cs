@@ -50,6 +50,7 @@ namespace Rainbow.Playtest
         void Start()
         {
             Application.targetFrameRate = 30;
+            Shader.SetGlobalFloat("_EyeAscent", 0);
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.loop = true; audioSource.volume = .4f; audioSource.clip = seaSound;
             words = GetComponent<Art.RightEyeWords>();
@@ -70,7 +71,7 @@ namespace Rainbow.Playtest
             }
             MakeTextCopy(GameObject.Find("Sea").transform, true);
             SetupView();
-            book.PlaceBehindItem(real);
+            book.SetupReview(real);
             Art.RiseFX.I.WatchItems(floating);
             Art.RiseFX.I.Emerged += PlayEmergence;
             if (titleMesh && titleMaterial)
@@ -130,6 +131,7 @@ namespace Rainbow.Playtest
             bag.keys = false;
             turns.active = surface.keys = false;
             hint.Show(false);
+            if (fadeInTitle) StartCoroutine(RevealTitle());
             if (practiceStart > 0) StartCoroutine(StartPractice());
         }
 
@@ -218,7 +220,7 @@ namespace Rainbow.Playtest
         }
 
         bool funeralLineShown, funeralPrompt;
-        float funeralUnlock;
+        bool corpseSpeaking;
         void UpdateView()
         {
             if (stage < Stage.Surface || stage >= Stage.Ending || turns.Turning ||
@@ -234,13 +236,10 @@ namespace Rainbow.Playtest
                 if ((stage == Stage.Surface || stage == Stage.Check || stage == Stage.Funeral) && surface.Down && !lookedDown) {
                     lookedDown = true;
                     tutorial.Clear();
-                    if (stage == Stage.Surface && !funeralLineShown)
-                    {
-                        funeralLineShown = true;
-                        StartCoroutine(Caption("잊힌 자에게는 잊힌 물건으로 장례를 치러 주자.", .9f, 1.8f));
-                    }
-                    if (stage == Stage.Funeral) funeralUnlock = Time.time + 3;
-                    else tutorial.Show("고개를 들어 원래 시야로 돌아오세요.", "W");
+                    if (stage == Stage.Funeral || (stage == Stage.Surface && !funeralLineShown))
+                        StartCoroutine(CorpseCaption(stage == Stage.Funeral));
+                    else if (stage == Stage.Surface)
+                        ShowReturnGuide();
                 }
                 if (surface.Level == 0 && lookedDown) {
                     lookedDown = false;
@@ -260,15 +259,7 @@ namespace Rainbow.Playtest
                 }
             }
 
-            if (stage == Stage.Funeral && surface.Down)
-            {
-                if (!lookedDown || Time.time < funeralUnlock) return;
-                if (!funeralPrompt)
-                {
-                    funeralPrompt = true;
-                    tutorial.Show("고개를 들어 원래 시야로 돌아오세요.", "W");
-                }
-            }
+            if (surface.Down && (corpseSpeaking || (stage == Stage.Funeral && !funeralPrompt))) return;
             if (Art.RbInput.Down(KeyCode.W) || Art.RbInput.Down(KeyCode.UpArrow))
             {
                 if (stage == Stage.Funeral && surface.Down)
@@ -342,7 +333,7 @@ namespace Rainbow.Playtest
                 return;
             }
             if (stage == Stage.Finished) {
-                if (Art.RbInput.Click) UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.path);
+                if (endingClickReady && Art.RbInput.Click) StartCoroutine(ReturnAfterEnding());
                 return;
             }
             if (stage == Stage.Ending) {
@@ -447,7 +438,7 @@ namespace Rainbow.Playtest
         {
             lastLower = words.lowerEye;
             foreach (var item in floating)
-                Art.Highlight.Set(item.gameObject, rise >= 1 && CanCatch(item) && (item == hover || lastLower));
+                Art.Highlight.Set(item.gameObject, rise >= 1 && CanCatch(item) && (item == hover || lastLower), highlightReal: !lastLower && item == hover);
         }
         bool CanCatch(Transform item) => item.name != "DrownedHead" || book.Has("HookOld");
         static bool LargeTarget(Transform item) => item.name == "FloatBuoy" || item.name == "TinBox";
@@ -461,16 +452,36 @@ namespace Rainbow.Playtest
             float tick = Mathf.Floor(Time.unscaledTime * 8) / 8;
             title.localRotation = Quaternion.Euler(-6 + Mathf.Sin(tick)*1.4f, -8 + Mathf.Sin(tick*.73f)*2.4f, -1.2f);
         }
-        void LateUpdate() { if (watchingArms) text.transform.SetPositionAndRotation(real.transform.position,real.transform.rotation); if (title && title.gameObject.activeSelf) PoseTitle(); if (text && words) text.backgroundColor = words.lowerEye ? words.paperLow : words.paper; }
+        bool joinedEyes;
+        void MatchWorldCameras()
+        {
+            text.transform.SetPositionAndRotation(real.transform.position, real.transform.rotation);
+            text.fieldOfView = real.fieldOfView;
+            text.aspect = real.aspect;
+            text.projectionMatrix = real.projectionMatrix;
+        }
+
+        void LateUpdate()
+        {
+            if (joinedEyes || (stage < Stage.Ending && text && surface)) MatchWorldCameras();
+            if (title && title.gameObject.activeSelf) PoseTitle();
+            if (text && words && text.transform.position.y > .1f)
+                text.backgroundColor = words.lowerEye ? words.paperLow : words.paper;
+        }
         void OnGUI()
         {
             DrawCaption();
-            DrawReturnPrompt();
-            if (stage != Stage.Title && stage != Stage.Finished) return;
+
+            if ((stage != Stage.Title && stage != Stage.Finished) || (stage == Stage.Finished && !endingClickReady))
+            {
+                DrawReturnPrompt();
+                return;
+            }
             var style = new GUIStyle(GUI.skin.label) { font=tutorial.font, alignment=TextAnchor.MiddleCenter, fontSize=Mathf.RoundToInt(Screen.height*.0275f) };
             style.normal.textColor = Color.white;
 
             GUI.Label(new Rect(0,Screen.height*(stage == Stage.Finished ? .37f : .53f),Screen.width,Screen.height*.1f),stage == Stage.Title ? "클릭하여 시작" : "클릭하여 처음으로 돌아가기",style);
+            DrawReturnPrompt();
         }
         void OnDestroy()
         {

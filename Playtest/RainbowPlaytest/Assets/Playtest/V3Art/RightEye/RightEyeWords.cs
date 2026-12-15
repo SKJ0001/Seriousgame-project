@@ -137,15 +137,17 @@ public class RightEyeWords : MonoBehaviour
         var m = new Material(textSurface); m.SetFloat("_WordId", 1); m.SetFloat("_GlyphSize", glyphSize); m.SetFloat("_ZWrite", 0); m.SetFloat("_Cull", under ? 0 : 2); m.renderQueue = under || (lowerEye && lowerSurface > 0) ? 3000 : 1900;   // _Cull 0 = 물속에서 올려다본 뒷면도 그림(SetUnder가 바꿈)
         seaMats.Add(m);
         if (waveFrom) { m.SetFloat("_WaveAmp", waveFrom.GetFloat("_WaveAmp")); m.SetFloat("_WaveLen", waveFrom.GetFloat("_WaveLen")); }
-        foreach (var r in root.GetComponentsInChildren<Renderer>()) r.sharedMaterials = Enumerable.Repeat(m, r.sharedMaterials.Length).ToArray();
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.sharedMaterials = Enumerable.Repeat(m, r.sharedMaterials.Length).ToArray();
     }
     // 물체(루트)의 모든 렌더러에 단어 번호를 붙인 TextSurface 재질을 씌움
     public void Tag(GameObject root, Material textSurface, float glyphSize, float seed = 0, bool hideBelowOil = false)
     {
         var m = new Material(textSurface); m.SetFloat("_WordId", IdFor(root.name)); m.SetFloat("_GlyphSize", glyphSize); m.SetFloat("_Seed", seed);
         if (hideBelowOil) m.SetFloat("_HideBelowOil", 1);
+        else m.SetFloat("_NoRise", 1);
+        if (root.name == "PlayerBody") m.SetFloat("_PlayerFocus", 1);
         if (root.name.StartsWith("WebbedHand")) m.SetFloat("_Cull", 0);
-        foreach (var r in root.GetComponentsInChildren<Renderer>()) r.sharedMaterials = Enumerable.Repeat(m, r.sharedMaterials.Length).ToArray();
+        foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.sharedMaterials = Enumerable.Repeat(m, r.sharedMaterials.Length).ToArray();
     }
 }
 }

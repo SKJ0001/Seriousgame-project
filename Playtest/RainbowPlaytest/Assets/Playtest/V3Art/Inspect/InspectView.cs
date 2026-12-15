@@ -198,7 +198,7 @@ public class InspectView : MonoBehaviour
     {
         cur = it;
         if (goReal) DestroyNow(goReal); if (goText) DestroyNow(goText);
-        goReal = Copy(it, reviewCamera ? 0 : L_REAL, null);
+        goReal = Copy(it, L_REAL, null);
         if (!mText) mText = new Material(textSurface);
         var w = W; mText.SetFloat("_WordId", w ? w.IdFor(it.name) : 3); mText.SetFloat("_GlyphSize", it.glyphSize); mText.SetFloat("_NoSnap", 1);
         mText.SetFloat("_Cull", it.name.StartsWith("WebbedHand") ? 0 : 2);
@@ -268,7 +268,7 @@ public class InspectView : MonoBehaviour
 
         if (NeedsName && !earthEye) {
             if (namePanel.IsOpen) return;
-            namePanel.Open(DisplayCandidates(), finalChoices: Current == "HookOld" || Current == "DrownedHead");
+            namePanel.Open(DisplayCandidates(), review: reviewCamera, finalChoices: Current == "HookOld" || Current == "DrownedHead");
             if (previewIndex >= 0) namePanel.Select(previewIndex);
         }
         else

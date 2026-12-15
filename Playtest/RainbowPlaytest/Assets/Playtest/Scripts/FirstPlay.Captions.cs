@@ -17,11 +17,33 @@ namespace Rainbow.Playtest
             inspect.FinishReaction();
         }
 
-        IEnumerator Caption(string line, float typing, float hold)
+        void ShowReturnGuide() => tutorial.Show("고개를 들어 원래 시야로 돌아오세요.", "W");
+
+        IEnumerator CorpseCaption(bool final)
+        {
+            corpseSpeaking = true;
+            if (final)
+                yield return Caption("이제 좋은 곳에서 편히 쉬기를", 1.25f, .65f, 5);
+            else
+            {
+                funeralLineShown = true;
+                yield return Caption("잊힌 자에게는 잊힌 물건으로 장례를 치러 주자.", .9f, 1.8f);
+            }
+            corpseSpeaking = false;
+            funeralPrompt = final;
+            if (surface.Down) ShowReturnGuide();
+        }
+
+        IEnumerator Caption(string line, float typing, float hold, int dots = 0)
         {
             captionText = "";
             yield return Animate(.25f, t => captionOpacity = t);
             yield return Animate(typing, t => captionText = line.Substring(0, Mathf.FloorToInt(line.Length * t)));
+            for (int i = 1; i <= dots; i++)
+            {
+                yield return new WaitForSeconds(.29f);
+                captionText = line + new string('.', i);
+            }
             yield return new WaitForSeconds(hold);
             yield return Animate(.3f, t => captionOpacity = 1 - t);
             captionText = null;

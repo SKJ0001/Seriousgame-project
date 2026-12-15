@@ -80,45 +80,71 @@ public class EyeFX : MonoBehaviour
     }
     void Frame(int f)
     {
+        noise.texture = staticAtlas;
         float w = 1f / staticCols, h = 1f / staticRows;
         noise.uvRect = new Rect((f % staticCols) * w, 1 - (f / staticCols + 1) * h, w, h);
     }
 
-    Texture2D spreading;
+    Texture2D spreading, snow;
     Color32[] drops;
-    float[] arrival;
+    float[] radialDistance;
 
-    public void BloodFill(float amount, float dark)
+    public void BloodFill(float amount)
     {
-        const int w = 100, h = 80;
+        const int w = 160, h = 160;
         if (!spreading)
         {
-            spreading = new Texture2D(w,h,TextureFormat.RGBA32,false) {filterMode = FilterMode.Point};
-            drops = new Color32[w*h]; arrival = new float[w*h];
-            for (int y=0;y<h;y++) for (int x=0;x<w;x++)
-            {
-                float edge = Mathf.Min(Mathf.Min(x,w-1-x)/(w*.5f),Mathf.Min(y,h-1-y)/(h*.5f));
-                arrival[y*w+x] = Mathf.Clamp01(edge + .13f*(Mathf.PerlinNoise(x*.09f,y*.08f)-.5f));
-            }
+            spreading = new Texture2D(w, h, TextureFormat.RGBA32, false) {filterMode = FilterMode.Point};
+            drops = new Color32[w*h];
+            radialDistance = new float[w*h];
+            float aspect = root.rect.width / root.rect.height;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    radialDistance[y*w+x] = new Vector2(((x+.5f)/w-.5f)*aspect, (y+.5f)/h-.5f).magnitude;
         }
-        for (int i=0;i<drops.Length;i++)
+        float radius = Mathf.Lerp(.68f, 0, amount);
+        for (int i = 0; i < drops.Length; i++)
         {
-            var red = Color.Lerp(new Color(.39f,.025f,.065f),new Color(.18f,.021f,.034f),arrival[i]);
-            var c = Color.Lerp(red, Color.black, dark);
-            c.a = Mathf.Clamp01((amount-arrival[i]) * 28 + amount);
-            drops[i] = c;
+            float edge = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.018f,.018f,radialDistance[i]-radius));
+            var color = Color.Lerp(Color.black, new Color(.32f,.008f,.023f), edge*(1-amount));
+            color.a = Mathf.Max(edge, amount);
+            drops[i] = color;
         }
-        spreading.SetPixels32(drops); spreading.Apply();
-        black.texture = spreading; black.color = Color.white;
-        A(blood,1-dark);
+        spreading.SetPixels32(drops);
+        spreading.Apply(false);
+        black.texture = spreading;
+        black.color = Color.white;
+        A(blood, 1-amount);
     }
+
     public void Noise(bool left, float alpha)
     {
+        if (!snow)
+        {
+            const int size = 192;
+            snow = new Texture2D(size, size, TextureFormat.RGBA32, false) {filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat};
+            var pixels = new Color32[size*size];
+            var random = new System.Random(907);
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                byte v = (byte)(random.Next(255) * ((i/size)%5 == 0 ? .64f : 1f));
+                pixels[i] = new Color32(v,v,v,255);
+            }
+            snow.SetPixels32(pixels);
+            snow.Apply(false,true);
+        }
         root.anchorMin = new Vector2(left ? 0 : .5f,0);
         root.anchorMax = new Vector2(left ? .5f : 1,1);
-        PreviewStatic(Mathf.FloorToInt(Time.time * staticFps), alpha);
+        int frame = Time.frameCount;
+        noise.texture = snow;
+        noise.uvRect = new Rect(Mathf.Repeat(frame*.391f,1), Mathf.Repeat(frame*.737f,1),root.rect.width/560f,root.rect.height/560f);
+        A(noise, alpha);
     }
-    void OnDestroy() { if (spreading) Destroy(spreading); }
+    void OnDestroy()
+    {
+        if (spreading) Destroy(spreading);
+        if (snow) Destroy(snow);
+    }
 
     // 에디터 미리보기용
     public void PreviewBlood(float a, bool blackout = true) { Build(); A(black, blackout ? 1 : 0); A(blood, a); }

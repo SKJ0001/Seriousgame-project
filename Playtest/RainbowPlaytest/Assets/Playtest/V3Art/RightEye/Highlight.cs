@@ -14,7 +14,7 @@ public static class Highlight
     static readonly int Id = Shader.PropertyToID("_Highlight");
     public static Material Line => line ? line : line = Resources.Load<Material>("V3_M_HighlightLine");
 
-    public static void Set(GameObject root, bool on)
+    public static void Set(GameObject root, bool on, bool highlightReal = true)
     {
         if (!root) return;
         foreach (var r in root.GetComponentsInChildren<Renderer>(true))
@@ -29,8 +29,8 @@ public static class Highlight
             }
             if (!Line) { Debug.LogWarning("[Highlight] Resources/V3_M_HighlightLine 재질이 없음"); return; }
             bool has = mats.Contains(Line);
-            if (on && !has) r.sharedMaterials = mats.Append(Line).ToArray();
-            else if (!on && has) r.sharedMaterials = mats.Where(m => m != Line).ToArray();
+            if (on && highlightReal && !has) r.sharedMaterials = mats.Append(Line).ToArray();
+            else if ((!on || !highlightReal) && has) r.sharedMaterials = mats.Where(m => m != Line).ToArray();
         }
     }
 }

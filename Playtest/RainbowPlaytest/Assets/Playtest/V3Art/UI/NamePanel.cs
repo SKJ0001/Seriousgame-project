@@ -25,7 +25,7 @@ public class NamePanel : MonoBehaviour
     RectTransform root; CanvasGroup group; Image[] rowBg = new Image[3]; Text[] rowText = new Text[3]; Image btnBg, btnFrame; Text btnText;
     RectTransform rename;
     string[] cands = new string[0]; int sel = -1; float pressT = -1;
-    bool finalChoices;
+    bool finalChoices, reviewStore;
     public bool IsOpen { get; private set; }
     public int Selected => sel;
     public bool Confirming => IsOpen && pressT >= 0;
@@ -67,10 +67,13 @@ public class NamePanel : MonoBehaviour
     }
     static Text Line(Text t) { t.gameObject.AddComponent<LayoutElement>().preferredHeight = t.fontSize * 1.4f; return t; }
 
-    public void Open(string[] candidates, bool finalChoices = false)
+    public void Open(string[] candidates, bool finalChoices = false, bool review = false)
     {
         this.finalChoices = finalChoices;
-        Build(); cands = candidates ?? new string[0]; sel = -1; pressT = -1; IsOpen = true;
+        Build();
+        reviewStore = review;
+        btnText.text = review ? "[ 수정하기 ]" : storeLabel;
+        cands = candidates ?? new string[0]; sel = -1; pressT = -1; IsOpen = true;
         for (int i = 0; i < 3; i++) { rowText[i].text = i < cands.Length ? $"{i + 1}. {cands[i]}" : ""; rowBg[i].gameObject.SetActive(i < cands.Length); }
         Refresh(); UiBits.SetAlpha(group, 1);
     }
@@ -89,7 +92,17 @@ public class NamePanel : MonoBehaviour
         if (!IsOpen || i < 0 || i >= cands.Length || pressT >= 0) return;
         sel = i; Refresh(); Picked?.Invoke(i, cands[i]);
     }
-    public void Store() { if (!IsOpen || sel < 0 || pressT >= 0) return; pressT = 0; Refresh(); }
+    public void Store()
+    {
+        if (!IsOpen || sel < 0 || pressT >= 0) return;
+        if (reviewStore)
+        {
+            var word = cands[sel];
+            Close();
+            Stored?.Invoke(word);
+        }
+        else { pressT = 0; Refresh(); }
+    }
 
     void Refresh()
     {

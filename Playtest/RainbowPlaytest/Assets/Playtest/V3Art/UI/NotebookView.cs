@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Rendering.Universal;
 
 namespace Rainbow.Playtest.V3Art
 {
@@ -35,22 +36,64 @@ public class NotebookView : MonoBehaviour
     void Awake() { Build(); UiBits.SetAlpha(group, 0); }
     void Start() { if (listenToBag && BagView.I) BagView.I.Open += Toggle; }
     void OnDisable() { IsOpen = AnyOpen = false; }
-    void OnDestroy() { if (BagView.I) BagView.I.Open -= Toggle; }
+    void OnDestroy() { ReleaseTexture(); if (BagView.I) BagView.I.Open -= Toggle; }
 
-    public void PlaceBehindItem(Camera eye)
+    Camera reviewEye, modelCamera;
+    RenderTexture modelTexture;
+    RawImage modelImage;
+
+    public void SetupReview(Camera eye)
     {
         Build();
+        reviewEye = eye;
+        var paper = new GameObject("Notebook overlay", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+        var overlay = paper.GetComponent<Canvas>();
+        overlay.renderMode = RenderMode.ScreenSpaceOverlay;
+        overlay.sortingOrder = -3;
         var original = GetComponentInParent<CanvasScaler>();
-        var plane = new GameObject("Notebook plane", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        var canvas = plane.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceCamera;
-        canvas.worldCamera = eye;
-        canvas.planeDistance = .83f; // 살펴보는 물건의 중심은 카메라 앞 0.55m
-        var scaler = plane.GetComponent<CanvasScaler>();
+        var scaler = paper.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = original.uiScaleMode;
         scaler.referenceResolution = original.referenceResolution;
         scaler.matchWidthOrHeight = original.matchWidthOrHeight;
-        root.SetParent(plane.transform, false);
+        root.SetParent(paper.transform, false);
+        var item = UiBits.Rect("Held item", root);
+        UiBits.Stretch(item);
+        modelImage = item.gameObject.AddComponent<RawImage>();
+        modelImage.uvRect = new Rect(0, 0, .5f, 1);
+        modelImage.raycastTarget = false;
+        modelCamera = new GameObject("Notebook item camera").AddComponent<Camera>();
+        modelCamera.CopyFrom(eye);
+        modelCamera.cullingMask = 1 << 30;
+        modelCamera.clearFlags = CameraClearFlags.SolidColor;
+        modelCamera.backgroundColor = Color.clear;
+        modelCamera.GetUniversalAdditionalCameraData().SetRenderer(3);
+        modelCamera.enabled = false;
+    }
+
+    void LateUpdate()
+    {
+        if (!modelCamera) return;
+        modelCamera.enabled = IsOpen;
+        if (!IsOpen) return;
+        int width = Mathf.Min(Screen.width, 1280);
+        int height = Mathf.Max(1, Mathf.RoundToInt(width / reviewEye.aspect));
+        if (!modelTexture || modelTexture.width != width || modelTexture.height != height)
+        {
+            ReleaseTexture();
+            modelTexture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+            modelCamera.targetTexture = modelTexture;
+            modelImage.texture = modelTexture;
+        }
+        modelCamera.transform.SetPositionAndRotation(reviewEye.transform.position, reviewEye.transform.rotation);
+        modelCamera.projectionMatrix = reviewEye.projectionMatrix;
+    }
+
+    void ReleaseTexture()
+    {
+        if (!modelTexture) return;
+        if (modelCamera) modelCamera.targetTexture = null;
+        modelTexture.Release();
+        Destroy(modelTexture);
     }
 
     void Build()

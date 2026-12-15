@@ -21,9 +21,9 @@ namespace Rainbow.Playtest
             if (!watchingArms && turns.active) LookFromDeck();
         }
 
-        IEnumerator Approach(Art.EndingSequence ending, Image blink)
+        IEnumerator Approach(Art.EndingSequence ending, Image blink, Image rightBlink)
         {
-            watchingArms = turns.active = true;
+            joinedEyes = watchingArms = turns.active = true;
             turns.AlignToView();
             var extra = new Transform[ending.arms.Length / 2];
             for (int i = 0; i < extra.Length; i++)
@@ -68,7 +68,9 @@ namespace Rainbow.Playtest
                 for (int i = 0; i < extra.Length; i++)
                     extra[i].position = Vector3.Lerp(innerStarts[i], surface.eye, .26f * rush);
                 leading.position=Vector3.Lerp(leadFrom, real.transform.position + real.transform.forward*.25f - Vector3.up*.32f,rush);
-                Darken(blink,Mathf.InverseLerp(.84f,.98f,t));
+                float shut = Mathf.InverseLerp(.80f, .96f, t);
+                Darken(blink, shut);
+                Darken(rightBlink, shut);
             });
             watchingArms = turns.active = false;
             turns.enabled = false;
@@ -81,10 +83,10 @@ namespace Rainbow.Playtest
                 grippingEye.Pose(1);
             }
             yield return new WaitForSeconds(.075f);
-            yield return Animate(.09f,t=>Darken(blink,1-t));
+            yield return Animate(.09f, t => { Darken(blink, 1-t); Darken(rightBlink, 1-t); });
 
             // 끌려갈 통로의 팔만 낮춘다. 나머지는 입수 때까지 뗏목 곁에 남는다.
-            var escape = ending.seatedPlayer.TransformDirection(Vector3.left);
+            var escape = ending.seatedPlayer.TransformDirection(Art.PlayerDragPose.CrawlDirection);
             var corridor = new System.Collections.Generic.List<Transform>();
             foreach (var arm in extra)
                 if (Vector3.Dot(Vector3.ProjectOnPlane(arm.position-surface.eye,Vector3.up).normalized,escape)>.80f) corridor.Add(arm);
@@ -97,12 +99,9 @@ namespace Rainbow.Playtest
                 if(grippingEye) grippingEye.transform.localRotation=Quaternion.Euler(Mathf.Sin(t*87)*1.1f,0,Mathf.Sin(t*112)*.8f);
                 foreach (var arm in corridor) arm.position += Vector3.down * Time.deltaTime * .95f;
             });
-            yield return Animate(1.2f,t=>fx.BloodFill(t,0));
-            var baseRot=real.transform.rotation;
-            yield return Animate(.3f,t=>{
-                fx.BloodFill(1,t);
-                real.transform.rotation=baseRot*Quaternion.Euler(.25f*Mathf.Sin(t*13),.22f*Mathf.Sin(t*19),0);
-            });
+            var baseRot = real.transform.rotation;
+            yield return Animate(.10f, t => fx.BloodFill(t));
+            yield return Animate(1, t => Tremble(baseRot, .62f));
             if(grippingEye) Destroy(grippingEye.gameObject);
             extraArms=extra;
         }
