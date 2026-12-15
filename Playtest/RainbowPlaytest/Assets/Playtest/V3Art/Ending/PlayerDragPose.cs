@@ -52,6 +52,24 @@ public sealed class PlayerDragPose : MonoBehaviour
         fingers.SetBlendShapeWeight(clench,100*close);
     }
 
+    public void Crawl(float progress)
+    {
+        float gait = Mathf.Sin(progress * Mathf.PI * 2);
+        float brace = Mathf.SmoothStep(0, 1, Mathf.Clamp01(progress * 3));
+        player.localRotation = Quaternion.Euler(20 * brace, -19 * brace, -23 * brace + gait * 3);
+        player.localPosition = new Vector3(-.29f * progress, -.065f * brace, .10f * progress);
+        coat.SetBlendShapeWeight(coat.sharedMesh.GetBlendShapeIndex("CrawlBrace"), (82 + 17 * gait) * brace);
+        coat.SetBlendShapeWeight(legs, 28 * brace);
+    }
+
+    public void BlendOutCrawl(float t)
+    {
+        float carry = 1 - Ease(t,0,.38f);
+        player.localRotation *= Quaternion.Euler(20*carry,-19*carry,-23*carry);
+        player.localPosition += new Vector3(-.29f,-.065f,.10f)*carry;
+        coat.SetBlendShapeWeight(coat.sharedMesh.GetBlendShapeIndex("CrawlBrace"),82*carry);
+    }
+
     public void FirstPersonView(Camera camera, float time)
     {
         var eye = player.TransformPoint(new Vector3(.025f,.31f,.34f));

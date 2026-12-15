@@ -6098,6 +6098,7 @@ MonoBehaviour:
   surfaceSound: {fileID: 8300000, guid: cf1a7b0eebfc74563ac14c55a493d0e7, type: 3}
   paperSound: {fileID: 8300000, guid: c905ea3e0f6014cbbacdc5fa028ba020, type: 3}
   emergenceSound: {fileID: 8300000, guid: f769d49beca5144ecb5f0f9cfa38e0a2, type: 3}
+  eyeSeatSound: {fileID: 8300000, guid: 4c32261b96d442c1b5e111565ee530f5, type: 3}
   titleMesh: {fileID: 4300000, guid: 790d4b1e9f86e4eb290d7606340333ce, type: 2}
   titleMaterial: {fileID: 2100000, guid: b7e08a39720ce476c9655d54f9bcf5cc, type: 2}
   riseSeconds: 2.4

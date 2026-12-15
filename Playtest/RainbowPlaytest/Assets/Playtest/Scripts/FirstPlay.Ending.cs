@@ -14,14 +14,13 @@ namespace Rainbow.Playtest
         public Art.CorpseDragPose gripPair;
         public GameObject wetTrace;
 
-        [SerializeField] float reachSeconds = .65f, staticSeconds = 3f, staticInterval = .65f;
-        [SerializeField] float glimpseSeconds = 1.5f, riseEyeSeconds = 4f, finalHold = 3f, fadeSeconds = 1.2f;
+        [SerializeField] float staticInterval = .65f;
+        [SerializeField] float glimpseSeconds = 1.5f, riseEyeSeconds = 4f, finalHold = 3f;
         // v3 E5·G1·F3/G4 시안의 시점. 각 카메라는 자기 화면 절반의 가운데를 본다.
         static readonly Vector3 TornEyeOffset = new(.92f, .16f, 1.22f);
         static readonly Vector3 GripView = new(1.55f, 1.48f, 2f), GripFollow = new(1.55f, .48f, .95f);
-        static readonly Vector3 HumanView = new(.2f, .1f, 1.8f);
         const float TornEyeFov = 42f, GripFov = 59f, DeckFov = 89f, RaftFov = 50f;
-        static readonly Vector3 SunkenEye = new(2.4f, -3f, 5.45f), SurfacedEye = new(2.4f, .40f, 5.45f);
+        static readonly Vector3 SunkenEye = new(2.4f, -7f, 5.45f), SurfacedEye = new(2.4f, .40f, 5.45f);
         const float EndingLookSpeed = 65f;
         const float PlayerGlyph = .085f;
 
@@ -42,33 +41,11 @@ namespace Rainbow.Playtest
             var whale = FindAnyObjectByType<Art.ShadowWhale>();
             if (whale) whale.enabled = false;
             Art.RiseFX.I.Collect(System.Array.ConvertAll(ending.arms, arm => arm ? arm.transform : null));
-            yield return Animate(ending.riseTime, t => ending.PoseArms(t * ending.riseTime));
-
-            Art.ReachEyePose reach = null;
-            if (eyeArm)
-            {
-                reach = Instantiate(eyeArm, real.transform, false);
-                MakeTextCopy(reach.transform, false);
-                var start = Array.ConvertAll(ending.arms, arm => arm ? arm.transform.position : Vector3.zero);
-                yield return Animate(reachSeconds, t => {
-                    float rush = t * t;
-                    for (int i = 0; i < ending.arms.Length; i++)
-                        if (ending.arms[i])
-                            ending.arms[i].transform.position = Vector3.Lerp(start[i], real.transform.position, rush * .65f);
-                    reach.Pose(rush);
-                });
-            }
+            var leftShade = Shade("Left fade", 0);
+            var rightShade = Shade("Right fade", .5f);
+            yield return Approach(ending, leftShade);
+            bool lastEye = words.lowerEye;
             var fx = FindAnyObjectByType<Art.EyeFX>();
-            bool eyeCovered = false;
-            void OnBloodDone() => eyeCovered = true;
-            fx.BloodDone += OnBloodDone;
-            fx.BloodOut();
-            audioSource.PlayOneShot(surfaceSound);
-            yield return new WaitUntil(() => eyeCovered);
-            fx.BloodDone -= OnBloodDone;
-            if (reach) Destroy(reach.gameObject);
-            foreach (var arm in ending.arms) if (arm) arm.SetActive(false);
-
             var player = ending.seatedPlayer;
             player.gameObject.SetActive(true);
             right.uvRect = new Rect(0, 0, 1, 1);
@@ -79,22 +56,35 @@ namespace Rainbow.Playtest
             body.enabled = false;
             text.fieldOfView = TornEyeFov;
             AimCamera(text, chest + TornEyeOffset, chest);
-            words.SetEye(false);
+            // 오른눈이 새 몸에 장착될 때도 마지막으로 끼고 있던 렌즈에서 출발한다.
+            words.SetEye(lastEye);
+            if (eyeSeatSound) audioSource.PlayOneShot(eyeSeatSound);
+            var leftRotation = real.transform.rotation;
+            yield return Animate(1,t=>{
+                fx.Noise(false,.95f);
+                real.transform.rotation = leftRotation * Quaternion.Euler(.32f*Mathf.Sin(t*32), .21f*Mathf.Sin(t*41), 0);
+            });
             fx.Clear();
-            fx.Swap += words.SetEye;
-            fx.StartStatic(staticInterval);
-            yield return new WaitForSeconds(staticSeconds);
-            fx.StopStatic();
-            fx.Swap -= words.SetEye;
-            words.SetEye(true);
-
-            var leftShade = Shade("Left fade", 0);
-            var rightShade = Shade("Right fade", .5f);
-            real.rect = new Rect(0, 0, .5f, 1);
+            int changes = lastEye ? 6 : 7;
+            for (int i = 0; i < changes; i++)
+            {
+                float interval = Mathf.Lerp(staticInterval*.24f,staticInterval*.77f,i/(float)(changes-1));
+                yield return Animate(interval,t=>fx.Noise(false,.14f+.65f*t*t));
+                words.SetEye(!words.lowerEye);
+            }
+            fx.Clear();
+            yield return new WaitForSeconds(.8f);
             bool survives = ending.dressing.AllCorrect;
             Transform corpse = ending.dressing.transform;
+            int score = ending.dressing.Count, total = ending.dressing.slots.Length;
             if (survives)
+            {
+                turns.enabled = true;
+                real.rect = new Rect(0,0,.5f,1);
                 yield return PullCorpse(corpse, rightShade);
+                turns.active = false;
+                yield return Animate(.5f,t=>Darken(leftShade,t));
+            }
             else
                 yield return PullPlayer(ending, leftShade, rightShade);
 
@@ -105,22 +95,12 @@ namespace Rainbow.Playtest
                 if (prop.name.StartsWith("Village") || prop.name.StartsWith("Oil") || prop.name.StartsWith("Building") || prop.name == "Tanker")
                     prop.gameObject.SetActive(false);
 
-            Vector3 raft = chest - Vector3.up * .22f;
-            text.fieldOfView = RaftFov;
-            yield return Animate(riseEyeSeconds, t => {
-                float u = Mathf.SmoothStep(0, 1, t);
-                var eye = Vector3.Lerp(SunkenEye, SurfacedEye, u);
-                AimCamera(text, eye, Vector3.Lerp(eye + Vector3.up * 3 + Vector3.forward, raft, u));
-                Darken(rightShade, 1 - Mathf.Clamp01(t * 4));
-            });
-            yield return new WaitForSeconds(finalHold);
-            turns.active = false;
-            yield return Animate(fadeSeconds, t => {
-                Darken(rightShade, t);
-                if (survives) Darken(leftShade, t);
-            });
+            foreach (var arm in ending.arms) arm.SetActive(false);
+            foreach (var arm in extraArms) arm.gameObject.SetActive(false);
             if (!survives)
-                yield return Caption("빈사람의 장식 사이로, 매듭짓지 못한 자리가 보였다.", 1.1f, 1.8f);
+                yield return Caption("빈 사람의 장식 사이로, 매듭짓지 못한 자리가 보였다.", 1.1f, 1.8f);
+            yield return Caption($"Ending {(survives ? 2 : 1)}. (가제)\n맞게 채운 자리: {score}/{total}", .9f, 2f);
+            yield return RaftLogo(ending, chest, survives, leftShade, rightShade, fx);
             stage = Stage.Finished;
         }
 
@@ -160,31 +140,66 @@ namespace Rainbow.Playtest
 
         IEnumerator PullPlayer(Art.EndingSequence ending, Image leftShade, Image rightShade)
         {
-            text.fieldOfView = surface.farFov;
-            if (ending.playerDragPrefab)
-            {
-                var drag = ending.CreatePlayerDrag();
-                var body = CopySkins(drag.player, "PlayerBody");
-                var arm = CopySkins(drag.arm, "ReachArm");
-                yield return Animate(Art.PlayerDragPose.Duration, t => {
-                    ending.SamplePlayerDrag(drag, t);
-                    SyncSkins(body);
-                    SyncSkins(arm);
-                    Darken(rightShade, Mathf.InverseLerp(.78f, 1f, t));
-                });
-                Destroy(drag.gameObject);
-            }
-            ending.seatedPlayer.gameObject.SetActive(false);
-            Darken(rightShade, 1);
-            var human = lens.parent.Find("DeepHuman");
-            if (human)
-            {
-                human.gameObject.SetActive(true);
-                AimCamera(real, human.position + HumanView, human.position);
-            }
-            yield return new WaitForSeconds(glimpseSeconds);
-            yield return Animate(fadeSeconds, t => Darken(leftShade, t));
-            if (human) human.gameObject.SetActive(false);
+            var drag = ending.CreatePlayerDrag(true);
+            var skins = CopySkins(drag.player, "PlayerBody");
+            var grip = CopySkins(drag.arm, "ReachArm");
+            drag.arm.gameObject.SetActive(false);
+            var eyeFrom = real.transform.position;
+            var lookFrom = real.transform.rotation;
+            var otherFrom = text.transform.position;
+            var otherLook = text.transform.rotation;
+            float startFov = real.fieldOfView;
+            var escape = drag.transform.TransformDirection(Vector3.left);
+            drag.Crawl(1);
+            drag.FirstPersonView(real,0);
+            var crawlEnd = real.transform.position;
+            var crawlLook = Quaternion.LookRotation(escape + Vector3.down*.33f);
+            drag.View(text,0);
+            var overhead = text.transform.position + Vector3.up*.23f;
+            drag.Crawl(0);
+            yield return Animate(3.3f, t=>{
+                float crawl = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,1,t));
+                drag.Crawl(crawl);
+                SyncSkins(skins);
+                real.rect = new Rect(0,0,Mathf.Lerp(1,.5f,crawl),1);
+                float search = Mathf.Sin(t*13f) * 22f * (1-crawl);
+                float roll = 4f*Mathf.Pow(Mathf.Sin(crawl*Mathf.PI*2),4);
+                real.transform.SetPositionAndRotation(Vector3.Lerp(eyeFrom,crawlEnd,crawl),
+                    Quaternion.Slerp(lookFrom,crawlLook,crawl)*Quaternion.Euler(0,search,-roll));
+                real.fieldOfView = Mathf.Lerp(startFov, surface.farFov,crawl);
+                var pos = Vector3.Lerp(otherFrom,overhead,Mathf.SmoothStep(0,1,t));
+                var aim = drag.player.TransformPoint(new Vector3(0,.10f,.16f));
+                text.transform.SetPositionAndRotation(pos,Quaternion.Slerp(otherLook,Quaternion.LookRotation(aim-pos),Mathf.SmoothStep(0,1,t)));
+                text.fieldOfView=Mathf.Lerp(TornEyeFov,55,crawl);
+            });
+            var crawlPos=real.transform.position;
+            var otherPos=text.transform.position;
+            var otherRot=text.transform.rotation;
+            drag.arm.gameObject.SetActive(true);
+            leftShade.gameObject.AddComponent<RectMask2D>();
+            var bubbles=Art.UiBits.Rect("Oil bubbles",leftShade.transform);
+            Art.UiBits.Stretch(bubbles);
+            var foam=bubbles.gameObject.AddComponent<Rainbow.Playtest.V2Art.OilBubbles>();
+            foam.raycastTarget=false;
+            foam.throughOil = true;
+            yield return Animate(Art.PlayerDragPose.Duration,t=>{
+                ending.SamplePlayerDrag(drag,t);
+                drag.BlendOutCrawl(t);
+                SyncSkins(skins); SyncSkins(grip);
+                float catchUp=Mathf.SmoothStep(0,1,Mathf.Clamp01(t*3));
+                real.transform.SetPositionAndRotation(Vector3.Lerp(crawlPos,real.transform.position,catchUp),
+                    Quaternion.Slerp(crawlLook,real.transform.rotation,catchUp));
+                var target = drag.player.TransformPoint(new Vector3(0,.07f,0));
+                var pos=Vector3.Lerp(otherPos,text.transform.position,catchUp);
+                text.transform.SetPositionAndRotation(pos,Quaternion.Slerp(otherRot,Quaternion.LookRotation(target-pos),catchUp));
+                Darken(rightShade,Mathf.InverseLerp(.58f,1,t));
+                foam.SetFall(Mathf.Lerp(.33f,.65f,Mathf.InverseLerp(.72f,1,t)));
+            });
+            Destroy(drag.gameObject);
+            foreach (var arm in ending.arms) arm.SetActive(false);
+            foreach (var arm in extraArms) arm.gameObject.SetActive(false);
+            yield return SinkPastSwimmers(leftShade,foam);
+            Destroy(bubbles.gameObject);
         }
 
         // 오른눈용 메시도 원래 손가락·옷의 변형과 같은 프레임을 그린다.

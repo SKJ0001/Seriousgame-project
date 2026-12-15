@@ -16,7 +16,7 @@ public class TutorialWindow : MonoBehaviour
     public enum Step { A4_Look, A4b_Surface, A5_Catch, A7_Inspect, A8_Name, A9_Swap, B4_NameNeedsUpper, B5_NameForCorpse, B7a_CheckCorpse, B7_Notebook, E2_CheckCorpse }
     public static readonly Dictionary<Step, (string sentence, string[] keys)> Steps = new()
     {
-        [Step.A4_Look] = ("키나 ← →, 화면 끝 화살표로 양쪽을 둘러보세요.", new[] { "A", "D" }),
+        [Step.A4_Look] = ("AD 키나 ← →, 또는 화면 끝 클릭으로 양쪽을 둘러보세요", System.Array.Empty<string>()),
         [Step.A4b_Surface] = ("수면을 확대해 보세요.", new[] { "W" }),
         [Step.A5_Catch] = ("길게 눌러 겨누고 놓으면 물건을 건집니다.", new[] { "클릭" }),
         [Step.A7_Inspect] = ("돌려 보세요. 휠로 크기를 조절합니다.", new[] { "드래그" }),

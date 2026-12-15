@@ -37,6 +37,7 @@ public class SurfaceView : MonoBehaviour
     public GameObject[] hideNear = new GameObject[0];      // W 시야에서 숨길 것(가방 등)
     public bool keys = true;                               // W/S(↑/↓)를 이 스크립트가 직접 읽음
 
+    public bool keepGearHidden;
     public bool Near => level > 0;
     public bool Down => level < 0;
     public int Level => level;                             // -1 = S 숙임, 0 = 평소, 1 = W 확대
@@ -102,8 +103,8 @@ public class SurfaceView : MonoBehaviour
     {
         if (!cam) return;
         k = Mathf.MoveTowards(k, level, Time.deltaTime / Mathf.Max(moveTime, 0.01f));
-        if (level == 0 && k == 0) foreach (var g in hideNear) if (g && !g.activeSelf) g.SetActive(true);   // 다 돌아온 뒤에 다시 보임
-        if (level == 0 && k == 0) foreach (var g in hideDown) if (g && !g.activeSelf) g.SetActive(true);
+        if (!keepGearHidden && level == 0 && k == 0) foreach (var g in hideNear) if (g && !g.activeSelf) g.SetActive(true);   // 다 돌아온 뒤에 다시 보임
+        if (!keepGearHidden && level == 0 && k == 0) foreach (var g in hideDown) if (g && !g.activeSelf) g.SetActive(true);
         float s = Mathf.Sign(k) * Mathf.SmoothStep(0, 1, Mathf.Abs(k));
         float yaw = cam.transform.eulerAngles.y;
         if (haveBase)

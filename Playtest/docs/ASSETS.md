@@ -87,3 +87,8 @@
 - `Data/Story`의 ArmFound와 ArmRegrown은 보관 전후의 팔 메시다. StoryDetailArt가 빗의 감긴 머리카락, 지도에 팬 네 줄, 알 안 아기의 눈꺼풀과 아가미도 생성한다. TideTitle은 앨리스 디지털코딩체의 글자에 깊이와 유막색 옆면을 준 입체 메시다. 첫 화면과 엔딩에서 같은 메시를 사용한다.
 
 - `Data/Audio/SurfacePlop.wav` — 기존 SurfaceSplash 물소리에 짧은 물방울 소리를 섞은 0.45초 부상음. FirstPlay.emergenceSound에 연결.
+
+### 12월 16일 Unity 원본 폴리싱
+
+- `Data/Audio/EyeSeat.wav`는 오른눈이 다른 몸에 끼워지는 순간의 0.48초짜리 전용 효과음이다.
+- V3의 `WebbedHandGrown`은 다섯 손톱을 연장했고, `DrownedHead`는 왼눈 앞의 끈과 눈·목 단면 텍스처를 수정했다. `PlayerBodyDrag`에는 오른손으로 눈을 짚은 채 왼팔을 바닥에 대는 `CrawlBrace` 변형을 추가했다.

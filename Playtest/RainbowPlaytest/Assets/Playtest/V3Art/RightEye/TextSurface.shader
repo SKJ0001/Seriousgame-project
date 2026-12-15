@@ -57,6 +57,7 @@ Shader "RainbowV3/TextSurface"
             float _TxSeaOn, _TxSeaY, _TxSeeDepth, _TxUnknownFill, _TxUnknownLine, _TxRiseScale, _TxSeaVeil;
             float _UwOn, _UwDark, _UwDensity, _UwLight;   // 물속 시점(Underwater.cs)
             float WordGlyph(float id, float i) { return round(SAMPLE_TEXTURE2D_LOD(_TxWords, sampler_point_clamp, float2((i + 0.5) / 32, (id + 0.5) / 64), 0).r * 255); }
+            float _EyeAscent;
             bool IsSea() { return abs(_WordId - 1) < 0.5; }
             bool IsUnknown() { return !IsSea() && WordGlyph(_WordId, 31) < 0.5; }
             // 물체 중심이 수면 아래 = 떠오르는(가라앉은) 물건. 그 깊이
@@ -194,7 +195,7 @@ Shader "RainbowV3/TextSurface"
                 // 모르는 것 = 지금 끼운 눈의 단어표에서 이 물체 줄이 비어 있음 (눈을 바꾸면 아는 것이 될 수 있음)
                 bool sea = abs(_WordId - 1) < 0.5, unknown = !sea && WordGlyph(_WordId, 31) < 0.5;
 
-                float2 g = uv / _GlyphSize;
+                float2 g = uv / (_GlyphSize * (sea ? lerp(1, .34, _EyeAscent) : 1));
                 float2 cell = floor(g); float2 local = frac(g);
                 float idx = 0;
                 float L = WordGlyph(sea ? 1 : _WordId, 31);

@@ -52,12 +52,23 @@ namespace Rainbow.Playtest
 
         void ShowHandClue() => tutorial.Show("도감 상자 안에서 무언가 움직인 것 같다....", "Tab");
 
+        System.Collections.IEnumerator BeginHandReview()
+        {
+            while (Art.StarReveal.I && Art.StarReveal.I.Playing) yield return null;
+            ShowHandClue();
+            yield return LeakFromBox();
+        }
+
         void FinishGroup()
         {
             if (groupIndex == HandGroup && !book.Has("WebbedHandGrown"))
             {
-                stage = Stage.HandReview;
-                ShowHandClue();
+                if (stage == Stage.HandReview) ShowHandClue();
+                else
+                {
+                    stage = Stage.HandReview;
+                    StartCoroutine(BeginHandReview());
+                }
                 return;
             }
             if (groupIndex == Groups.Length - 1)

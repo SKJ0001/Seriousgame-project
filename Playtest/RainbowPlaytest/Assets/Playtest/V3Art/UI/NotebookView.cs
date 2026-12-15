@@ -92,7 +92,11 @@ public class NotebookView : MonoBehaviour
     {
         var cell = CellRect(index);
         var stain = UiBits.Img(cell, "Blood border", selectPink, new Color(.49f,.06f,.09f));
-        UiBits.Stretch(stain.rectTransform, -8);
+        float size = height / TexH;
+        stain.rectTransform.anchorMin = stain.rectTransform.anchorMax = stain.rectTransform.pivot = new Vector2(0, 1);
+        var cellSize = new Vector2(Grid.width, Grid.height) * (size / 4);
+        stain.rectTransform.anchoredPosition = new Vector2(-cellSize.x, cellSize.y) * .09f;
+        stain.rectTransform.sizeDelta = cellSize * 1.06f;
         for (int i = 0; i < 3; i++)
         {
             var mark = UiBits.Img(stain.transform, "Claw mark", null, new Color(.31f,.045f,.06f,.9f)).rectTransform;
@@ -115,7 +119,16 @@ public class NotebookView : MonoBehaviour
         if (cur == i && IsOpen) Pick(i);
     }
 
-    public void Open() { Build(); IsOpen = AnyOpen = true; UiBits.SetAlpha(group, 1); if (cur >= 0) Pick(cur); else for (int i = 0; i < order.Length && i < 16; i++) if (got.Contains(order[i])) { Pick(i); break; } }
+    public void Open() => Open(false);
+    public void Open(bool reviewHand)
+    {
+        Build();
+        IsOpen = AnyOpen = true;
+        UiBits.SetAlpha(group, 1);
+        if (reviewHand && cur >= 0 && order[cur] == "WebbedHand") cur = -1;
+        if (cur >= 0) Pick(cur);
+        else Pick(Array.FindIndex(order, item => got.Contains(item)));
+    }
     public void Close() { if (!IsOpen) return; IsOpen = AnyOpen = false; UiBits.SetAlpha(group, 0); Closed?.Invoke(); }
     public void Toggle() { if (IsOpen) Close(); else Open(); }
 

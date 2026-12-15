@@ -15,7 +15,7 @@ namespace Rainbow.Playtest
         public Art.SpaceHint hint;
         public Texture2D arrow;
         public AudioClip seaSound, lensSound, throwSound, catchSound, surfaceSound, paperSound;
-        public AudioClip emergenceSound;
+        public AudioClip emergenceSound, eyeSeatSound;
         float lastEmergence = -10;
         Transform hover;
         bool lastLower;
@@ -98,7 +98,7 @@ namespace Rainbow.Playtest
             bag.Open += ToggleBook;
             book.Selected += item => {
                 if (item == null) inspect.Close();
-                else if (item == "WebbedHand")
+                else if (item == "WebbedHand" && stage == Stage.HandReview)
                 {
                     tutorial.Clear();
                     book.Replace(item, "WebbedHandGrown");
@@ -106,6 +106,7 @@ namespace Rainbow.Playtest
                 else inspect.Open(item, real);
             };
             book.Closed += () => {
+                bookClosedFrame = Time.frameCount;
                 inspect.Close();
                 if (stage == Stage.Journal) NextGroup();
                 else if (stage == Stage.HandReview) FinishGroup();
@@ -213,9 +214,11 @@ namespace Rainbow.Playtest
             if (inspect.IsOpen) return;
             surface.ReturnToDefault();
             tutorial.Clear();
-            book.Open();
+            book.Open(stage == Stage.HandReview);
         }
 
+        bool funeralLineShown, funeralPrompt;
+        float funeralUnlock;
         void UpdateView()
         {
             if (stage < Stage.Surface || stage >= Stage.Ending || turns.Turning ||
@@ -231,7 +234,13 @@ namespace Rainbow.Playtest
                 if ((stage == Stage.Surface || stage == Stage.Check || stage == Stage.Funeral) && surface.Down && !lookedDown) {
                     lookedDown = true;
                     tutorial.Clear();
-                    tutorial.Show("고개를 들어 원래 시야로 돌아오세요.", "W");
+                    if (stage == Stage.Surface && !funeralLineShown)
+                    {
+                        funeralLineShown = true;
+                        StartCoroutine(Caption("잊힌 자에게는 잊힌 물건으로 장례를 치러 주자.", .9f, 1.8f));
+                    }
+                    if (stage == Stage.Funeral) funeralUnlock = Time.time + 3;
+                    else tutorial.Show("고개를 들어 원래 시야로 돌아오세요.", "W");
                 }
                 if (surface.Level == 0 && lookedDown) {
                     lookedDown = false;
@@ -251,8 +260,25 @@ namespace Rainbow.Playtest
                 }
             }
 
+            if (stage == Stage.Funeral && surface.Down)
+            {
+                if (!lookedDown || Time.time < funeralUnlock) return;
+                if (!funeralPrompt)
+                {
+                    funeralPrompt = true;
+                    tutorial.Show("고개를 들어 원래 시야로 돌아오세요.", "W");
+                }
+            }
             if (Art.RbInput.Down(KeyCode.W) || Art.RbInput.Down(KeyCode.UpArrow))
+            {
+                if (stage == Stage.Funeral && surface.Down)
+                {
+                    surface.keepGearHidden = true;
+                    bag.bag.gameObject.SetActive(false);
+                    hook.hook.gameObject.SetActive(false);
+                }
                 surface.SetLevel(surface.Level + 1);
+            }
             else if (Art.RbInput.Down(KeyCode.S) || Art.RbInput.Down(KeyCode.DownArrow))
                 surface.SetLevel(surface.Level - 1);
         }
@@ -266,7 +292,7 @@ namespace Rainbow.Playtest
         {
             if (title) title.gameObject.SetActive(false);
             stage = Stage.Opening; audioSource.Play();
-            yield return Caption("도시가 잠긴 뒤, 우리는 무지개빛 바다 위에 살아간다.\n나는 건짐꾼. 오늘도 물 아래에서 잊힌 것을 건져 올린다.", 2.3f, 2.2f);
+            yield return Caption("도시가 잠긴 뒤, 우리는 무지개빛 바다 위에 살아간다.\n나는 건짐꾼. 오늘도 물 아래에서 잊힌 것을 건져 올린다.", 2.3f, 3.2f);
             audioSource.PlayOneShot(lensSound);
             cover.Play(()=> { words.SetEye(false); right.enabled = true; });
             yield return new WaitWhile(()=>cover.Playing);
@@ -304,14 +330,13 @@ namespace Rainbow.Playtest
                 stage = Stage.Check;
                 tutorial.Show(Art.TutorialWindow.Step.B7a_CheckCorpse);
             } else if (stage == Stage.Collect) {
-                if (item == "WebbedHand") StartCoroutine(LeakFromBox());
                 if (floating.Count == 0) FinishGroup();
-                else if (book.Has("WebbedHand")) ShowHandClue();
+
             }
         }
         void Update()
         {
-            if (ReadPracticeShortcut()) return;
+            if (HandleReturnPrompt() || ReadPracticeShortcut()) return;
             if (stage == Stage.Title) {
                 if (Art.RbInput.Click) StartCoroutine(Opening());
                 return;
@@ -321,7 +346,7 @@ namespace Rainbow.Playtest
                 return;
             }
             if (stage == Stage.Ending) {
-                if (turns.active) LookFromDeck();
+                EndingInput();
                 return;
             }
             if (rise >= 1)
@@ -335,7 +360,14 @@ namespace Rainbow.Playtest
                 bool lower = !words.lowerEye;
                 cover.Play(null);
                 worldLens.Swap(lower, () => {
-                    if (stage != Stage.Ending) words.SetEye(lower);
+                    if (stage != Stage.Ending)
+                    {
+                        words.SetEye(lower);
+                        var mouse = Mouse.current;
+                        hover = mouse != null && !surface.Leaning && !Art.BagView.PointerOver && !Art.TurnArrows.PointerInBand
+                            ? AimTarget(real.ScreenPointToRay(mouse.position.ReadValue()), out _) : null;
+                        RefreshHighlights();
+                    }
                 });
                 return;
             }
@@ -360,18 +392,7 @@ namespace Rainbow.Playtest
             var mouse = Mouse.current;
             if (mouse == null || (hook.state != Art.HookThrow.State.Hold && hook.state != Art.HookThrow.State.Aim)) { SetHover(null); return; }
             var ray = real.ScreenPointToRay(mouse.position.ReadValue());
-            Transform aimed = null;
-            float closest = float.PositiveInfinity;
-            foreach (var item in floating)
-            {
-                if (!CanCatch(item)) continue;
-                item.GetComponentsInChildren(false, aimRenderers);
-                foreach (var r in aimRenderers)
-                {
-                    if (r.gameObject.layer == 31 || !r.bounds.IntersectRay(ray,out float distance) || distance >= closest) continue;
-                    aimed = item; closest = distance;
-                }
-            }
+            var aimed = AimTarget(ray, out float closest);
             SetHover(Art.BagView.PointerOver || Art.TurnArrows.PointerInBand ? null : aimed);
             bool valid = water.Raycast(ray,out float dist);
             var point = aimed ? (LargeTarget(aimed) ? ray.GetPoint(closest) : aimed.position) : valid ? ray.GetPoint(dist) : ray.GetPoint(100);
@@ -392,6 +413,23 @@ namespace Rainbow.Playtest
                 if (hit) tutorial.Clear();
             }
         }
+        Transform AimTarget(Ray ray, out float closest)
+        {
+            Transform aimed = null;
+            closest = float.PositiveInfinity;
+            foreach (var item in floating)
+            {
+                if (!CanCatch(item)) continue;
+                item.GetComponentsInChildren(false, aimRenderers);
+                foreach (var r in aimRenderers)
+                {
+                    if (r.gameObject.layer == 31 || !r.bounds.IntersectRay(ray,out float distance) || distance >= closest) continue;
+                    aimed = item; closest = distance;
+                }
+            }
+            return aimed;
+        }
+
         void PlayEmergence()
         {
             if (Time.time - lastEmergence < .12f || stage >= Stage.Ending) return;
@@ -417,24 +455,28 @@ namespace Rainbow.Playtest
         {
             const float depth = .40f;
             float width = Mathf.Min(.67f, .95f / real.aspect);
-            var origin = real.ViewportToWorldPoint(new Vector3(.5f, .57f, depth));
+            var origin = real.ViewportToWorldPoint(new Vector3(.5f, stage >= Stage.Ending ? .71f : .57f, depth));
             title.position = origin;
             title.localScale = Vector3.one * (2 * depth * Mathf.Tan(real.fieldOfView * Mathf.Deg2Rad * .5f) * real.aspect * width / titleMesh.bounds.size.x);
             float tick = Mathf.Floor(Time.unscaledTime * 8) / 8;
             title.localRotation = Quaternion.Euler(-6 + Mathf.Sin(tick)*1.4f, -8 + Mathf.Sin(tick*.73f)*2.4f, -1.2f);
         }
-        void LateUpdate() { if (title && title.gameObject.activeSelf) PoseTitle(); if (text && words) text.backgroundColor = words.lowerEye ? words.paperLow : words.paper; }
+        void LateUpdate() { if (watchingArms) text.transform.SetPositionAndRotation(real.transform.position,real.transform.rotation); if (title && title.gameObject.activeSelf) PoseTitle(); if (text && words) text.backgroundColor = words.lowerEye ? words.paperLow : words.paper; }
         void OnGUI()
         {
             DrawCaption();
+            DrawReturnPrompt();
             if (stage != Stage.Title && stage != Stage.Finished) return;
             var style = new GUIStyle(GUI.skin.label) { font=tutorial.font, alignment=TextAnchor.MiddleCenter, fontSize=Mathf.RoundToInt(Screen.height*.0275f) };
             style.normal.textColor = Color.white;
 
-            GUI.Label(new Rect(0,Screen.height*.53f,Screen.width,Screen.height*.1f),stage == Stage.Title ? "클릭하여 시작" : "클릭하여 다시 시작",style);
+            GUI.Label(new Rect(0,Screen.height*(stage == Stage.Finished ? .37f : .53f),Screen.width,Screen.height*.1f),stage == Stage.Title ? "클릭하여 시작" : "클릭하여 처음으로 돌아가기",style);
         }
         void OnDestroy()
         {
+            Shader.SetGlobalFloat("_EyeAscent", 0);
+            if (returnPrompt) Time.timeScale = savedSpeed;
+            foreach (var mesh in figureMeshes) if (mesh) Destroy(mesh);
             if (silhouetteInk) Destroy(silhouetteInk);
             if (captionGradient) Destroy(captionGradient);
             if (!target) return;

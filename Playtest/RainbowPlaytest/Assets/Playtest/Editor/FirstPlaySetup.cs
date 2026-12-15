@@ -36,6 +36,7 @@ namespace Rainbow.Playtest
             flow.catchSound = Sound("Catch");
             flow.surfaceSound = Sound("Surface");
             flow.emergenceSound = Sound("SurfacePlop");
+            flow.eyeSeatSound = Sound("EyeSeat");
             flow.paperSound = Sound("Paper");
             flow.tutorial = ui.GetComponentInChildren<Art.TutorialWindow>(true);
             flow.hint = ui.GetComponentInChildren<Art.SpaceHint>(true);

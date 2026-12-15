@@ -58,7 +58,11 @@ Shader "RainbowV3/OilFlipbook"
             #pragma fragment frag
             half4 frag(V i) : SV_Target
             {
-                return half4(Sheet(i.uv), 1);
+                float3 oil = Sheet(i.uv);
+                float blue = smoothstep(.04, .24, oil.b - max(oil.r,oil.g));
+                float nearRaft = 1 - smoothstep(6, 19, length(i.w.xz));
+                float3 film = Sheet(i.w.xz * .081 + float2(.37,.63));
+                return half4(lerp(oil, film, .83 * blue * nearRaft), 1);
             }
             ENDHLSL
         }

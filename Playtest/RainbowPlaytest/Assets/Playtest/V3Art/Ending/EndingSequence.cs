@@ -90,13 +90,13 @@ public class EndingSequence : MonoBehaviour
             }
     }
 
-    public PlayerDragPose CreatePlayerDrag()
+    public PlayerDragPose CreatePlayerDrag(bool keepArms = false)
     {
         var pose = Instantiate(playerDragPrefab, seatedPlayer.position, seatedPlayer.rotation, seatedPlayer.parent);
         pose.transform.localScale = seatedPlayer.localScale;
         seatedPlayer.gameObject.SetActive(false);
         foreach (var prop in hideAtEnd) if (prop) prop.SetActive(false);
-        foreach (var distantArm in arms) if (distantArm) distantArm.SetActive(false);
+        if (!keepArms) foreach (var distantArm in arms) if (distantArm) distantArm.SetActive(false);
         waterEntry = false;
         pose.Pose(0);
         return pose;

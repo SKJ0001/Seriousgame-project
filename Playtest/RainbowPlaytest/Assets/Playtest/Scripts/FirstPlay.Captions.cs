@@ -43,11 +43,11 @@ namespace Rainbow.Playtest
             GUI.color = new Color(1, 1, 1, captionOpacity);
             GUI.DrawTexture(strip, captionGradient);
             var textStyle = new GUIStyle(GUI.skin.label) {
-                font = tutorial.font, alignment = TextAnchor.MiddleCenter, wordWrap = true,
+                font = tutorial.font, alignment = TextAnchor.MiddleCenter, wordWrap = true, richText = true,
                 fontSize = Mathf.Max(12, Mathf.RoundToInt(Mathf.Min(Screen.height * .032f, Screen.width * .042f)))
             };
             textStyle.normal.textColor = new Color(.97f, .94f, .87f);
-            GUI.Label(new Rect(Screen.width * .045f, 0, Screen.width * .91f, strip.height * .76f), captionText, textStyle);
+            GUI.Label(new Rect(Screen.width * .045f, 0, Screen.width * .91f, strip.height * .76f), captionText.Replace("장례를 치러 주자", "<b>장례를 치러 주자</b>"), textStyle);
             GUI.color = oldColor;
         }
     }

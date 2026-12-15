@@ -84,6 +84,42 @@ public class EyeFX : MonoBehaviour
         noise.uvRect = new Rect((f % staticCols) * w, 1 - (f / staticCols + 1) * h, w, h);
     }
 
+    Texture2D spreading;
+    Color32[] drops;
+    float[] arrival;
+
+    public void BloodFill(float amount, float dark)
+    {
+        const int w = 100, h = 80;
+        if (!spreading)
+        {
+            spreading = new Texture2D(w,h,TextureFormat.RGBA32,false) {filterMode = FilterMode.Point};
+            drops = new Color32[w*h]; arrival = new float[w*h];
+            for (int y=0;y<h;y++) for (int x=0;x<w;x++)
+            {
+                float edge = Mathf.Min(Mathf.Min(x,w-1-x)/(w*.5f),Mathf.Min(y,h-1-y)/(h*.5f));
+                arrival[y*w+x] = Mathf.Clamp01(edge + .13f*(Mathf.PerlinNoise(x*.09f,y*.08f)-.5f));
+            }
+        }
+        for (int i=0;i<drops.Length;i++)
+        {
+            var red = Color.Lerp(new Color(.39f,.025f,.065f),new Color(.18f,.021f,.034f),arrival[i]);
+            var c = Color.Lerp(red, Color.black, dark);
+            c.a = Mathf.Clamp01((amount-arrival[i]) * 28 + amount);
+            drops[i] = c;
+        }
+        spreading.SetPixels32(drops); spreading.Apply();
+        black.texture = spreading; black.color = Color.white;
+        A(blood,1-dark);
+    }
+    public void Noise(bool left, float alpha)
+    {
+        root.anchorMin = new Vector2(left ? 0 : .5f,0);
+        root.anchorMax = new Vector2(left ? .5f : 1,1);
+        PreviewStatic(Mathf.FloorToInt(Time.time * staticFps), alpha);
+    }
+    void OnDestroy() { if (spreading) Destroy(spreading); }
+
     // 에디터 미리보기용
     public void PreviewBlood(float a, bool blackout = true) { Build(); A(black, blackout ? 1 : 0); A(blood, a); }
     public void PreviewStatic(int frame, float a) { Build(); Frame(frame); A(noise, a); }
