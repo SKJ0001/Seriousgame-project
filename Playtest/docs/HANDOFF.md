@@ -5,12 +5,12 @@
 ## 현재 상태
 
 - 갱신일 2026-12-15
-- 다음 작업 D — FirstPlay.unity로 별도 WebGL 후보를 만든다. Playtest/V3/Build Web playtest의 출력은 Builds/FirstPlay-V3-Web이다. 브라우저에서 양쪽 결말과 재시작·입력·화면·소리를 확인한다.
-- 상태 A 완료 / B 완료 / C 완료 / D 대기 / E 대기
-- 기준 브랜치 codex/v2-first-play. 시작 시 실제 브랜치와 변경 내역을 다시 확인한다.
-- 실행은 Unity 6000.6.8f1에서 RainbowPlaytest/Assets/Playtest/Scenes/FirstPlay.unity로 한다. 재생성은 Playtest/V3/Build first play 메뉴를 쓴다. Builds/FirstPlay-A-Web은 A 검증용이고 기존 ZIP은 구버전이다.
-- 미검증 범위는 D~E다. B·C 에디터 백그라운드 재생에서 FMOD 출력 경고가 있었다. D에서 실제 브라우저 소리와 URP의 FSR 업스케일링 경고를 확인한다.
-- 남은 외부 정보 기존 itch.io 게임 주소는 배포 전에 확인한다. A~D를 시작하는 데 필요하지 않다.
+- 다음 작업 E — [로컬 웹 후보](http://127.0.0.1:19876/)로 경섭님의 플레이 피드백을 받고, 아래 6단계 글자색 의견부터 검토한다.
+- 상태 A 완료 / B 완료 / C 완료 / D 완료 / E 대기
+- 기준 브랜치 `codex/v2-first-play`. Unity 6000.6.8f1에서 `RainbowPlaytest/Assets/Playtest/Scenes/FirstPlay.unity`를 쓴다. 씬 재생성 메뉴는 `Playtest/V3/Build first play`다.
+- 웹 실행은 상위 ‘시리어스 게임’ 폴더에서 `python3 Playtest/scripts/serve_firstplay.py`를 실행한 뒤 위 주소를 연다. 서버가 이미 실행 중이면 주소만 연다.
+- 후보는 `RainbowPlaytest/Builds/FirstPlay-V3-Web/`, E에 넘길 ZIP은 `RainbowPlaytest/Builds/Rainbow-FirstPlay-V3-Web.zip`이다. 게임을 고치면 `Playtest/V3/Build Web playtest`로 갱신하고 ZIP 루트에 `index.html`, `player.html`, `Build/`, `TemplateData/`를 담는다.
+- D에서 양쪽 결말과 재시작, 브라우저 음향 출력을 확인했다. 남은 사람 확인은 음량 균형과 연출의 손맛이다. itch.io 교체는 E에서 기존 게임 주소와 공개 교체 승인을 확인한 뒤 진행한다.
 
 ## 단계별 전달 기록
 
@@ -23,7 +23,7 @@
   - 머리의 hook.onPulledIn에서 inspect.LockRenaming()을 호출한다. inspect.RenamingLocked로 잠금을 조회할 수 있다. C에서 머리가 마지막이도록 건짐 순서를 보장하고, E5에서 Art.CorpseDress.I.AllCorrect로 분기한다. Count는 현재 개수이고 StarReveal은 처음 완성한 순간 한 번 재생한다.
 - C — 완료(2026-12-15). Assets/Playtest의 Scripts/FirstPlay.cs, FirstPlay.Story.cs, FirstPlay.Ending.cs, Editor/FirstPlaySetup.cs, Scenes/FirstPlay.unity, V3Art/Sea/Underwater.cs와 V3Art/Tutorial/TurnArrows.cs를 변경했다. Unity Play에서 손 먼저·아기 먼저·손 마지막, 자란 손 확인 전 대기, 갈고리 보관 뒤 마지막 머리 회수와 E2의 S→W 복귀를 확인했다. 머리 직전 도감에서 12→11개로 바꾸면 F, 11→12개로 바꾸면 G였다. E4 오른눈 암전과 E5 교차, 양쪽 결말의 뗏목과 클릭 재시작까지 검사했다. 검증 방법은 docs/PROGRESS.md의 C 기록에 있다.
   - D는 위 씬에서 웹 후보를 빌드한다. 기존 Builds/FirstPlay-Web, Builds/FirstPlay-A-Web과 ZIP은 구버전이다. C에서 새 웹 빌드나 ZIP은 만들지 않았다. G의 빈자리는 A/D와 W/S로 둘러볼 수 있다. 결말의 마지막 원경은 기본 3초다.
-- D — 대기
+- D — 완료(2026-12-15). macOS Chromium에서 처음부터 정답 11개(F)와 12개(G)를 각각 플레이하고 빈 뗏목·생존자와 클릭 재시작을 확인했다. Chromium과 WebKit에서 작은 창 잘림과 전체화면 전환 오류를 수정한 웹 페이지를 재검증했다. 키보드 포커스 복귀와 파도·렌즈 소리 출력도 통과했다. 변경은 `Editor/FirstPlaySetup.cs`, `Editor/FirstPlayWeb.html.txt`(Assets/Playtest 아래), `scripts/serve_firstplay.py`다. 검증 범위, 남은 경고와 ZIP 해시는 PROGRESS의 D 기록을 참고한다.
 - E — 대기
 
 ## E에 전달할 피드백

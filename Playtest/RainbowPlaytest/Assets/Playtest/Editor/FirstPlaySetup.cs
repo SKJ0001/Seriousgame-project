@@ -1,4 +1,6 @@
+using System.IO;
 using UnityEditor;
+using UnityEditor.Callbacks;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Art = Rainbow.Playtest.V3Art;
@@ -54,6 +56,25 @@ namespace Rainbow.Playtest
             });
             if (result.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 throw new System.Exception("FirstPlay web build failed: " + result.summary.result);
+        }
+        [PostProcessBuild(100)]
+        static void FitWebPlayer(BuildTarget target, string output)
+        {
+            if (target != BuildTarget.WebGL || Path.GetFileName(output) != "FirstPlay-V3-Web") return;
+            // 바깥 페이지에서 전체화면을 처리하면 Unity의 SSAO 패스가 전환 중에도 정상 렌더된다.
+            string index = Path.Combine(output, "index.html");
+            string player = Path.Combine(output, "player.html");
+            string html = File.ReadAllText(index);
+            if (html.Contains("createUnityInstance("))
+            {
+                const string frameStyle = "<style>#unity-footer{display:none}" +
+                    "#unity-container,#unity-fullscreen-container{width:100%!important;height:100%!important}</style>";
+                File.WriteAllText(player, html.Replace("</head>", frameStyle + "</head>"));
+            }
+            else if (!File.Exists(player))
+                throw new System.InvalidOperationException("FirstPlay WebGL player template missing.");
+
+            File.Copy("Assets/Playtest/Editor/FirstPlayWeb.html.txt", index, true);
         }
         static AudioClip Sound(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Playtest/Data/Audio/" + name + ".wav");
         static T Load<T>(string path) where T : Object => AssetDatabase.LoadAssetAtPath<T>(ArtRoot + path);
