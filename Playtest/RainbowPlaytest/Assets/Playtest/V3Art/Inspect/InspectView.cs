@@ -11,6 +11,7 @@
 // 세상 장면에도 같은 살펴보기 장치(Inspect 아래, 물 아래 500m, 레이어 29~31 — 세상 카메라는 이 레이어를 안 그림)가 들어 있음.
 //   열려 있는 동안(AnyOpen) 돌기·W 시야·가방·갈고리가 입력을 안 읽음. 게임의 Space(손으로 가리고 눈 바꾸기)도 AnyOpen이면 막을 것 — 살펴보기 안에서는 이 스크립트가 Space로 바꿈
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
@@ -103,13 +104,51 @@ public class InspectView : MonoBehaviour
     {
         if (!namePanel) namePanel = FindAnyObjectByType<NamePanel>(FindObjectsInactive.Include);
         if (!notebook) notebook = FindAnyObjectByType<NotebookView>(FindObjectsInactive.Include);
-        if (namePanel && !hooked) { hooked = true; namePanel.Picked += OnPicked; namePanel.Stored += OnStored; }
+        if (!namePanel || hooked) return;
+        hooked = true;
+        namePanel.RenameRequested += BeginRename;
+        namePanel.Picked += OnPicked;
+        namePanel.Stored += OnStored;
     }
 
     [NonSerialized] public LensSwap reviewLens;
     Camera reviewCamera;
     const float ReviewDepth = .55f, ReviewHeight = .48f;
     int previewIndex;
+    readonly Dictionary<string, string[]> displayOrders = new();
+    public bool RenamingLocked { get; private set; }
+
+    CorpseDress.Slot CurrentSlot => CorpseDress.I ? CorpseDress.I.Find(Current) : null;
+    bool CanRename => IsOpen && reviewCamera && !RenamingLocked && !earthEye && CurrentSlot != null;
+
+    public void LockRenaming()
+    {
+        RenamingLocked = true;
+        if (reviewCamera) Open(Current, reviewCamera);
+    }
+
+    void BeginRename()
+    {
+        if (!CanRename) return;
+        NeedsName = true;
+        previewIndex = Array.IndexOf(DisplayCandidates(), W.Word(Current, false));
+        NameStep();
+    }
+
+    string[] DisplayCandidates()
+    {
+        var slot = CurrentSlot;
+        if (slot == null) return W.Candidates(Current);
+        if (displayOrders.TryGetValue(slot.item, out var order)) return order;
+        order = (string[])W.Candidates(slot.item).Clone();
+        for (int i = order.Length - 1; i > 0; i--)
+        {
+            int j = UnityEngine.Random.Range(0, i + 1);
+            (order[i], order[j]) = (order[j], order[i]);
+        }
+        displayOrders.Add(slot.item, order);
+        return order;
+    }
 
     public void Open(string name) => Open(name, null);
 
@@ -133,7 +172,9 @@ public class InspectView : MonoBehaviour
     {
         if (!IsOpen) return;
         dragging = false;
-        IsOpen = AnyOpen = false; if (namePanel) namePanel.Close(); Show(false);
+        IsOpen = AnyOpen = false;
+        if (namePanel) { namePanel.Close(); namePanel.ShowRename(false); }
+        Show(false);
         if (reviewCamera)
         {
             goReal.SetActive(false);
@@ -208,7 +249,7 @@ public class InspectView : MonoBehaviour
     {
         var effect = reviewCamera ? reviewLens : lens;
         if (effect && effect.Busy) return;
-        if (namePanel) namePanel.Close();
+        if (namePanel) { namePanel.Close(); namePanel.ShowRename(false); }
         bool to = !earthEye;
         void Do() { earthEye = to; if (IsOpen) { ApplyEye(); NameStep(); EyeChanged?.Invoke(); } else if (W) W.SetEye(to); }
         if (effect) effect.Swap(to, Do); else Do();
@@ -218,11 +259,13 @@ public class InspectView : MonoBehaviour
     bool NeedsName { get; set; }
     void NameStep()
     {
-        if (!namePanel || cur == null || (waitForTurn && !turnedSent)) return;
+        if (!namePanel || cur == null) return;
+        namePanel.ShowRename(CanRename && !NeedsName);
+        if (!reviewCamera && waitForTurn && !turnedSent) return;
 
         if (NeedsName && !earthEye) {
             if (namePanel.IsOpen) return;
-            namePanel.Open(W.Candidates(cur.name));
+            namePanel.Open(DisplayCandidates());
             if (previewIndex >= 0) namePanel.Select(previewIndex);
         }
         else
@@ -237,13 +280,24 @@ public class InspectView : MonoBehaviour
         previewIndex = i;
         W.Preview(cur.name, word);
     }
-    void OnStored(string word) { if (IsOpen && cur != null) Finish(word); }
+    void OnStored(string word)
+    {
+        if (IsOpen && NeedsName && !earthEye && (!reviewCamera || CanRename)) Finish(word);
+    }
     void Finish(string word)
     {
         var n = cur.name;
         if (NeedsName) W.Name(n, word);
-        if (notebook) notebook.Collect(n);
-        Stored?.Invoke(n, word); Close();
+        bool reviewing = reviewCamera;
+        if (reviewing)
+        {
+            NeedsName = false;
+            previewIndex = -1;
+            NameStep();
+        }
+        else if (notebook) notebook.Collect(n);
+        Stored?.Invoke(n, word);
+        if (!reviewing) Close();
     }
 
     public RenderTexture RealRT => rtReal;

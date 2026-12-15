@@ -34,7 +34,8 @@ public class CorpseDress : MonoBehaviour
     {
         var s = Find(item); if (s == null) return false;
         bool ok = IsCorrect(s.item, chosen);
-        if (ok) { s.dressed = true; if (s.target) s.target.SetActive(true); }
+        s.dressed = ok;
+        if (s.target) s.target.SetActive(ok);
         Dressed?.Invoke(s.item, ok); return ok;
     }
     public void Show(string item, bool on) { var s = Find(item); if (s == null) return; s.dressed = on; if (s.target) s.target.SetActive(on); }

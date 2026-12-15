@@ -75,7 +75,6 @@ public class StarReveal : MonoBehaviour
     {
         Playing = true; played = true;
         if (!cam) cam = Camera.main;
-        yield return new WaitForSeconds(delay);
         // 도는 동안 끌 것: 카메라를 움직이거나 키를 읽는 스크립트
         var off = new List<Behaviour>();
         foreach (var b in FindObjectsByType<SurfaceView>().Cast<Behaviour>()
@@ -84,6 +83,7 @@ public class StarReveal : MonoBehaviour
             if (b.enabled) { b.enabled = false; off.Add(b); }
         var hid = hide.Where(g => g && g.activeSelf).ToList(); foreach (var g in hid) g.SetActive(false);
         Vector3 p0 = cam.transform.position; Quaternion r0 = cam.transform.rotation; float f0 = cam.fieldOfView;
+        yield return new WaitForSeconds(delay);
         Started?.Invoke();
         for (float t = 0; t < riseTime; t += Time.deltaTime) { PoseAt(p0, r0, f0, t / riseTime); yield return null; }
         PoseAt(p0, r0, f0, 1); Top?.Invoke();

@@ -16,10 +16,12 @@ public class NamePanel : MonoBehaviour
     public float width = 560, rightMargin = 70, pressShow = 0.25f;
     public string header = "--- 이름을 고르시오. ---", storeLabel = "[ 보관하기 ]";
     public Color blue = new(0.098f, 0.180f, 0.698f), disabled = new(1, 1, 1, 0.35f);
+    public event Action RenameRequested;
     public event Action<int, string> Picked;
     public event Action<string> Stored;
 
     RectTransform root; CanvasGroup group; Image[] rowBg = new Image[3]; Text[] rowText = new Text[3]; Image btnBg, btnFrame; Text btnText;
+    RectTransform rename;
     string[] cands = new string[0]; int sel = -1; float pressT = -1;
     public bool IsOpen { get; private set; }
     public int Selected => sel;
@@ -30,6 +32,13 @@ public class NamePanel : MonoBehaviour
     void Build()
     {
         if (root) return;
+        var label = UiBits.Txt(transform, "Rename", font, fontSize - 4, blue, TextAnchor.MiddleCenter);
+        label.text = "[ 이름 바꾸기 ]";
+        rename = label.rectTransform;
+        rename.anchorMin = rename.anchorMax = rename.pivot = new Vector2(1, 0.5f);
+        rename.anchoredPosition = new Vector2(-rightMargin, 0);
+        rename.sizeDelta = new Vector2(fontSize * 8, fontSize * 1.8f);
+        ShowRename(false);
         // 오른쪽 반(오른눈 화면)의 오른편, 세로 가운데
         root = UiBits.Rect("NamePanel", transform);
         root.anchorMin = root.anchorMax = new Vector2(1, 0.5f); root.pivot = new Vector2(1, 0.5f); root.anchoredPosition = new Vector2(-rightMargin, 0);
@@ -61,13 +70,15 @@ public class NamePanel : MonoBehaviour
         for (int i = 0; i < 3; i++) { rowText[i].text = i < cands.Length ? $"{i + 1}. {cands[i]}" : ""; rowBg[i].gameObject.SetActive(i < cands.Length); }
         Refresh(); UiBits.SetAlpha(group, 1);
     }
+    public void ShowRename(bool show) { if (rename) rename.gameObject.SetActive(show); }
     public void Close() { IsOpen = false; UiBits.SetAlpha(group, 0); }
-    // 화면의 이 점이 패널 위인가(열려 있을 때만) — 살펴보기에서 패널을 누를 때 물건이 돌지 않게
+    // 이름 바꾸기와 후보 패널 위에서 시작한 드래그는 물건을 돌리지 않는다.
     public bool Contains(Vector2 screen)
     {
-        if (!IsOpen || !root) return false;
+        var control = IsOpen ? root : rename;
+        if (!control || !control.gameObject.activeInHierarchy) return false;
         var cv = GetComponentInParent<Canvas>(); var cam = cv && cv.renderMode != RenderMode.ScreenSpaceOverlay ? cv.worldCamera : null;
-        return RectTransformUtility.RectangleContainsScreenPoint(root, screen, cam);
+        return RectTransformUtility.RectangleContainsScreenPoint(control, screen, cam);
     }
     public void Select(int i)
     {
@@ -86,7 +97,12 @@ public class NamePanel : MonoBehaviour
 
     void Update()
     {
-        if (!IsOpen) return;
+        if (!IsOpen)
+        {
+            if (RbInput.Click && Contains(RbInput.Mouse))
+                RenameRequested?.Invoke();
+            return;
+        }
         if (pressT >= 0)
         {
             pressT += Time.deltaTime;

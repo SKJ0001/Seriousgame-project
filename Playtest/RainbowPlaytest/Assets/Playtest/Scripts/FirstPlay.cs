@@ -101,6 +101,7 @@ namespace Rainbow.Playtest
             };
             hook.onPulledIn += item => {
                 if (!item) return;
+                if (item.name == "DrownedHead") inspect.LockRenaming();
                 floating.Remove(item);
                 item.gameObject.SetActive(false);
                 surface.ReturnToDefault();
@@ -186,7 +187,7 @@ namespace Rainbow.Playtest
 
         void ToggleBook()
         {
-            if (stage < Stage.Journal || stage > Stage.FinalReview || surface.Leaning ||
+            if (Art.StarReveal.I.Playing || stage < Stage.Journal || stage > Stage.FinalReview || surface.Leaning ||
                 hook.state != Art.HookThrow.State.Hold || cover.Playing || worldLens.Busy) return;
             if (book.IsOpen) { book.Close(); return; }
             if (inspect.IsOpen) return;
@@ -264,13 +265,18 @@ namespace Rainbow.Playtest
         void Stored(string item,string name)
         {
             audioSource.PlayOneShot(paperSound);
+            Art.CorpseDress.I.Dress(item, name);
+            if (book.IsOpen)
+            {
+                if (Art.StarReveal.I.Playing) book.Close();
+                return;
+            }
             tutorial.Clear();
             if (item == "Lens" && stage == Stage.Lens) {
                 lensName = name; stage = Stage.Swap;
                 hint.Set(false, lensName); hint.Show(true);
                 tutorial.Show(Art.TutorialWindow.Step.A9_Swap);
             } else if (item == bottle.name && stage == Stage.Bottle) {
-                Art.CorpseDress.I.Dress(item, name);
                 stage = Stage.Check;
                 tutorial.Show(Art.TutorialWindow.Step.B7a_CheckCorpse);
             } else if (stage == Stage.Collect && floating.Count == 0) FinishGroup();
@@ -281,7 +287,7 @@ namespace Rainbow.Playtest
                 if (Art.RbInput.Click) StartCoroutine(Opening());
                 return;
             }
-            if (stage == Stage.Ending || inspect.IsOpen || book.IsOpen) return;
+            if (stage == Stage.Ending || inspect.IsOpen || book.IsOpen || Art.StarReveal.I.Playing) return;
             UpdateView();
             if (stage < Stage.Lens || cover.Playing || worldLens.Busy) return;
             if (stage >= Stage.Swap && hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.Space)) {
