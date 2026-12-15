@@ -5,12 +5,12 @@
 ## 현재 상태
 
 - 갱신일 2026-12-16
-- 12월 16일 후속 폴리싱을 원본 FirstPlay에 반영했다. Unity 원본으로 확인하고 경섭님 OK 후 최종 완성판만 한 번 웹 빌드한다. 현재 0/1회.
-- 이전 E 공개판은 [공개판 플레이](https://knyybsjks.itch.io/underneath-the-rainbow-surface)에서 확인할 수 있다. [로컬 플레이](http://127.0.0.1:19876/)도 가능하다.
+- 12월 16일 후속 폴리싱을 원본 FirstPlay에 반영했다. 경섭님 승인 후 최종 웹 빌드 1/1회와 기존 itch.io 페이지 교체를 완료했다. 공개 HTML 빌드는 21471725다.
+- 최종 공개판은 [공개판 플레이](https://knyybsjks.itch.io/underneath-the-rainbow-surface)에서 확인할 수 있다. [로컬 플레이](http://127.0.0.1:19876/)도 가능하다.
 - 상태 A 완료 / B 완료 / C 완료 / D 완료 / E 배포 및 공개 검증 완료
 - 기준 브랜치 `codex/v2-first-play`. Unity 6000.6.8f1에서 `RainbowPlaytest/Assets/Playtest/Scenes/FirstPlay.unity`를 쓴다. 씬 재생성 메뉴는 `Playtest/V3/Build first play`다.
 - 웹 실행은 상위 ‘시리어스 게임’ 폴더에서 `python3 Playtest/scripts/serve_firstplay.py`를 실행한 뒤 위 주소를 연다. 서버가 이미 실행 중이면 주소만 연다.
-- 최종 웹 빌드는 `RainbowPlaytest/Builds/FirstPlay-V3-Web/`, 게시한 ZIP은 `RainbowPlaytest/Builds/Rainbow-FirstPlay-V3-Web.zip`이다. 승인된 웹 빌드 시 `Playtest/V3/Build Web playtest`로 갱신하고 ZIP 루트에 `index.html`, `player.html`, `Build/`, `TemplateData/`를 담는다.
+- 최종 웹 빌드는 `RainbowPlaytest/Builds/FirstPlay-V3-Web/`, 게시한 ZIP은 `RainbowPlaytest/Builds/Rainbow-Underneath-the-Rainbow-Surface-Final.zip`이다. 이전 E판 ZIP은 itch.io에 숨김 보관했다.
 - D에서 양쪽 결말과 재시작, 브라우저 음향 출력을 확인했다. 남은 사람 확인은 6단계 색의 강도와 음량 균형이다. 경섭님이 2026-12-15에 [기존 게임](https://knyybsjks.itch.io/underneath-the-rainbow-surface)의 공개 교체를 승인했다.
 
 ## 단계별 전달 기록
