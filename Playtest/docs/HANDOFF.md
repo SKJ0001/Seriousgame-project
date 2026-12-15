@@ -5,12 +5,12 @@
 ## 현재 상태
 
 - 갱신일 2026-12-15
-- 다음 작업 E — [로컬 웹 후보](http://127.0.0.1:19876/)로 경섭님의 플레이 피드백을 받고, 아래 6단계 글자색 의견부터 검토한다.
-- 상태 A 완료 / B 완료 / C 완료 / D 완료 / E 대기
+- 다음 작업은 경섭님의 [공개판 플레이](https://knyybsjks.itch.io/underneath-the-rainbow-surface) 후 장면별 피드백 반영이다. [로컬 플레이](http://127.0.0.1:19876/)도 가능하다.
+- 상태 A 완료 / B 완료 / C 완료 / D 완료 / E 배포 및 공개 검증 완료
 - 기준 브랜치 `codex/v2-first-play`. Unity 6000.6.8f1에서 `RainbowPlaytest/Assets/Playtest/Scenes/FirstPlay.unity`를 쓴다. 씬 재생성 메뉴는 `Playtest/V3/Build first play`다.
 - 웹 실행은 상위 ‘시리어스 게임’ 폴더에서 `python3 Playtest/scripts/serve_firstplay.py`를 실행한 뒤 위 주소를 연다. 서버가 이미 실행 중이면 주소만 연다.
-- 후보는 `RainbowPlaytest/Builds/FirstPlay-V3-Web/`, E에 넘길 ZIP은 `RainbowPlaytest/Builds/Rainbow-FirstPlay-V3-Web.zip`이다. 게임을 고치면 `Playtest/V3/Build Web playtest`로 갱신하고 ZIP 루트에 `index.html`, `player.html`, `Build/`, `TemplateData/`를 담는다.
-- D에서 양쪽 결말과 재시작, 브라우저 음향 출력을 확인했다. 남은 사람 확인은 음량 균형과 연출의 손맛이다. itch.io 교체는 E에서 기존 게임 주소와 공개 교체 승인을 확인한 뒤 진행한다.
+- 최종 웹 빌드는 `RainbowPlaytest/Builds/FirstPlay-V3-Web/`, 게시한 ZIP은 `RainbowPlaytest/Builds/Rainbow-FirstPlay-V3-Web.zip`이다. 게임을 고치면 `Playtest/V3/Build Web playtest`로 갱신하고 ZIP 루트에 `index.html`, `player.html`, `Build/`, `TemplateData/`를 담는다.
+- D에서 양쪽 결말과 재시작, 브라우저 음향 출력을 확인했다. 남은 사람 확인은 6단계 색의 강도와 음량 균형이다. 경섭님이 2026-12-15에 [기존 게임](https://knyybsjks.itch.io/underneath-the-rainbow-surface)의 공개 교체를 승인했다.
 
 ## 단계별 전달 기록
 
@@ -24,8 +24,9 @@
 - C — 완료(2026-12-15). Assets/Playtest의 Scripts/FirstPlay.cs, FirstPlay.Story.cs, FirstPlay.Ending.cs, Editor/FirstPlaySetup.cs, Scenes/FirstPlay.unity, V3Art/Sea/Underwater.cs와 V3Art/Tutorial/TurnArrows.cs를 변경했다. Unity Play에서 손 먼저·아기 먼저·손 마지막, 자란 손 확인 전 대기, 갈고리 보관 뒤 마지막 머리 회수와 E2의 S→W 복귀를 확인했다. 머리 직전 도감에서 12→11개로 바꾸면 F, 11→12개로 바꾸면 G였다. E4 오른눈 암전과 E5 교차, 양쪽 결말의 뗏목과 클릭 재시작까지 검사했다. 검증 방법은 docs/PROGRESS.md의 C 기록에 있다.
   - D는 위 씬에서 웹 후보를 빌드한다. 기존 Builds/FirstPlay-Web, Builds/FirstPlay-A-Web과 ZIP은 구버전이다. C에서 새 웹 빌드나 ZIP은 만들지 않았다. G의 빈자리는 A/D와 W/S로 둘러볼 수 있다. 결말의 마지막 원경은 기본 3초다.
 - D — 완료(2026-12-15). macOS Chromium에서 처음부터 정답 11개(F)와 12개(G)를 각각 플레이하고 빈 뗏목·생존자와 클릭 재시작을 확인했다. Chromium과 WebKit에서 작은 창 잘림과 전체화면 전환 오류를 수정한 웹 페이지를 재검증했다. 키보드 포커스 복귀와 파도·렌즈 소리 출력도 통과했다. 변경은 `Editor/FirstPlaySetup.cs`, `Editor/FirstPlayWeb.html.txt`(Assets/Playtest 아래), `scripts/serve_firstplay.py`다. 검증 범위, 남은 경고와 ZIP 해시는 PROGRESS의 D 기록을 참고한다.
-- E — 대기
+- E — 완료(2026-12-15). V3Art/Inspect/InspectView.cs와 V3Art/UI/NamePanel.cs에서 갈고리와 머리의 후보색을 연결했다. Unity Play에서 두 물건의 기본·선택 3줄과 병의 원래 색 복귀를 확인했다. D 후보 ZIP은 `RainbowPlaytest/Builds/Rainbow-FirstPlay-V3-D-Web.zip`에 보존했다. itch.io에서 이전 두 ZIP을 숨김 보관하고 최종 ZIP을 브라우저 실행본으로 저장했다. 공개 페이지에서 Run game → 제목 → 클릭 시작 → A/D 회전 → W 확대를 확인했다. 결말 검증은 D 기록을 따른다.
 
 ## E에 전달할 피드백
 
 - 6단계 D6·E1 — 갈고리와 머리의 세 선택지 글자에 소름 끼치는 색을 시도하고 싶다는 경섭님 의견. 색과 강도는 플레이 후 조정한다. 다른 단계의 UI는 유지한다.
+  - E 시안은 푸른 패널 위의 옅은 살구색(#FFB5A4)과 선택된 흰 줄 위의 핏빛(#762D40)이다. [머리 선택 화면](screens/E_HeadChoices.png)

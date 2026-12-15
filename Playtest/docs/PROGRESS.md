@@ -356,3 +356,10 @@ tools/.venv/bin/python RainbowPlaytest/Assets/Playtest/Tools/make_hangul_atlas.p
 - 최종 페이지를 Chromium과 Playwright WebKit 27.2에서 각각 로딩했다. 800×600 창에서 게임은 800×500, 1280×720 전체화면에서 1152×720, 종료 후 960×600으로 표시됐다. 탭 복귀 후 캔버스를 클릭하고 D로 회전 안내를 마쳤고, 전체화면 종료 후 W로 확대했다. 두 엔진 모두 재검증에서 WebGL 오류 0건이었다. Web Audio 출력에서 파도음과 렌즈 효과음의 신호를 각각 확인했다. 실제 스피커 음량 균형은 E의 플레이 피드백으로 받는다.
 - 두 엔진 모두 URP의 FSR 셰이더 미지원·스트리핑 경고가 남았다. WebKit에는 압축 음원의 주파수 조회와 WebGL 확장 경고도 있었다. 검증한 장면의 화면과 소리는 정상 출력됐다.
 - 플레이 주소는 [로컬 후보](http://127.0.0.1:19876/)다. 서버 재실행은 저장소 루트에서 `python3 Playtest/scripts/serve_firstplay.py`로 한다. Brotli 응답 헤더와 WASM MIME을 확인했다. `RainbowPlaytest/Builds/Rainbow-FirstPlay-V3-Web.zip`은 21,995,404바이트이며 루트의 두 HTML을 포함한 파일 18개를 빌드 원본과 바이트 단위로 대조했다. SHA-256은 `1ed8f0772b491171e168f8e3ba2d6cb9b7301072fd025799c3fd19e8ebe69e1d`다. 다음은 E의 실제 플레이 피드백과 6단계 선택지 색 검토다.
+
+### E — 6단계 명명 색과 itch.io 공개 배포 (2026-12-15)
+
+- Unity Play에서 옛 갈고리와 머리를 각각 열어 선택 전과 1·2·3번 선택 후의 글자색, 세 후보의 단어, 제목색을 대조했다. 병을 열었을 때 기본 배색으로 돌아왔다. 머리 패널에서 2번을 고른 모습을 [화면](screens/E_HeadChoices.png)에 남겼다.
+- FirstPlay 단일 씬의 WebGL 빌드는 오류 0건, 경고 18건이었다. 구형 API와 셰이더 경고를 포함한다. Unity가 자동으로 바꾼 VNTG 프리필터 값을 복원했다. 최종 ZIP의 18개 파일을 원본과 바이트 단위로 대조했다. 21,974,216바이트, SHA-256 `52d9b8b9ed8cab7854ee93bff863872aadaa012b21be3c0cf898d46a8936d043`이다. D의 ZIP 사본도 D 기록의 해시와 일치한다.
+- 경섭님의 교체 승인 후 [기존 itch.io 게임](https://knyybsjks.itch.io/underneath-the-rainbow-surface)에 최종 ZIP을 올렸다. 이전 두 ZIP은 편집 페이지에 숨김 상태로 보관했다. 되돌릴 때는 직전 파일인 `Rainbow-FirstPlay-Web.zip`을 다시 브라우저 실행본으로 지정한다.
+- 공개 페이지에서 Run game을 눌러 itch.io HTML 빌드 21460365의 제목을 확인했다. 제목 클릭으로 양쪽 눈이 나타났고 A와 D로 양쪽을 돌자 W 안내가 떴다. W로 수면 확대까지 확인했다. 브라우저 콘솔 오류는 없었고 UnityCache의 Content-Length 경고와 기존 FSR 경고가 있었다. 두 결말과 재시작은 D에서 검증했다. 다음은 경섭님의 6단계 색과 실제 스피커 음량 피드백이다.

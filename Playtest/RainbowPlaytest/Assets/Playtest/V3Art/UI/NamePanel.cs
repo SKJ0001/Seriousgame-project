@@ -16,6 +16,8 @@ public class NamePanel : MonoBehaviour
     public float width = 560, rightMargin = 70, pressShow = 0.25f;
     public string header = "--- 이름을 고르시오. ---", storeLabel = "[ 보관하기 ]";
     public Color blue = new(0.098f, 0.180f, 0.698f), disabled = new(1, 1, 1, 0.35f);
+    [SerializeField] Color finalChoiceColor = new Color32(255, 181, 164, 255);
+    [SerializeField] Color finalSelectedColor = new Color32(118, 45, 64, 255);
     public event Action RenameRequested;
     public event Action<int, string> Picked;
     public event Action<string> Stored;
@@ -23,6 +25,7 @@ public class NamePanel : MonoBehaviour
     RectTransform root; CanvasGroup group; Image[] rowBg = new Image[3]; Text[] rowText = new Text[3]; Image btnBg, btnFrame; Text btnText;
     RectTransform rename;
     string[] cands = new string[0]; int sel = -1; float pressT = -1;
+    bool finalChoices;
     public bool IsOpen { get; private set; }
     public int Selected => sel;
     public bool Confirming => IsOpen && pressT >= 0;
@@ -64,8 +67,9 @@ public class NamePanel : MonoBehaviour
     }
     static Text Line(Text t) { t.gameObject.AddComponent<LayoutElement>().preferredHeight = t.fontSize * 1.4f; return t; }
 
-    public void Open(string[] candidates)
+    public void Open(string[] candidates, bool finalChoices = false)
     {
+        this.finalChoices = finalChoices;
         Build(); cands = candidates ?? new string[0]; sel = -1; pressT = -1; IsOpen = true;
         for (int i = 0; i < 3; i++) { rowText[i].text = i < cands.Length ? $"{i + 1}. {cands[i]}" : ""; rowBg[i].gameObject.SetActive(i < cands.Length); }
         Refresh(); UiBits.SetAlpha(group, 1);
@@ -89,7 +93,14 @@ public class NamePanel : MonoBehaviour
 
     void Refresh()
     {
-        for (int i = 0; i < 3; i++) { bool on = i == sel; rowBg[i].color = on ? Color.white : new Color(1, 1, 1, 0); rowText[i].color = on ? blue : Color.white; }
+        Color normal = finalChoices ? finalChoiceColor : Color.white;
+        Color selected = finalChoices ? finalSelectedColor : blue;
+        for (int i = 0; i < rowText.Length; i++)
+        {
+            bool on = i == sel;
+            rowBg[i].color = on ? Color.white : new Color(1, 1, 1, 0);
+            rowText[i].color = on ? selected : normal;
+        }
         bool can = sel >= 0, pressed = pressT >= 0;
         btnBg.color = pressed ? Color.white : new Color(1, 1, 1, 0);
         btnFrame.color = can ? Color.white : disabled; btnText.color = pressed ? blue : can ? Color.white : disabled;

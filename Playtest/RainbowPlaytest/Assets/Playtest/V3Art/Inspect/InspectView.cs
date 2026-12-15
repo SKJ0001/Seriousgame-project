@@ -265,7 +265,7 @@ public class InspectView : MonoBehaviour
 
         if (NeedsName && !earthEye) {
             if (namePanel.IsOpen) return;
-            namePanel.Open(DisplayCandidates());
+            namePanel.Open(DisplayCandidates(), finalChoices: Current == "HookOld" || Current == "DrownedHead");
             if (previewIndex >= 0) namePanel.Select(previewIndex);
         }
         else
