@@ -6075,7 +6075,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d7c21c3bd5a2549b1b2de23baf7d6d5a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.FirstPlay
-  approachSeconds: 8
+  eyeArm: {fileID: 3112704527739061774, guid: ef4f6ca791575793b4a6113f4aa805ae, type: 3}
+  gripPair: {fileID: 8197284285572289165, guid: bccac86abd8158ff85336144ddd31889, type: 3}
+  wetTrace: {fileID: 8248368008449078791, guid: 21873caeb12e5de1be828c75bd7bca2a, type: 3}
+  reachSeconds: 0.65
+  staticSeconds: 3
+  staticInterval: 0.65
+  glimpseSeconds: 1.5
+  riseEyeSeconds: 4
+  finalHold: 3
+  fadeSeconds: 1.2
   book: {fileID: 963148459}
   tutorial: {fileID: 963148458}
   hint: {fileID: 963148457}

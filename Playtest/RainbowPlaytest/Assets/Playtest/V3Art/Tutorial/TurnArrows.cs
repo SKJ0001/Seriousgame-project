@@ -61,7 +61,8 @@ public class TurnArrows : MonoBehaviour
 
     void OnEnable() { I = this; }
     void OnDisable() { if (I == this) I = null; PointerInBand = false; }
-    void Start() { if (view) yawFrom = yawTo = view.eulerAngles.y; }
+    void Start() => AlignToView();
+    public void AlignToView() { if (view) yawFrom = yawTo = view.eulerAngles.y; }
 
     void Update()
     {

@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using Art = Rainbow.Playtest.V3Art;
 
@@ -14,7 +13,7 @@ namespace Rainbow.Playtest
             new[]{"HookOld","DrownedHead"}
         };
         int groupIndex = -1;
-        [SerializeField] float approachSeconds = 8f;
+        const int HandGroup = 3;
 
         void NextGroup()
         {
@@ -22,12 +21,14 @@ namespace Rainbow.Playtest
             string[] ids = Groups[++groupIndex];
             var props = lens.parent;
             var forward = Vector3.ProjectOnPlane(real.transform.forward,Vector3.up).normalized;
-            float radius = groupIndex == Groups.Length-1 ? 3.35f : 5.1f;
+            bool lastPair = groupIndex == Groups.Length - 1;
+            float radius = lastPair ? 3.35f : 5.1f;
             floating.Clear();
             rise = 0;
             for (int i = 0; i < ids.Length; i++)
             {
                 string id = ids[i];
+                if (lastPair) words.Name(id, words.Candidates(id)[0]);
                 var item = props.Find(id);
                 if (!item)
                 {
@@ -48,57 +49,20 @@ namespace Rainbow.Playtest
 
         void FinishGroup()
         {
-            if (groupIndex == Groups.Length-1)
+            if (groupIndex == HandGroup && !book.Has("WebbedHandGrown"))
             {
-                stage = Stage.FinalReview;
-                tutorial.Show("내가 건진 것들을 다시 한번 보자.", "Tab");
+                stage = Stage.HandReview;
+                tutorial.Show("도감에서 물갈퀴 손을 다시 보세요.", "Tab");
+                return;
             }
-            else NextGroup();
-        }
-
-        void BeginApproach()
-        {
-            stage = Stage.Approach;
+            if (groupIndex == Groups.Length - 1)
+            {
+                stage = Stage.Funeral;
+                Guide(Art.TutorialWindow.Step.E2_CheckCorpse);
+                return;
+            }
             tutorial.Clear();
-            surface.keys = false;
-            surface.SetNear(false);
-            StartCoroutine(Approach());
-        }
-
-        IEnumerator Approach()
-        {
-            Vector3 eye = surface.eye;
-            for (float t=0; t<approachSeconds; t+=Time.deltaTime)
-            {
-                float strength = Mathf.SmoothStep(.002f,.033f,t/approachSeconds);
-                surface.eye = eye + new Vector3(Mathf.Sin(t*23),Mathf.Sin(t*19),0)*strength;
-                yield return null;
-            }
-            surface.eye = eye;
-            while (cover.Playing) yield return null;
-            var ending = FindAnyObjectByType<Art.EndingSequence>();
-            ending.right = right;
-            ending.follow = new[]{text};
-            // E1 동안은 두 눈을 계속 갈아 끼울 수 있다.
-            ending.Phase += phase => {
-                if (phase == "E4" && title) {
-                    emptyRaft = true;
-                    title.gameObject.SetActive(true);
-                    PoseTitle();
-                }
-                if (phase == "E2") {
-                    turns.active = false;
-                    turns.enabled = surface.enabled = bag.enabled = hook.enabled = false;
-                    bag.bag.gameObject.SetActive(false);
-                    hook.hook.gameObject.SetActive(false);
-                    turns.left.enabled = turns.right.enabled = false;
-                    stage = Stage.Ending;
-                    hint.Show(false);
-                    audioSource.PlayOneShot(surfaceSound);
-                }
-            };
-            ending.disableDuring = System.Array.Empty<Behaviour>();
-            ending.Play();
+            NextGroup();
         }
     }
 }

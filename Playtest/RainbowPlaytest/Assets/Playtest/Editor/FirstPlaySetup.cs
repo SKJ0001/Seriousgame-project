@@ -38,6 +38,9 @@ namespace Rainbow.Playtest
             flow.hint = ui.GetComponentInChildren<Art.SpaceHint>(true);
             flow.titleMesh = AssetDatabase.LoadAssetAtPath<Mesh>("Assets/Playtest/Data/Story/TideTitle.asset");
             flow.titleMaterial = AssetDatabase.LoadAssetAtPath<Material>("Assets/Playtest/Data/PolishArt/LowPoly.mat");
+            flow.eyeArm = Load<GameObject>("Ending/Poses/ReachArmEyeCover.prefab").GetComponent<Art.ReachEyePose>();
+            flow.gripPair = Load<GameObject>("Ending/Poses/ReachArmGripPair.prefab").GetComponent<Art.CorpseDragPose>();
+            flow.wetTrace = Load<GameObject>("Ending/G2_WetTrace.prefab");
             flow.arrow = Load<Texture2D>("Tutorial/ui_turn_arrow.png");
             EditorSceneManager.SaveScene(scene, "Assets/Playtest/Scenes/FirstPlay.unity");
         }

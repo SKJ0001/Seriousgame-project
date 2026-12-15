@@ -5,11 +5,11 @@
 ## 현재 상태
 
 - 갱신일 2026-12-15
-- 다음 작업 C — FirstPlay.Story.cs의 FinishGroup에서 5단계 전부 보관과 자란 손 확인을 함께 기다리도록 한다. 이어서 마지막 건짐 순서와 E2~G를 연결한다.
-- 상태 A 완료 / B 완료 / C 대기 / D 대기 / E 대기
+- 다음 작업 D — FirstPlay.unity로 별도 WebGL 후보를 만든다. Playtest/V3/Build Web playtest의 출력은 Builds/FirstPlay-V3-Web이다. 브라우저에서 양쪽 결말과 재시작·입력·화면·소리를 확인한다.
+- 상태 A 완료 / B 완료 / C 완료 / D 대기 / E 대기
 - 기준 브랜치 codex/v2-first-play. 시작 시 실제 브랜치와 변경 내역을 다시 확인한다.
 - 실행은 Unity 6000.6.8f1에서 RainbowPlaytest/Assets/Playtest/Scenes/FirstPlay.unity로 한다. 재생성은 Playtest/V3/Build first play 메뉴를 쓴다. Builds/FirstPlay-A-Web은 A 검증용이고 기존 ZIP은 구버전이다.
-- 미검증 범위는 C~E다. 5단계 손 확인, 갈고리 다음 머리 건짐, E2 복귀와 두 엔딩은 C에서 연결한다. D에서 URP의 FSR 업스케일링 경고와 웹 화면·소리를 확인한다. B의 에디터 백그라운드 재생에서 FMOD 출력 경고가 있었다.
+- 미검증 범위는 D~E다. B·C 에디터 백그라운드 재생에서 FMOD 출력 경고가 있었다. D에서 실제 브라우저 소리와 URP의 FSR 업스케일링 경고를 확인한다.
 - 남은 외부 정보 기존 itch.io 게임 주소는 배포 전에 확인한다. A~D를 시작하는 데 필요하지 않다.
 
 ## 단계별 전달 기록
@@ -21,7 +21,8 @@
 - B — 완료(2026-12-15). FirstPlay, InspectView, NamePanel, CorpseDress, StarReveal을 변경했다. Unity Play에서 12개 첫 보관과 재명명, 취소, 모델·끈 부착과 해제, 별 컷과 양안 복귀, 머리를 건지는 순간의 잠금을 확인했다. 상세는 docs/PROGRESS.md의 B 검증에 있다.
   - C에서 손 칸을 처음 열 때 `book.Replace("WebbedHand", "WebbedHandGrown")`를 호출한다. 열린 칸을 바꾸면 Selected가 자란 손 ID로 다시 호출되므로 원래 손 ID의 선택 처리는 거기서 반환한다. 자란 손을 표시한 시점에 확인 여부를 기록한다. book.Has는 교체 후 자란 손 ID로 조회한다. 두 모델은 이름·후보 순서·장식 한 자리를 공유한다.
   - 머리의 hook.onPulledIn에서 inspect.LockRenaming()을 호출한다. inspect.RenamingLocked로 잠금을 조회할 수 있다. C에서 머리가 마지막이도록 건짐 순서를 보장하고, E5에서 Art.CorpseDress.I.AllCorrect로 분기한다. Count는 현재 개수이고 StarReveal은 처음 완성한 순간 한 번 재생한다.
-- C — 대기
+- C — 완료(2026-12-15). Assets/Playtest의 Scripts/FirstPlay.cs, FirstPlay.Story.cs, FirstPlay.Ending.cs, Editor/FirstPlaySetup.cs, Scenes/FirstPlay.unity, V3Art/Sea/Underwater.cs와 V3Art/Tutorial/TurnArrows.cs를 변경했다. Unity Play에서 손 먼저·아기 먼저·손 마지막, 자란 손 확인 전 대기, 갈고리 보관 뒤 마지막 머리 회수와 E2의 S→W 복귀를 확인했다. 머리 직전 도감에서 12→11개로 바꾸면 F, 11→12개로 바꾸면 G였다. E4 오른눈 암전과 E5 교차, 양쪽 결말의 뗏목과 클릭 재시작까지 검사했다. 검증 방법은 docs/PROGRESS.md의 C 기록에 있다.
+  - D는 위 씬에서 웹 후보를 빌드한다. 기존 Builds/FirstPlay-Web, Builds/FirstPlay-A-Web과 ZIP은 구버전이다. C에서 새 웹 빌드나 ZIP은 만들지 않았다. G의 빈자리는 A/D와 W/S로 둘러볼 수 있다. 결말의 마지막 원경은 기본 3초다.
 - D — 대기
 - E — 대기
 

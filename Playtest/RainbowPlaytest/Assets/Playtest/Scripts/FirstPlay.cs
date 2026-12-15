@@ -21,9 +21,8 @@ namespace Rainbow.Playtest
         const float RiseDepth = -2.3f, FloatingHeight = .065f;
         const float FirstDistance = 4.7f, FirstOffset = .45f;
         Transform title;
-        bool emptyRaft;
         AudioSource audioSource;
-        enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Check, Journal, Collect, FinalReview, Approach, Ending }
+        enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Check, Journal, Collect, HandReview, Funeral, Ending, Finished }
         Stage stage;
         const float SurfaceZoomFov = 30f; // 20.2°에서 쓰던 광학 배율의 약 2/3
         Camera real, text;
@@ -92,12 +91,14 @@ namespace Rainbow.Playtest
             bag.Open += ToggleBook;
             book.Selected += item => {
                 if (item == null) inspect.Close();
+                else if (item == "WebbedHand") book.Replace(item, "WebbedHandGrown");
                 else inspect.Open(item, real);
             };
             book.Closed += () => {
                 inspect.Close();
                 if (stage == Stage.Journal) NextGroup();
-                else if (stage == Stage.FinalReview) BeginApproach();
+                else if (stage == Stage.HandReview) FinishGroup();
+                else if (stage == Stage.Funeral) Guide(Art.TutorialWindow.Step.E2_CheckCorpse);
             };
             hook.onPulledIn += item => {
                 if (!item) return;
@@ -131,7 +132,7 @@ namespace Rainbow.Playtest
                 copy.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                 copy.AddComponent<MeshRenderer>().sharedMaterials = rend.sharedMaterials;
                 if (sea) words.TagSea(copy, inspect.textSurface, rend.sharedMaterial);
-                else words.Tag(copy, inspect.textSurface, Mathf.Clamp(rend.bounds.extents.magnitude * .08f,.008f,1.2f));
+                else words.Tag(copy, inspect.textSurface, tag == "PlayerBody" ? PlayerGlyph : Mathf.Clamp(rend.bounds.extents.magnitude * .08f,.008f,1.2f));
             }
         }
 
@@ -143,6 +144,7 @@ namespace Rainbow.Playtest
             text.cullingMask = 1<<31;
             text.GetUniversalAdditionalCameraData().SetRenderer(3);
             text.clearFlags = CameraClearFlags.SolidColor;
+            if (Art.Underwater.I) Art.Underwater.I.textCam = text;
             surface.follow = new[]{text};
             Art.StarReveal.I.follow = surface.follow;
             target = new RenderTexture(Mathf.RoundToInt(480f*Screen.width/Screen.height),480,24);
@@ -187,7 +189,7 @@ namespace Rainbow.Playtest
 
         void ToggleBook()
         {
-            if (Art.StarReveal.I.Playing || stage < Stage.Journal || stage > Stage.FinalReview || surface.Leaning ||
+            if (Art.StarReveal.I.Playing || stage < Stage.Journal || stage > Stage.Funeral || surface.Leaning ||
                 hook.state != Art.HookThrow.State.Hold || cover.Playing || worldLens.Busy) return;
             if (book.IsOpen) { book.Close(); return; }
             if (inspect.IsOpen) return;
@@ -198,7 +200,7 @@ namespace Rainbow.Playtest
 
         void UpdateView()
         {
-            if (stage < Stage.Surface || stage >= Stage.Approach || turns.Turning ||
+            if (stage < Stage.Surface || stage >= Stage.Ending || turns.Turning ||
                 hook.state != Art.HookThrow.State.Hold) return;
 
             // 안내는 실제로 해당 시야에 도달한 뒤 넘긴다.
@@ -208,13 +210,17 @@ namespace Rainbow.Playtest
                     tutorial.Clear();
                     tutorial.Show("한 단계씩 내려가 빈사람을 보세요.", "S");
                 }
-                if ((stage == Stage.Surface || stage == Stage.Check) && surface.Down && !lookedDown) {
+                if ((stage == Stage.Surface || stage == Stage.Check || stage == Stage.Funeral) && surface.Down && !lookedDown) {
                     lookedDown = true;
                     tutorial.Clear();
                     tutorial.Show("고개를 들어 원래 시야로 돌아오세요.", "W");
                 }
                 if (surface.Level == 0 && lookedDown) {
                     lookedDown = false;
+                    if (stage == Stage.Funeral) {
+                        StartCoroutine(PlayEnding());
+                        return;
+                    }
                     if (stage == Stage.Check) {
                         stage = Stage.Journal;
                         bag.keys = true;
@@ -279,7 +285,10 @@ namespace Rainbow.Playtest
             } else if (item == bottle.name && stage == Stage.Bottle) {
                 stage = Stage.Check;
                 tutorial.Show(Art.TutorialWindow.Step.B7a_CheckCorpse);
-            } else if (stage == Stage.Collect && floating.Count == 0) FinishGroup();
+            } else if (stage == Stage.Collect) {
+                if (item == "HookOld") Art.Highlight.Set(floating[0].gameObject, true);
+                if (floating.Count == 0) FinishGroup();
+            }
         }
         void Update()
         {
@@ -287,9 +296,17 @@ namespace Rainbow.Playtest
                 if (Art.RbInput.Click) StartCoroutine(Opening());
                 return;
             }
-            if (stage == Stage.Ending || inspect.IsOpen || book.IsOpen || Art.StarReveal.I.Playing) return;
+            if (stage == Stage.Finished) {
+                if (Art.RbInput.Click) UnityEngine.SceneManagement.SceneManager.LoadScene(gameObject.scene.path);
+                return;
+            }
+            if (stage == Stage.Ending) {
+                if (turns.active) LookFromDeck();
+                return;
+            }
+            if (inspect.IsOpen || book.IsOpen || Art.StarReveal.I.Playing) return;
             UpdateView();
-            if (stage < Stage.Lens || cover.Playing || worldLens.Busy) return;
+            if (stage == Stage.Ending || stage < Stage.Lens || cover.Playing || worldLens.Busy) return;
             if (stage >= Stage.Swap && hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.Space)) {
                 audioSource.PlayOneShot(lensSound);
                 bool lower = !words.lowerEye;
@@ -311,7 +328,7 @@ namespace Rainbow.Playtest
                 rise = Mathf.MoveTowards(rise,1,Time.deltaTime/riseSeconds);
                 foreach (var item in floating) SetDepth(item, Mathf.Lerp(RiseDepth,FloatingHeight,rise));
                 if (rise == 1) {
-                    foreach (var item in floating) Art.Highlight.Set(item.gameObject,true);
+                    foreach (var item in floating) Art.Highlight.Set(item.gameObject, CanCatch(item));
                     audioSource.PlayOneShot(surfaceSound);
                     if (stage == Stage.Lens) Guide(Art.TutorialWindow.Step.A5_Catch);
                 }
@@ -325,6 +342,7 @@ namespace Rainbow.Playtest
             float closest = float.PositiveInfinity;
             foreach (var item in floating)
             {
+                if (!CanCatch(item)) continue;
                 item.GetComponentsInChildren(false, aimRenderers);
                 foreach (var r in aimRenderers)
                 {
@@ -342,6 +360,7 @@ namespace Rainbow.Playtest
                 float nearest = hook.catchRadius;
                 foreach (var item in floating)
                 {
+                    if (!CanCatch(item)) continue;
                     float distance = Vector3.Distance(point,item.position);
                     if (!aimed && valid && distance <= nearest && (!LargeTarget(item) || distance <= hook.catchRadius * .25f)) { nearest = distance; hit = item; }
                 }
@@ -350,12 +369,13 @@ namespace Rainbow.Playtest
                 if (hit) tutorial.Clear();
             }
         }
+        bool CanCatch(Transform item) => item.name != "DrownedHead" || book.Has("HookOld");
         static bool LargeTarget(Transform item) => item.name == "FloatBuoy" || item.name == "TinBox";
         void PoseTitle()
         {
             const float depth = .40f;
             float width = Mathf.Min(.67f, .95f / real.aspect);
-            var origin = real.ViewportToWorldPoint(new Vector3(.5f, emptyRaft ? .73f : .57f, depth));
+            var origin = real.ViewportToWorldPoint(new Vector3(.5f, .57f, depth));
             title.position = origin;
             title.localScale = Vector3.one * (2 * depth * Mathf.Tan(real.fieldOfView * Mathf.Deg2Rad * .5f) * real.aspect * width / titleMesh.bounds.size.x);
             float tick = Mathf.Floor(Time.unscaledTime * 8) / 8;
@@ -364,11 +384,11 @@ namespace Rainbow.Playtest
         void LateUpdate() { if (title && title.gameObject.activeSelf) PoseTitle(); if (text && words) text.backgroundColor = words.lowerEye ? words.paperLow : words.paper; }
         void OnGUI()
         {
-            if (stage != Stage.Title) return;
+            if (stage != Stage.Title && stage != Stage.Finished) return;
             var style = new GUIStyle(GUI.skin.label) { font=tutorial.font, alignment=TextAnchor.MiddleCenter, fontSize=Mathf.RoundToInt(Screen.height*.0275f) };
             style.normal.textColor = Color.white;
 
-            GUI.Label(new Rect(0,Screen.height*.53f,Screen.width,Screen.height*.1f),"클릭하여 시작",style);
+            GUI.Label(new Rect(0,Screen.height*.53f,Screen.width,Screen.height*.1f),stage == Stage.Title ? "클릭하여 시작" : "클릭하여 다시 시작",style);
         }
         void OnDestroy() { if (target) { if (text) text.targetTexture=null; target.Release(); Destroy(target); } }
     }

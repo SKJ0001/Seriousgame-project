@@ -39,7 +39,7 @@ public class Underwater : MonoBehaviour
     public static float Depth { get; private set; }     // 카메라 깊이(m, 물 위면 0 이하)
     public static Underwater I;
 
-    Color camBg0, textBg0; bool saved;
+    Color camBg0, textBg0; bool saved, textSubmerged;
     VolumeComponent psx; Type psxType; object fog0, ign0, col0, den0;
 
     void Awake() { I = this; }
@@ -59,30 +59,46 @@ public class Underwater : MonoBehaviour
         I = this;   // 에디터 렌더(Awake 없음)에서도
         Depth = seaLevel - cam.transform.position.y;
         bool under = Depth > -waveMargin;
-        if (!under) { Restore(); return; }
-        if (!saved) Save();
-        Active = true;
-        var c = RealColor();
-        var sea = Lin(Color.Lerp(shallow, deep, T() * 0.65f)); sea.w = 1;
-        Shader.SetGlobalVector("_UwSea", sea);   // 올려다본 수면 바깥쪽 물빛(깊어도 조금 덜 어둡게)
-        Shader.SetGlobalFloat("_UwOn", 1); Shader.SetGlobalFloat("_UwDark", TextDark());
-        Shader.SetGlobalFloat("_UwDensity", textDensity); Shader.SetGlobalFloat("_UwLight", ceilingLight);
-        if (psx) { Set("EnableFog", true); Set("IgnoreSkybox", false); Set("FogColor", c); Set("FogDensity", Mathf.Clamp01(density)); }
-        cam.backgroundColor = c;
-        foreach (var r in hideUnder) if (r) r.enabled = false;
-        if (textCam && textCam != cam)
+        if (under)
         {
-            Color paper = Shader.GetGlobalVector("_TxPaper");
-            if (QualitySettings.activeColorSpace == ColorSpace.Linear) paper = paper.gamma;
-            textCam.backgroundColor = paper * TextDark();
+            if (!saved) Save();
+            var c = RealColor();
+            var sea = Lin(Color.Lerp(shallow, deep, T() * 0.65f)); sea.w = 1;
+            Shader.SetGlobalVector("_UwSea", sea);
+            if (psx) { Set("EnableFog", true); Set("IgnoreSkybox", false); Set("FogColor", c); Set("FogDensity", Mathf.Clamp01(density)); }
+            cam.backgroundColor = c;
+            foreach (var r in hideUnder) if (r) r.enabled = false;
         }
-        if (RightEyeWords.I) RightEyeWords.I.SetUnder(true);
+        else RestoreReal();
+        Active = under;
+
+        // 뽑힌 눈이 먼저 수면을 통과해도 왼쪽 안개와 하늘은 그대로 둔다.
+        float eyeDepth = textCam ? seaLevel - textCam.transform.position.y : Depth;
+        bool eyeUnder = eyeDepth > -waveMargin;
+        Shader.SetGlobalFloat("_UwOn", eyeUnder ? 1 : 0);
+        if (RightEyeWords.I) RightEyeWords.I.SetUnder(eyeUnder);
+        if (eyeUnder)
+        {
+            float dark = Mathf.Lerp(textShallow, textDeep, Mathf.Clamp01(eyeDepth / Mathf.Max(deepAt, .01f)));
+            Shader.SetGlobalFloat("_UwDark", dark);
+            Shader.SetGlobalFloat("_UwDensity", textDensity);
+            Shader.SetGlobalFloat("_UwLight", ceilingLight);
+            if (textCam && textCam != cam)
+            {
+                if (!textSubmerged) textBg0 = textCam.backgroundColor;
+                Color paper = Shader.GetGlobalVector("_TxPaper");
+                if (QualitySettings.activeColorSpace == ColorSpace.Linear) paper = paper.gamma;
+                textCam.backgroundColor = paper * dark;
+            }
+        }
+        else if (textSubmerged && textCam && textCam != cam) textCam.backgroundColor = textBg0;
+        textSubmerged = eyeUnder;
     }
 
     void Save()
     {
         saved = true;
-        camBg0 = cam.backgroundColor; if (textCam) textBg0 = textCam.backgroundColor;
+        camBg0 = cam.backgroundColor;
         var vol = FindObjectsByType<Volume>().FirstOrDefault(v => v.isGlobal && v.sharedProfile);
         psxType = typeof(ColbyO.VNTG.PSX.PSXEffectSettings);
         psx = null;
@@ -96,12 +112,17 @@ public class Underwater : MonoBehaviour
     public void Restore()
     {
         Shader.SetGlobalFloat("_UwOn", 0); Active = false;
+        if (RightEyeWords.I) RightEyeWords.I.SetUnder(false);
+        if (textSubmerged && textCam && textCam != cam) textCam.backgroundColor = textBg0;
+        textSubmerged = false;
+        RestoreReal();
+    }
+    void RestoreReal()
+    {
         if (!saved) return; saved = false;
         if (cam) cam.backgroundColor = camBg0;
-        if (textCam) textCam.backgroundColor = textBg0;
         if (psx) { Set("EnableFog", fog0); Set("IgnoreSkybox", ign0); Set("FogColor", col0); Set("FogDensity", den0); }
         foreach (var r in hideUnder) if (r) r.enabled = true;
-        if (RightEyeWords.I) RightEyeWords.I.SetUnder(false);
     }
     VolumeParameter P(string f) { var p = psxType.GetField(f)?.GetValue(psx) as VolumeParameter; if (p != null) p.overrideState = true; return p; }
     object Get(string f) { var p = P(f); return p?.GetType().GetProperty("value").GetValue(p); }
