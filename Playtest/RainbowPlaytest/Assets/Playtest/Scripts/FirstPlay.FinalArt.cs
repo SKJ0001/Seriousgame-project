@@ -8,8 +8,8 @@ namespace Rainbow.Playtest
 {
     public partial class FirstPlay
     {
-        [Header("아트 v6.8 · 장례 연출")]
-        [SerializeField] bool useFinalArt = true;
+        const string FinalArtPath = "FinalArt68/SurfaceV2";
+        [SerializeField, HideInInspector] SurfaceV2 finalArtPrefab;
         SurfaceV2 shots;
         bool showingArt;
         Material seaOil, lensRim;
@@ -18,12 +18,22 @@ namespace Rainbow.Playtest
         readonly List<Renderer> hiddenWorld = new();
         readonly List<Light> hiddenLights = new();
 
+        // The saved scene references the prefab directly. Older scenes and the scene
+        // builder can resolve the same root component without an Inspector setting.
+        public void ResolveFinalArt()
+        {
+            if (finalArtPrefab) return;
+            var prefab = Resources.Load<GameObject>(FinalArtPath);
+            if (prefab && prefab.TryGetComponent(out finalArtPrefab)) return;
+
+            enabled = false;
+            throw new MissingReferenceException(
+                $"FirstPlay requires Resources/{FinalArtPath}.prefab with SurfaceV2 on its root.");
+        }
+
         void PrepareArt()
         {
-            if (!useFinalArt) return;
-            var asset = Resources.Load<SurfaceV2>("FinalArt68/SurfaceV2");
-            if (!asset) { Debug.LogWarning("FinalArt68 missing. Using FirstPlay art."); return; }
-            shots = Instantiate(asset);
+            shots = Instantiate(finalArtPrefab);
             shots.Bind(funeral);
             seaOil = new Material(shots.oilSource);
             lensRim = new Material(shots.navy);
