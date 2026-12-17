@@ -1,0 +1,65 @@
+name: Unity PR tests
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unity:
+    name: FirstPlay Unity tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check CI license
+        shell: bash
+        env:
+          HAS_LOGIN: ${{ secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+          HAS_LICENSE: ${{ secrets.UNITY_LICENSE != '' || secrets.UNITY_SERIAL != '' }}
+        run: |
+          if [[ "$HAS_LOGIN" != true || "$HAS_LICENSE" != true ]]; then
+            echo "::error::Add UNITY_EMAIL, UNITY_PASSWORD and either UNITY_LICENSE or UNITY_SERIAL to Actions secrets."
+            exit 1
+          fi
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Run Unity editor and title-scene tests
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          cliVersion: v0.1.82
+          projectPath: Playtest/RainbowPlaytest
+          customImage: unityci/editor:ubuntu-6000.6.8f1-base-3.2.2
+          testMode: EditMode
+          customParameters: -assemblyNames FirstPlayTests
+          coverageEnabled: false
+          githubToken: ''
+          artifactsPath: artifacts
+      - name: Require both test results
+        shell: python
+        run: |
+          import pathlib
+          import xml.etree.ElementTree as ET
+
+          expected = {"FirstPlayTests.SceneUsesFinalArtAndAllThirtySixChoices",
+                      "FirstPlayTests.FirstPlayStartsAtTitle"}
+          passed = set()
+          for report in pathlib.Path("artifacts").rglob("*.xml"):
+              for case in ET.parse(report).iter("test-case"):
+                  if case.get("result") == "Passed":
+                      passed.add(case.get("fullname"))
+          if expected - passed:
+              raise SystemExit(f"Missing passing tests: {sorted(expected - passed)}")
