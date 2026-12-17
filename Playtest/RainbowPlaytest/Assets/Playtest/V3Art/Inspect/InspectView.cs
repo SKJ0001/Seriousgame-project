@@ -111,6 +111,7 @@ public class InspectView : MonoBehaviour
         hooked = true;
         namePanel.RenameRequested += BeginRename;
         namePanel.Picked += OnPicked;
+        namePanel.Previewed += word => { if (funeralInspection && MonocleWorn && NeedsName) W.Preview(Current, word); };
         namePanel.Stored += OnStored;
     }
 
@@ -154,6 +155,10 @@ public class InspectView : MonoBehaviour
     }
 
     bool funeralInspection;
+    [NonSerialized] public FuneralContent funeralContent;
+    FuneralContent.Choice[] funeralChoices;
+    public event Action<FuneralContent.Choice> FuneralNamed;
+    public bool WaitingForDrag => funeralInspection && deferNaming && NeedsName;
     public bool MonocleWorn { get; private set; }
 
     public void OpenFuneral(string itemId, bool monocleWorn)
@@ -161,7 +166,8 @@ public class InspectView : MonoBehaviour
         funeralInspection = true;
         MonocleWorn = monocleWorn;
         canSwap = true;
-        deferNaming = true; // 장례 3에서 선택 번호를 확정할 때까지 기존 도감 입력을 잠근다.
+        funeralChoices = funeralContent.ChoicesFor(itemId);
+        deferNaming = itemId == funeralContent.ItemIds[0];
         Open(itemId);
     }
 
@@ -173,7 +179,7 @@ public class InspectView : MonoBehaviour
         Hook();
         reviewCamera = worldCamera;
         Load(it);
-        NeedsName = W && !NotebookView.AnyOpen && W.Candidates(it.name).Length > 0;
+        NeedsName = funeralInspection || W && !NotebookView.AnyOpen && W.Candidates(it.name).Length > 0;
         previewIndex = -1;
         Show(!reviewCamera);
         IsOpen = AnyOpen = true;
@@ -227,10 +233,20 @@ public class InspectView : MonoBehaviour
         // 화면 높이(세로 화각)의 fill배쯤에 물건 지름이 들어오게
         distance = it.radius / Mathf.Sin(camReal.fieldOfView * 0.5f * Mathf.Deg2Rad) * fill;
     }
-    GameObject Copy(Item it, int layer, Material only)
+    public void ShowWashedModel(GameObject named)
+    {
+        goReal.SetActive(false);
+        goText.SetActive(false);
+        DestroyNow(goReal);
+        DestroyNow(goText);
+        goReal = Copy(cur, L_REAL, null, named);
+        goText = Copy(cur, L_TEXT, mText, named);
+    }
+    GameObject Copy(Item it, int layer, Material only, GameObject named = null)
     {
         var slot = funeralArt ? funeralArt.Find(it.name) : null;
-        var model = slot == null ? it.prefab : (only ? slot.InteriorModel : slot.ShellModel);
+        var model = named;
+        if (!model && slot != null) model = only ? slot.InteriorModel : slot.ShellModel;
         var g = Instantiate(model ? model : it.prefab, pivot, false); g.name = it.name + (only ? "_Text" : "_Real");
         g.transform.localPosition = -it.center; g.transform.localRotation = Quaternion.identity;
         foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
@@ -285,6 +301,8 @@ public class InspectView : MonoBehaviour
         {
             MonocleWorn = !MonocleWorn;
             ApplyEye();
+            if (NeedsName) W.Preview(Current, "");
+            NameStep();
             EyeChanged?.Invoke();
             return;
         }
@@ -301,6 +319,15 @@ public class InspectView : MonoBehaviour
     void NameStep()
     {
         if (!namePanel || cur == null || deferNaming) return;
+        if (funeralInspection)
+        {
+            if (!MonocleWorn || !NeedsName) namePanel.Close();
+            else if (!namePanel.IsOpen)
+            {
+                namePanel.Open(Array.ConvertAll(funeralChoices, choice => choice.name), funeral: true, selectedIndex: previewIndex);
+            }
+            return;
+        }
         namePanel.ShowRename(CanRename && !NeedsName);
         if (!reviewCamera && waitForTurn && !turnedSent) return;
 
@@ -323,6 +350,16 @@ public class InspectView : MonoBehaviour
     }
     void OnStored(string word)
     {
+        if (funeralInspection)
+        {
+            if (!IsOpen || !NeedsName || !MonocleWorn || previewIndex < 0) return;
+            var choice = funeralChoices[previewIndex];
+            NeedsName = false;
+            canSwap = false;
+            W.Name(Current, choice.name);
+            FuneralNamed?.Invoke(choice);
+            return;
+        }
         if (IsOpen && NeedsName && !earthEye && (!reviewCamera || CanRename)) Finish(word);
     }
     void Finish(string word)
@@ -376,6 +413,7 @@ public class InspectView : MonoBehaviour
     void Update()
     {
         if (!IsOpen) return;
+        if (funeralInspection && !NeedsName) return;
         float yaw = 0, pitch = 0;
         var t = camReal.transform; var before = rot;
         if (Drag)
@@ -387,6 +425,7 @@ public class InspectView : MonoBehaviour
             dragging = true; lastMouse = m;
         }
         else dragging = false;
+        float draggedAngle = Quaternion.Angle(before, rot);
         if (RotateLeft) yaw += 90 * Time.deltaTime;
         if (RotateRight) yaw -= 90 * Time.deltaTime;
         if (RotateUp) pitch += 90 * Time.deltaTime;
@@ -396,7 +435,15 @@ public class InspectView : MonoBehaviour
         if (RbInput.Down(KeyCode.R)) { rot = Quaternion.Euler(restEuler); dist = distance; }
         if (canSwap && RbInput.Down(KeyCode.Space) && (!namePanel || !namePanel.Confirming)) SwapEye();
         ApplyPose();
-        if (!turnedSent && (turned += Quaternion.Angle(before, rot)) > turnedAngle) { turnedSent = true; Turned?.Invoke(Current); NameStep(); }
+        if (!funeralInspection) turned += Quaternion.Angle(before, rot);
+        else if (MonocleWorn) turned += draggedAngle;
+        if (!turnedSent && turned > turnedAngle)
+        {
+            turnedSent = true;
+            if (funeralInspection) deferNaming = false;
+            Turned?.Invoke(Current);
+            NameStep();
+        }
         // 후보가 없는 물건만 패널 없이 보관한다.
         bool panel = namePanel && namePanel.IsOpen;
         if (!funeralInspection && !NotebookView.AnyOpen && !earthEye && !panel && !NeedsName && (RbInput.Down(KeyCode.Return) || RbInput.Down(KeyCode.KeypadEnter) || RbInput.Down(KeyCode.Escape)))

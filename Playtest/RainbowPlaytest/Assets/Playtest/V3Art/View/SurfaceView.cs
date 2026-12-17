@@ -52,6 +52,14 @@ public class SurfaceView : MonoBehaviour
     void OnEnable() { I = this; if (!cam) cam = GetComponent<Camera>(); }
     void OnDisable() { if (I == this) I = null; }
 
+    [NonSerialized] public float observationPan;
+
+    public void ReturnFacingCorpse()
+    {
+        baseYaw = downYaw;
+        SetDown(false);
+    }
+
     public void SetNear(bool on) => SetLevel(on ? 1 : 0);
     public void SetDown(bool on) => SetLevel(on ? -1 : 0);
     public void SetLevel(int to)
@@ -79,7 +87,7 @@ public class SurfaceView : MonoBehaviour
         else
         {
             float d = -s;
-            cam.transform.SetPositionAndRotation(eye + q * downOffset * d, Quaternion.Euler(Mathf.Lerp(farPitch, downPitch, d), yaw, 0));
+            cam.transform.SetPositionAndRotation(eye + q * (downOffset + Vector3.right * observationPan) * d, Quaternion.Euler(Mathf.Lerp(farPitch, downPitch, d), yaw, 0));
             cam.fieldOfView = Mathf.Lerp(farFov, downFov, d);
         }
         foreach (var c in follow) if (c) { c.transform.SetPositionAndRotation(cam.transform.position, cam.transform.rotation); c.fieldOfView = cam.fieldOfView; }
@@ -110,7 +118,7 @@ public class SurfaceView : MonoBehaviour
         if (haveBase)
         {
             yaw = faceCorpse ? Mathf.LerpAngle(baseYaw, downYaw, Mathf.Max(0, -s)) : baseYaw;
-            if (level >= 0 && k >= 0) { yaw = baseYaw; haveBase = false; }   // 다 돌아옴 → 원래 방향
+            if (level >= 0 && k >= 0) { yaw = baseYaw; haveBase = false; observationPan = 0; }   // 다 돌아옴 → 원래 방향
         }
         Pose(yaw, s);
         var w = RightEyeWords.I;

@@ -15,7 +15,7 @@ namespace Rainbow.Playtest
         bool funeralRunning, monocleWorn, removedMonocle, pullGuideShown;
         int funeralItemIndex = -1;
 
-        IEnumerator Opening()
+        void EnterFuneral()
         {
             funeralRunning = true;
             stage = Stage.Opening;
@@ -24,6 +24,11 @@ namespace Rainbow.Playtest
             words.funeralMonocle = true;
             words.lineLow = new Color32(255, 111, 168, 255);
             words.SetEye(true);
+        }
+
+        IEnumerator Opening()
+        {
+            EnterFuneral();
             SetMonocle(false);
 
             var body = Art.CorpseDress.I.transform;
@@ -61,11 +66,16 @@ namespace Rainbow.Playtest
         static void PlayEffect(GameObject prefab, Vector3 position, float fallbackSeconds)
         {
             var effect = Instantiate(prefab, position, prefab.transform.rotation);
+            Destroy(effect, EffectDuration(effect, fallbackSeconds));
+        }
+
+        static float EffectDuration(GameObject effect, float fallbackSeconds)
+        {
             var animator = effect.GetComponentInChildren<Animator>();
             var clips = animator && animator.runtimeAnimatorController ? animator.runtimeAnimatorController.animationClips : null;
-            float duration = fallbackSeconds;
+            float duration = 0;
             if (clips != null) foreach (var clip in clips) duration = Mathf.Max(duration, clip.length);
-            Destroy(effect, duration);
+            return duration > 0 ? duration : fallbackSeconds;
         }
 
         void SetMonocle(bool worn)
@@ -84,7 +94,7 @@ namespace Rainbow.Playtest
             else SetMonocle(worn);
         }
 
-        // 장례 3: 배치 후 S로 복귀가 끝나면 한 번 호출한다.
+        // 첫 병 또는 배치 관찰 뒤에 하나씩 띄운다.
         bool BeginNextFuneralItem()
         {
             if (floating.Count != 0 || inspect.IsOpen || funeralItemIndex + 1 >= funeral.ItemIds.Count) return false;
@@ -130,6 +140,11 @@ namespace Rainbow.Playtest
                 ChangeWorldMonocle(!monocleWorn);
                 return;
             }
+            if (stage == Stage.ObservingPlacement || stage == Stage.ReturningFromPlacement)
+            {
+                UpdatePlacementObservation();
+                return;
+            }
             if (stage == Stage.Surface && !turns.Turning) BeginNextFuneralItem();
             if (stage != Stage.Collect) return;
             if (hook.state != Art.HookThrow.State.Hold)
@@ -142,8 +157,27 @@ namespace Rainbow.Playtest
                 if (Mouse.current != null) hook.Reel(-Mouse.current.scroll.ReadValue().y * metresPerScrollUnit);
                 return;
             }
-            if (Art.RbInput.Down(KeyCode.W) && !turns.Turning) surface.SetDown(true);
-            if (Art.RbInput.Down(KeyCode.S)) surface.SetDown(false);
+            if (Art.RbInput.Down(KeyCode.W) && !turns.Turning)
+            {
+                surface.SetDown(true);
+                if (firstRecheck)
+                {
+                    Art.Highlight.Set(lastPlaced.model, true);
+                    tutorial.ShowNow("확인을 마치면 정면으로 돌아오세요.", "S");
+                }
+            }
+            if (surface.Down) PanPlacement();
+            if (Art.RbInput.Down(KeyCode.S) && surface.Down && (!firstRecheck || surface.Amount <= -1))
+            {
+                surface.SetDown(false);
+                if (firstRecheck)
+                {
+                    Art.Highlight.Set(lastPlaced.model, false);
+                    firstRecheck = false;
+                    turns.active = true;
+                    tutorial.Clear();
+                }
+            }
             var item = floating[0];
             bool rising = rise < 1;
             rise = Mathf.MoveTowards(rise, 1, Time.deltaTime / riseSeconds);
@@ -153,7 +187,7 @@ namespace Rainbow.Playtest
                 if (funeral.art.splash) PlayEffect(funeral.art.splash, item.position, 1);
                 if (funeralItemIndex == 0) tutorial.ShowNow("병을 클릭해 갈고리를 거세요.", "클릭");
             }
-            if (rise < 1 || surface.Leaning || turns.Turning || Mouse.current == null) return;
+            if (firstRecheck || rise < 1 || surface.Leaning || turns.Turning || Mouse.current == null) return;
             Vector2 pointer = Mouse.current.position.ReadValue();
             var ray = real.ScreenPointToRay(pointer);
             bool inBand = Art.TurnArrows.Band(pointer, new Vector2(Screen.width, Screen.height), turns.edgeBand, turns.bandMarginY) != 0;
@@ -185,6 +219,7 @@ namespace Rainbow.Playtest
             item.gameObject.SetActive(false);
             surface.ReturnToDefault();
             inspect.OpenFuneral(item.name, monocleWorn);
+            UpdateNamingGuide();
         }
     }
 }

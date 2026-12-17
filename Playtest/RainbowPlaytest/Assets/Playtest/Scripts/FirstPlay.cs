@@ -27,7 +27,7 @@ namespace Rainbow.Playtest
         const float FirstDistance = 4.7f, FirstOffset = .45f;
         Transform title;
         AudioSource audioSource;
-        enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Check, Journal, Collect, HandReview, Funeral, Ending, Finished }
+        enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Check, Journal, Collect, HandReview, Funeral, ObservingPlacement, ReturningFromPlacement, BabyReturned, Ending, Finished }
         Stage stage;
         const float SurfaceZoomFov = 30f; // 20.2°에서 쓰던 광학 배율의 약 2/3
         Camera real, text;
@@ -61,6 +61,8 @@ namespace Rainbow.Playtest
             inspect = FindAnyObjectByType<Art.InspectView>(FindObjectsInactive.Include);
             funeral.Load();
             inspect.funeralArt = funeral.art;
+            inspect.funeralContent = funeral;
+            inspect.FuneralNamed += ConfirmFuneralChoice;
             hook = FindAnyObjectByType<Art.HookThrow>();
             bag = FindAnyObjectByType<Art.BagView>();
             cover = FindAnyObjectByType<Art.HandCover>();
@@ -90,13 +92,14 @@ namespace Rainbow.Playtest
             inspect.gameObject.SetActive(true);
             inspect.canSwap = false;
             inspect.Turned += _ => {
+                if (funeralRunning) { UpdateNamingGuide(); return; }
                 if (stage == Stage.Lens) Guide(Art.TutorialWindow.Step.A8_Name);
             };
             words.Changed += () => { if (!funeralRunning && stage >= Stage.Swap) hint.Set(words.lowerEye, lensName); };
             inspect.Opened += _ => { if (!funeralRunning && stage == Stage.Bottle) BottleGuide(); };
             inspect.EyeChanged += () => {
                 if (lensSound) audioSource.PlayOneShot(lensSound);
-                if (funeralRunning) { SetMonocle(inspect.MonocleWorn); return; }
+                if (funeralRunning) { SetMonocle(inspect.MonocleWorn); UpdateNamingGuide(); return; }
                 if (stage == Stage.Bottle) BottleGuide();
             };
             inspect.Stored += Stored;
@@ -137,12 +140,12 @@ namespace Rainbow.Playtest
             turns.active = surface.keys = false;
             hint.Show(false);
             if (fadeInTitle) StartCoroutine(RevealTitle());
-            if (practiceStart > 0) StartCoroutine(StartPractice());
+            if (practiceNaming) StartCoroutine(StartPractice());
         }
 
-        void MakeTextCopy(Transform root, bool sea)
+        void MakeTextCopy(Transform root, bool sea, bool placed = false)
         {
-            bool salvage = !sea && inspect.Has(root.name);
+            bool salvage = !placed && !sea && inspect.Has(root.name);
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
             {
                 var rend = mf.GetComponent<MeshRenderer>();
