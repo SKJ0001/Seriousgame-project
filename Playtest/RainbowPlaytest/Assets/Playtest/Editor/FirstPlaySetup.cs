@@ -52,6 +52,7 @@ namespace Rainbow.Playtest
         }
         public static void ConnectFuneral(FirstPlay flow)
         {
+            flow.ResolveFinalArt();
             const string root = "Assets/Playtest/Data/Funeral/";
             flow.funeral.manuscript = AssetDatabase.LoadAssetAtPath<TextAsset>(root + "choices.txt");
             flow.funeral.placements = AssetDatabase.LoadAssetAtPath<FuneralPlacements>(root + "Placements.asset");

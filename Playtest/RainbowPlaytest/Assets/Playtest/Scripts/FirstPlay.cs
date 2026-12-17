@@ -50,6 +50,7 @@ namespace Rainbow.Playtest
         readonly Plane water = new Plane(Vector3.up, Vector3.zero);
         void Start()
         {
+            ResolveFinalArt();
             Application.targetFrameRate = 30;
             Shader.SetGlobalFloat("_EyeAscent", 0);
             audioSource = gameObject.AddComponent<AudioSource>();
