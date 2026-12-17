@@ -1,0 +1,290 @@
+{
+  "sea": {
+    "alien": "바다",
+    "earth": "기름"
+  },
+  "entries": [
+    {
+      "match": "BottleOld",
+      "alien": "",
+      "earth": "생수",
+      "candidates": [
+        "숨주머니",
+        "부레",
+        "부표"
+      ]
+    },
+    {
+      "match": "TinBox",
+      "alien": "",
+      "earth": "상자",
+      "candidates": [
+        "딱정벌레",
+        "껍데기",
+        "집"
+      ]
+    },
+    {
+      "match": "FamilyPhoto",
+      "alien": "",
+      "earth": "사진",
+      "candidates": [
+        "거울",
+        "창문",
+        "접시"
+      ]
+    },
+    {
+      "match": "FloatBuoy",
+      "alien": "",
+      "earth": "부표",
+      "candidates": [
+        "알",
+        "베개",
+        "방울"
+      ]
+    },
+    {
+      "match": "Clock",
+      "alien": "",
+      "earth": "시계",
+      "candidates": [
+        "조개눈",
+        "쇠팔찌",
+        "작은달"
+      ]
+    },
+    {
+      "match": "Sign84",
+      "alien": "",
+      "earth": "표지판",
+      "candidates": [
+        "숫자판",
+        "비늘",
+        "껍질"
+      ]
+    },
+    {
+      "match": "LifeVest",
+      "alien": "",
+      "earth": "구명조끼",
+      "candidates": [
+        "노을조각",
+        "주황천",
+        "불가죽"
+      ]
+    },
+    {
+      "match": "Doll",
+      "alien": "",
+      "earth": "인형",
+      "candidates": [
+        "허물",
+        "작은사람",
+        "쌍둥이"
+      ]
+    },
+    {
+      "match": "Knife",
+      "alien": "",
+      "earth": "칼",
+      "candidates": [
+        "쇠이빨",
+        "상어이",
+        "배지느러미"
+      ]
+    },
+    {
+      "match": "Comb",
+      "alien": "",
+      "earth": "빗",
+      "candidates": [
+        "갈비",
+        "갈퀴",
+        "빗살뼈"
+      ]
+    },
+    {
+      "match": "WebbedHand",
+      "alien": "",
+      "earth": "손",
+      "candidates": [
+        "물손",
+        "물날개",
+        "가오리"
+      ]
+    },
+    {
+      "match": "EggBaby",
+      "alien": "",
+      "earth": "아기",
+      "candidates": [
+        "진주",
+        "물알",
+        "속알"
+      ]
+    },
+    {
+      "match": "NeckCord",
+      "alien": "",
+      "earth": "아기",
+      "candidates": []
+    },
+    {
+      "match": "HookOld",
+      "alien": "",
+      "earth": "갈고리",
+      "candidates": []
+    },
+    {
+      "match": "DrownedHead",
+      "alien": "",
+      "earth": "고기",
+      "candidates": []
+    },
+    {
+      "match": "Corpse",
+      "alien": "빈사람",
+      "earth": "고기",
+      "candidates": []
+    },
+    {
+      "match": "PlayerBody",
+      "alien": "",
+      "earth": "고기",
+      "candidates": []
+    },
+    {
+      "match": "DeepHuman",
+      "alien": "",
+      "earth": "",
+      "candidates": []
+    },
+    {
+      "match": "MapPlate",
+      "alien": "",
+      "earth": "지도",
+      "candidates": []
+    },
+    {
+      "match": "HookPlayer",
+      "alien": "갈고리",
+      "earth": "갈고리",
+      "candidates": []
+    },
+    {
+      "match": "Bag",
+      "alien": "가방",
+      "earth": "가방",
+      "candidates": []
+    },
+    {
+      "match": "HandPlayer",
+      "alien": "손",
+      "earth": "손",
+      "candidates": []
+    },
+    {
+      "match": "LensUpper",
+      "alien": "윗눈",
+      "earth": "렌즈",
+      "candidates": []
+    },
+    {
+      "match": "EyeFrame",
+      "alien": "눈테",
+      "earth": "안경테",
+      "candidates": []
+    },
+    {
+      "match": "Lens",
+      "alien": "",
+      "earth": "렌즈",
+      "candidates": []
+    },
+    {
+      "match": "ReachArm",
+      "alien": "",
+      "earth": "팔",
+      "candidates": []
+    },
+    {
+      "match": "Arm",
+      "alien": "팔",
+      "earth": "팔",
+      "candidates": []
+    },
+    {
+      "match": "Raft",
+      "alien": "뗏목",
+      "earth": "뗏목",
+      "candidates": []
+    },
+    {
+      "match": "Village",
+      "alien": "마을",
+      "earth": "마을",
+      "candidates": []
+    },
+    {
+      "match": "UnderCity",
+      "alien": "",
+      "earth": "건물",
+      "candidates": []
+    },
+    {
+      "match": "Building",
+      "alien": "산호초",
+      "earth": "건물",
+      "candidates": []
+    },
+    {
+      "match": "LampPost",
+      "alien": "해초대",
+      "earth": "가로등",
+      "candidates": []
+    },
+    {
+      "match": "OilBarge",
+      "alien": "고래",
+      "earth": "바지선",
+      "candidates": []
+    },
+    {
+      "match": "OilBoom",
+      "alien": "미역띠",
+      "earth": "오일펜스",
+      "candidates": []
+    },
+    {
+      "match": "Tanker",
+      "alien": "고래뼈",
+      "earth": "유조선",
+      "candidates": []
+    },
+    {
+      "match": "Bottle",
+      "alien": "",
+      "earth": "병",
+      "candidates": []
+    },
+    {
+      "match": "Buoy",
+      "alien": "",
+      "earth": "부표",
+      "candidates": []
+    },
+    {
+      "match": "Crate",
+      "alien": "",
+      "earth": "상자",
+      "candidates": []
+    },
+    {
+      "match": "ShadowWhale",
+      "alien": "",
+      "earth": "고래",
+      "candidates": []
+    }
+  ]
+}

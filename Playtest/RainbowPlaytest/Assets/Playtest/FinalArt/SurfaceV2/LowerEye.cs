@@ -1,0 +1,120 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using Rainbow.Playtest.V3Art;
+
+public sealed partial class SurfaceV2 {
+ [Serializable] class EarthMap { public RightEyeWords.Pair sea=null; public RightEyeWords.Entry[] entries=null; }
+ readonly List<(Renderer r,Material maskMat,Material surface,int n)> lowerParts=new();
+ readonly Dictionary<LineRenderer,int> echoIDs=new();
+ readonly List<Renderer> waterAndCity=new();
+ readonly Dictionary<int,Material> itemInk=new();
+ LowerEyeAssets lower;
+ MaterialPropertyBlock earthBlock,chosenBlock;
+ EarthMap earth;
+ Color clearBefore;
+ readonly Color paperLow=new(.122f,.125f,.251f);
+ bool surfaceMode;
+ public bool OrdinaryEye=>surfaceMode;
+ static Vector4 LinearEye(Color c)=>QualitySettings.activeColorSpace==ColorSpace.Linear?c.linear:c;
+ void PrepareLowerEye(){
+  lower=Resources.Load<LowerEyeAssets>("RainbowSurface68/LowerEye");
+  if(!lower)throw new InvalidOperationException("Missing RainbowSurface68/LowerEye asset");
+  clearBefore=mask.backgroundColor;
+  earth=JsonUtility.FromJson<EarthMap>(lower.dictionary.text);
+  string[] parts=lower.characters.text.Normalize().Split('|');
+  string upper=" "+parts[0]+parts[1], lowerChars=parts[2];
+  // Supply legacy uniforms per renderer. Do not overwrite the main project's global eye or oil clock.
+  MaterialPropertyBlock Block(bool chosen){
+   var tex=Own(new Texture2D(32,64,TextureFormat.R8,false,true){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp});
+   var data=new byte[32*64];
+   void Put(int row,string word){
+    word=(word??"").Normalize();
+    for(int i=0;i<word.Length;i++){
+     int idx=lowerChars.IndexOf(word[i]);
+     idx=chosen?letters.text.IndexOf(word[i]):idx>=0?upper.Length+idx:upper.IndexOf(word[i]);
+     if(idx<0){if(chosen)throw new InvalidOperationException(word);idx=0;}
+     data[32*row+i]=(byte)idx;
+    }
+    data[32*row+31]=(byte)word.Length;
+   }
+   if(chosen){for(int j=0;j<36;j++)Put(j+3,Row(j).word);}
+   else{Put(1,earth.sea.earth);for(int j=0;j<earth.entries.Length;j++)Put(j+3,earth.entries[j].earth);}
+   tex.LoadRawTextureData(data);tex.Apply(false,true);
+   var block=new MaterialPropertyBlock();
+   block.SetTexture("_TxAtlas",chosen?atlas:lower.font);block.SetTexture("_TxWords",tex);
+   block.SetFloat("_TxPoolStart",1+parts[0].Length);block.SetFloat("_TxPoolCount",parts[1].Length);
+   block.SetVector("_TxPaper",LinearEye(paperLow));block.SetVector("_TxInk",Color.white);
+   block.SetVector("_TxAccent",LinearEye(new Color(.56f,.93f,.83f)));
+   block.SetVector("_TxLine",LinearEye(new Color(1,.710f,.380f)));
+   block.SetFloat("_TxLineWidth",8f/1080);block.SetFloat("_TxUnknownLine",8f/1080);
+   block.SetFloat("_TxSeaVeil",.6f);block.SetFloat("_TxSeeDepth",2.5f);
+   foreach(string key in new[]{"_TxSeaY","_TxSeaOn","_TxUnknownFill","_UwOn"})block.SetFloat(key,0);
+   return block;
+  }
+  earthBlock=Block(false);chosenBlock=Block(true);
+ }
+ Material EarthInk(string key,float size){
+  int index=Array.FindIndex(earth.entries,e=>key.StartsWith(e.match,StringComparison.Ordinal));
+  var m=Own(new Material(lower.surface));
+  m.SetFloat("_WordId",index<0?2:3+index);m.SetFloat("_GlyphSize",size);return m;
+ }
+ void BindLower(Renderer r,int id){
+  Material ink=null;
+  if(id<=12){
+   if(!itemInk.TryGetValue(id,out ink)){
+    ink=EarthInk("",Mathf.Max(.007f,items[id-1].glyphSize*1.55f));
+    ink.SetFloat("_Seed",id);itemInk.Add(id,ink);
+   }
+  }else if(id!=21&&id!=18){
+   string key=id==14?"Raft":id==15?"Corpse":id==17?"HandPlayer":r.transform.parent.name;
+   float size=Mathf.Clamp(.035f*Mathf.Pow(r.bounds.extents.magnitude,1.5f),.035f,1.4f);
+   ink=EarthInk(key,size);
+  }
+  if(id!=18)lowerParts.Add((r,r.sharedMaterial,ink,id));
+ }
+ void LowerScenery(){
+  var sea=transform.Find("Sea");
+  var water=EarthInk("",.30f);water.SetFloat("_WordId",1);water.SetFloat("_ZWrite",0);water.renderQueue=3000;
+  void Add(MeshFilter source,Material mat){
+   var o=Node("LowerSurface",source.transform);o.layer=31;
+   var mesh=o.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;
+   var r=o.AddComponent<MeshRenderer>();r.sharedMaterials=Enumerable.Repeat(mat,mesh.subMeshCount).ToArray();
+   r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;r.SetPropertyBlock(earthBlock);
+   r.enabled=false;waterAndCity.Add(r);
+  }
+  foreach(var mf in sea.GetComponentsInChildren<MeshFilter>(true)){
+   var m=mf.GetComponent<Renderer>().sharedMaterial;
+   water.SetFloat("_WaveAmp",m.GetFloat("_WaveAmp"));water.SetFloat("_WaveLen",m.GetFloat("_WaveLen"));
+   Add(mf,water);
+  }
+  var city=Instantiate(lower.city,transform,false);city.name="UnderCity";
+  city.transform.localPosition=Vector3.zero;city.transform.localRotation=Quaternion.Euler(0,180,0);
+  var cityInk=EarthInk("UnderCity",1.4f);
+  foreach(var mf in city.GetComponentsInChildren<MeshFilter>(true)){
+   mf.GetComponent<Renderer>().enabled=false;Add(mf,cityInk);
+  }
+ }
+ void UseLowerEye(Beat b){
+  // The close inspection, washing and authored story shots keep their original v6.7 mask pipeline.
+  surfaceMode=b==Beat.Lens||b==Beat.Rise||b==Beat.Hook||b==Beat.Down||b==Beat.Return||
+              b==Beat.Look||b==Beat.Twitch||b==Beat.Recall||b==Beat.Memory;
+  grid.SetFloat("_SurfaceView",surfaceMode?1:0);
+  mask.backgroundColor=surfaceMode?paperLow:clearBefore;
+  foreach(var r in waterAndCity)r.enabled=surfaceMode;
+  lowerParts.RemoveAll(p=>!p.r);
+  foreach(var p in lowerParts){
+   if(!p.surface){p.r.enabled=!surfaceMode;continue;}
+   bool named=p.n<=12&&picked[p.n-1]>=0;
+   if(surfaceMode&&p.n<=12)p.surface.SetFloat("_WordId",named?3+picked[p.n-1]:2);
+   p.r.sharedMaterial=surfaceMode?p.surface:p.maskMat;
+   p.r.SetPropertyBlock(surfaceMode?(named?chosenBlock:earthBlock):null);
+  }
+  foreach(var pair in echoIDs){
+   var m=pair.Key.sharedMaterial;
+   m.SetFloat("_Id",surfaceMode?0:pair.Value);
+   if(surfaceMode)m.SetColor("_Color",pair.Value==20?new Color(.65f,.73f,1):new Color(1,.435f,.659f));
+  }
+ }
+}
