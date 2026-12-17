@@ -1,0 +1,340 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 311728b57086348b5ab9a29e84ec63c7, type: 3}
+  m_Name: Placements
+  m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.FuneralPlacements
+  rightSleeve: {x: -0.08, y: 0.2403, z: -0.29}
+  choices:
+  - choiceId: 01-1
+    anchor: 0
+    localPosition: {x: -0.5515, y: 0.3268, z: 0.01}
+    localEuler: {x: 270, y: 90, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 01-2
+    anchor: 0
+    localPosition: {x: 0.07, y: 0.22, z: 0.2}
+    localEuler: {x: 0, y: 180, z: 270}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 01-3
+    anchor: 0
+    localPosition: {x: -0.43, y: 0.26, z: -0.12}
+    localEuler: {x: 90, y: 218.00002, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 02-1
+    anchor: 0
+    localPosition: {x: -0.38, y: 0.24, z: 0.15}
+    localEuler: {x: 32.000183, y: 248.19832, z: -0.000087587534}
+    localScale: {x: 0.88, y: 0.88, z: 0.88}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 02-2
+    anchor: 0
+    localPosition: {x: 0.08, y: 0.23, z: -0.19}
+    localEuler: {x: 7.999815, y: 68.19837, z: 180.00008}
+    localScale: {x: 0.88, y: 0.88, z: 0.88}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 02-3
+    anchor: 0
+    localPosition: {x: 1, y: 0.0459, z: 0.1}
+    localEuler: {x: 352.00018, y: 248.19836, z: -0.00007630149}
+    localScale: {x: 0.88, y: 0.88, z: 0.88}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 03-1
+    anchor: 0
+    localPosition: {x: -0.26, y: 0.22, z: -0.24}
+    localEuler: {x: 343.99994, y: 114.22774, z: 47.9999}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 03-2
+    anchor: 0
+    localPosition: {x: -0.97, y: 0.1293, z: 0}
+    localEuler: {x: 0.00010031841, y: 204.2277, z: 343.99994}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 03-3
+    anchor: 0
+    localPosition: {x: 0.52, y: 0.2, z: 0.11}
+    localEuler: {x: 16.000057, y: 294.22772, z: 180.0001}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 04-1
+    anchor: 0
+    localPosition: {x: -0.06, y: 0.22, z: -0.24}
+    localEuler: {x: 270, y: 180, z: 0}
+    localScale: {x: 0.55, y: 0.55, z: 0.55}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 04-2
+    anchor: 0
+    localPosition: {x: -0.84, y: 0.075, z: 0.13}
+    localEuler: {x: 270, y: 39.999996, z: 0}
+    localScale: {x: 0.55, y: 0.55, z: 0.55}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 04-3
+    anchor: 0
+    localPosition: {x: 0.85, y: 0.08, z: 0.19}
+    localEuler: {x: 315, y: 180, z: 270}
+    localScale: {x: 0.55, y: 0.55, z: 0.55}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 05-1
+    anchor: 0
+    localPosition: {x: -0.7211, y: 0.2668, z: -0.0509}
+    localEuler: {x: 303.58917, y: 193.61073, z: 77.134285}
+    localScale: {x: 0.3, y: 0.3, z: 0.3}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 05-2
+    anchor: 0
+    localPosition: {x: -0.07, y: 0.24, z: 0.29}
+    localEuler: {x: 343.60162, y: 257.4136, z: 34.20909}
+    localScale: {x: 0.3, y: 0.3, z: 0.3}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 05-3
+    anchor: 0
+    localPosition: {x: 0.64, y: 0.14, z: -0.11}
+    localEuler: {x: 56.41084, y: 13.610744, z: 102.86572}
+    localScale: {x: 0.3, y: 0.3, z: 0.3}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 06-1
+    anchor: 0
+    localPosition: {x: 0.81, y: 0.13, z: 0}
+    localEuler: {x: 292.0769, y: 34.695526, z: 143.23703}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 06-2
+    anchor: 0
+    localPosition: {x: -0.31, y: 0.2658, z: 0}
+    localEuler: {x: 292.0769, y: 34.69553, z: 181.23703}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 06-3
+    anchor: 0
+    localPosition: {x: 0.75, y: 0.12, z: -0.19}
+    localEuler: {x: 67.92313, y: 214.69554, z: 36.76297}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 07-1
+    anchor: 0
+    localPosition: {x: -0.37, y: 0.25, z: -0.21}
+    localEuler: {x: 280.0001, y: 0, z: 0}
+    localScale: {x: 0.55, y: 0.55, z: 0.55}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 07-2
+    anchor: 0
+    localPosition: {x: -0.05, y: 0.23, z: 0.29}
+    localEuler: {x: -0, y: 90, z: 280.0001}
+    localScale: {x: 0.55, y: 0.55, z: 0.55}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 07-3
+    anchor: 0
+    localPosition: {x: 0.39, y: 0.22, z: -0.11}
+    localEuler: {x: 67.73123, y: 244.49425, z: 242.72662}
+    localScale: {x: 0.55, y: 0.55, z: 0.55}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 08-1
+    anchor: 0
+    localPosition: {x: -0.7, y: 0.21, z: -0.15}
+    localEuler: {x: 52.940296, y: 294.44418, z: 199.86354}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 08-2
+    anchor: 0
+    localPosition: {x: -0.08, y: 0.3339, z: 0}
+    localEuler: {x: 13.095892, y: 95.57239, z: 347.86383}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 08-3
+    anchor: 0
+    localPosition: {x: 0.38, y: 0.22, z: 0.09}
+    localEuler: {x: 307.0597, y: 114.44419, z: 340.13644}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 09-1
+    anchor: 0
+    localPosition: {x: 0.58, y: 0.16, z: 0}
+    localEuler: {x: 284, y: 172.00017, z: 270}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 09-2
+    anchor: 0
+    localPosition: {x: -0.41, y: 0.25, z: 0.13}
+    localEuler: {x: 270, y: 124.00019, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 09-3
+    anchor: 0
+    localPosition: {x: 0.02, y: 0.28, z: 0}
+    localEuler: {x: 340, y: 82.00018, z: 0.0000036342676}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 10-1
+    anchor: 0
+    localPosition: {x: -0.08, y: 0.2633, z: 0.33}
+    localEuler: {x: -0, y: 78.00013, z: 270}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 10-2
+    anchor: 0
+    localPosition: {x: -0.78, y: 0.15, z: 0.19}
+    localEuler: {x: 270, y: 348.00012, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 10-3
+    anchor: 0
+    localPosition: {x: 0.4, y: 0.18, z: 0.21}
+    localEuler: {x: 318, y: 348.00012, z: 0}
+    localScale: {x: 1, y: 1, z: 1}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 11-1
+    anchor: 1
+    localPosition: {x: 0, y: 0, z: 0}
+    localEuler: {x: 278.99966, y: 179.99995, z: 270.00006}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 11-2
+    anchor: 1
+    localPosition: {x: 0, y: 0, z: 0}
+    localEuler: {x: 278.9997, y: 179.99995, z: 304.00006}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 11-3
+    anchor: 1
+    localPosition: {x: 0, y: 0, z: 0}
+    localEuler: {x: 313.75116, y: 99.522736, z: 346.92603}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 12-1
+    anchor: 0
+    localPosition: {x: -0.455, y: 0.2517, z: 0}
+    localEuler: {x: 270, y: 343.99988, z: 0}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 12-2
+    anchor: 0
+    localPosition: {x: 0.15, y: 0.24, z: 0}
+    localEuler: {x: 292, y: 11.999868, z: 270}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
+  - choiceId: 12-3
+    anchor: 0
+    localPosition: {x: -0.68, y: 0.21, z: 0.15}
+    localEuler: {x: 270, y: 281.99988, z: 0}
+    localScale: {x: 0.6, y: 0.6, z: 0.6}
+    model: {fileID: 0}
+    cord: {fileID: 0}
+    clickOffset: {x: 0, y: 0, z: 0}
+    clickRadius: 0.075
