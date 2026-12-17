@@ -27,7 +27,7 @@ namespace Rainbow.Playtest
         const float FirstDistance = 4.7f, FirstOffset = .45f;
         Transform title;
         AudioSource audioSource;
-        enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Check, Journal, Collect, HandReview, Funeral, ObservingPlacement, ReturningFromPlacement, BabyReturned, Ending, Finished }
+        enum Stage { Title, Opening, Turn, Surface, Lens, Swap, Bottle, Check, Journal, Collect, HandReview, Funeral, ObservingPlacement, ReturningFromPlacement, BabyReturned, BabyCheck, BabyCut, Tying, Recalling, Sending, Ending, Finished }
         Stage stage;
         const float SurfaceZoomFov = 30f; // 20.2°에서 쓰던 광학 배율의 약 2/3
         Camera real, text;
@@ -60,6 +60,7 @@ namespace Rainbow.Playtest
             real = surface.GetComponent<Camera>();
             inspect = FindAnyObjectByType<Art.InspectView>(FindObjectsInactive.Include);
             funeral.Load();
+            BabyReturned += HearBaby;
             inspect.funeralArt = funeral.art;
             inspect.funeralContent = funeral;
             inspect.FuneralNamed += ConfirmFuneralChoice;
@@ -140,7 +141,7 @@ namespace Rainbow.Playtest
             turns.active = surface.keys = false;
             hint.Show(false);
             if (fadeInTitle) StartCoroutine(RevealTitle());
-            if (practiceNaming) StartCoroutine(StartPractice());
+            if (practice != Practice.None) StartCoroutine(StartPractice());
         }
 
         void MakeTextCopy(Transform root, bool sea, bool placed = false)
@@ -333,7 +334,7 @@ namespace Rainbow.Playtest
                 return;
             }
             if (stage == Stage.Ending) {
-                EndingInput();
+                if (!funeralRunning) EndingInput();
                 return;
             }
             if (rise >= 1)
@@ -482,6 +483,7 @@ namespace Rainbow.Playtest
             Shader.SetGlobalFloat("_EyeAscent", 0);
             if (returnPrompt) Time.timeScale = savedSpeed;
             foreach (var mesh in figureMeshes) if (mesh) Destroy(mesh);
+            if (shellMesh) Destroy(shellMesh);
             if (silhouetteInk) Destroy(silhouetteInk);
             if (captionGradient) Destroy(captionGradient);
             if (!target) return;

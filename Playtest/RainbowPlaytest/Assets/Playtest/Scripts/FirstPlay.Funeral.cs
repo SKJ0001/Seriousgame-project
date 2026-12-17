@@ -24,6 +24,11 @@ namespace Rainbow.Playtest
             words.funeralMonocle = true;
             words.lineLow = new Color32(255, 111, 168, 255);
             words.SetEye(true);
+            if (funeral.art.shroudedBody)
+            {
+                var shroud = Instantiate(funeral.art.shroudedBody, Art.CorpseDress.I.transform, false);
+                MakeTextCopy(shroud.transform, false);
+            }
         }
 
         IEnumerator Opening()
@@ -32,11 +37,6 @@ namespace Rainbow.Playtest
             SetMonocle(false);
 
             var body = Art.CorpseDress.I.transform;
-            if (funeral.art.shroudedBody)
-            {
-                var shroud = Instantiate(funeral.art.shroudedBody, body, false);
-                MakeTextCopy(shroud.transform, false);
-            }
             yield return Caption("일을 시작하자.", .6f, .8f);
             surface.SetDown(true);
             yield return new WaitForSeconds(surface.moveTime);
@@ -71,6 +71,7 @@ namespace Rainbow.Playtest
 
         static float EffectDuration(GameObject effect, float fallbackSeconds)
         {
+            if (!effect) return fallbackSeconds;
             var animator = effect.GetComponentInChildren<Animator>();
             var clips = animator && animator.runtimeAnimatorController ? animator.runtimeAnimatorController.animationClips : null;
             float duration = 0;
@@ -145,6 +146,9 @@ namespace Rainbow.Playtest
                 UpdatePlacementObservation();
                 return;
             }
+            if (stage == Stage.BabyCheck && Art.RbInput.Down(KeyCode.W))
+                StartCoroutine(TakeBaby(offerings["EggBaby"]));
+            if (stage == Stage.Tying) UpdateTying();
             if (stage == Stage.Surface && !turns.Turning) BeginNextFuneralItem();
             if (stage != Stage.Collect) return;
             if (hook.state != Art.HookThrow.State.Hold)

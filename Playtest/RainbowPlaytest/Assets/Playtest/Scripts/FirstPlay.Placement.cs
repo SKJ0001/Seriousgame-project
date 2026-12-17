@@ -50,18 +50,7 @@ namespace Rainbow.Playtest
             tutorial.Clear();
             hint.Show(false);
             if (paperSound) audioSource.PlayOneShot(paperSound);
-            var canvas = tutorial.GetComponentInParent<Canvas>();
-            var line = Art.UiBits.Txt(canvas.transform, "Funeral monologue", tutorial.font, 38, Color.white, TextAnchor.MiddleCenter);
-            line.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
-            line.horizontalOverflow = HorizontalWrapMode.Wrap;
-            line.rectTransform.anchorMin = new Vector2(.14f, .3f);
-            line.rectTransform.anchorMax = new Vector2(.86f, .7f);
-            line.rectTransform.offsetMin = line.rectTransform.offsetMax = Vector2.zero;
-            line.text = choice.monologue;
-            float until = Time.time + monologueSeconds;
-            yield return null;
-            while (Time.time < until && !Art.RbInput.Click) yield return null;
-            Destroy(line.gameObject);
+            yield return OfferingMonologue(choice.monologue);
 
             var named = funeral.PlacedModel(choice.choiceId);
             float duration = washSeconds;
@@ -79,6 +68,34 @@ namespace Rainbow.Playtest
             inspect.pivot.localScale = Vector3.one;
             inspect.Close();
 
+            PlaceOffering(record, named);
+            Art.Highlight.Set(record.model, true);
+            surface.downOffset = placementViewOffset;
+            surface.SetDown(true);
+            hint.Show(true);
+            tutorial.ShowNow("좌우로 살펴본 뒤 정면으로 돌아오세요.", "A", "D", "S");
+            stage = Stage.ObservingPlacement;
+        }
+
+        IEnumerator OfferingMonologue(string message)
+        {
+            var canvas = tutorial.GetComponentInParent<Canvas>();
+            var line = Art.UiBits.Txt(canvas.transform, "Funeral monologue", tutorial.font, 38, Color.white, TextAnchor.MiddleCenter);
+            line.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
+            line.horizontalOverflow = HorizontalWrapMode.Wrap;
+            line.rectTransform.anchorMin = new Vector2(.14f, .3f);
+            line.rectTransform.anchorMax = new Vector2(.86f, .7f);
+            line.rectTransform.offsetMin = line.rectTransform.offsetMax = Vector2.zero;
+            line.text = message;
+            float until = Time.time + monologueSeconds;
+            yield return null;
+            while (Time.time < until && (returnPrompt || !Art.RbInput.Click)) yield return null;
+            Destroy(line.gameObject);
+        }
+
+        void PlaceOffering(PlacedOffering record, GameObject named)
+        {
+            var choice = record.choice;
             var pose = funeral.placements.Find(choice.choiceId);
             var slot = new GameObject(choice.choiceId).transform;
             slot.SetParent(Art.CorpseDress.I.transform, false);
@@ -93,12 +110,6 @@ namespace Rainbow.Playtest
             record.model.transform.localScale = pose.localScale;
             MakeTextCopy(record.model.transform, false, placed: true);
             lastPlaced = record;
-            Art.Highlight.Set(record.model, true);
-            surface.downOffset = placementViewOffset;
-            surface.SetDown(true);
-            hint.Show(true);
-            tutorial.ShowNow("좌우로 살펴본 뒤 정면으로 돌아오세요.", "A", "D", "S");
-            stage = Stage.ObservingPlacement;
         }
 
         void PanPlacement()
@@ -126,7 +137,7 @@ namespace Rainbow.Playtest
             if (!BeginNextFuneralItem())
             {
                 stage = Stage.BabyReturned;
-                BabyReturned?.Invoke(lastPlaced);
+                if (lastPlaced.choice.itemId == "EggBaby") BabyReturned?.Invoke(lastPlaced);
                 return;
             }
             if (offerings.Count == 1)

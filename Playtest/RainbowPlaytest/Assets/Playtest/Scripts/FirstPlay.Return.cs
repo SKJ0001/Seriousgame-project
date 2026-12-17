@@ -55,7 +55,7 @@ namespace Rainbow.Playtest
                 {
                     var tip = new GUIStyle(GUI.skin.label) { font = tutorial.font, alignment = TextAnchor.MiddleCenter,
                         fontSize = Mathf.RoundToInt(Screen.height * .03f) };
-                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), "Tip: Shift + 1~8로 장면별 이어하기가 가능합니다.", tip);
+                    GUI.Label(new Rect(0, 0, Screen.width, Screen.height), "Tip: Shift + 1~3로 장면별 이어하기가 가능합니다.", tip);
                 }
                 return;
             }
