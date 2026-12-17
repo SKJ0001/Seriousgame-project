@@ -1,5 +1,6 @@
 using UnityEngine;
 using Rainbow.Playtest;
+using Rainbow.Playtest.V3Art;
 
 // FirstPlay owns input, selection and progression. This component only plays the requested shots.
 public sealed partial class SurfaceV2
@@ -92,6 +93,67 @@ public sealed partial class SurfaceV2
         picked[item] = index;
         display.Place(choiceId);
         Word(item+1, Row(index).word);
+    }
+
+    // ── 명명 뒤: 기름이 씻기며 독백 → 드래그로 살펴보기 → [ 장식하기 ] → 자리로 옮기는 장면(Land) ──
+    const float DecorateGap = 24, DecorateWidth = 300, DecorateHeight = 66;
+    RectTransform decorate;
+    CanvasGroup decorateGroup;
+    UnityEngine.UI.Image decorateFill, decorateFrame, decorateFrameHover;
+    bool overDecorate;
+
+    // 기름이 다 씻긴 뒤에 버튼을 띄운다.
+    public bool DecorateReady => Hosted && phase == Beat.Wash && elapsed >= reading * .89f;
+
+    public void Decorate()
+    {
+        if (DecorateReady) Set(Beat.Land);
+    }
+
+    // 드래그 = 카메라 기준으로 돌리기(가로 → 위축, 세로 → 옆축). delta는 화면 폭 비율
+    public void TurnHeld(Vector2 delta)
+    {
+        if (phase != Beat.Wash) return;
+        inspectionPose = Quaternion.AngleAxis(-delta.x * 390, Vector3.up) * Quaternion.AngleAxis(delta.y * 390, Vector3.right) * inspectionPose;
+    }
+
+    public bool OverDecorate(Vector2 screen)
+    {
+        if (!decorate || !decorate.gameObject.activeInHierarchy || decorateGroup.alpha < .5f) return false;
+        var canvas = decorate.GetComponentInParent<Canvas>();
+        var cam = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        return RectTransformUtility.RectangleContainsScreenPoint(decorate, screen, cam);
+    }
+
+    void BuildDecorate(RectTransform box)
+    {
+        decorate = UiBits.Rect("Decorate", box.parent);
+        decorate.sizeDelta = new Vector2(DecorateWidth, DecorateHeight);
+        decorateGroup = decorate.gameObject.AddComponent<CanvasGroup>();
+        decorateGroup.interactable = decorateGroup.blocksRaycasts = false;
+        (decorateFill, decorateFrame) = UiBits.Box(decorate, UiBits.Blue, 3, true);
+        decorateFrameHover = UiBits.Img(decorate, "FrameHover", UiBits.Frame(5), Color.white);
+        UiBits.Stretch(decorateFrameHover.rectTransform);
+        var label = UiBits.Txt(decorate, "Text", monologue.font, 32, Color.white, TextAnchor.MiddleCenter);
+        label.fontStyle = FontStyle.Bold;
+        UiBits.Stretch(label.rectTransform);
+        label.text = "[ 장식하기 ]";
+    }
+
+    // 피그마 명명 패널 버튼과 같은 모양: 파란 바탕 · 흰 테두리 3 · 굵은 32, 호버 = 흰 20% + 테두리 5
+    void DecorateUI(Beat b, float e, RectTransform box)
+    {
+        if (!decorate) BuildDecorate(box);
+        bool show = DecorateReady;
+        decorate.gameObject.SetActive(show);
+        if (!show) { overDecorate = false; return; }
+        decorate.anchorMin = decorate.anchorMax = box.anchorMin;
+        decorate.anchoredPosition = new Vector2(0, -(box.sizeDelta.y + DecorateHeight) * .5f - DecorateGap);
+        decorateGroup.alpha = E((e - reading * .89f) / .3f);
+        overDecorate = Application.isPlaying && OverDecorate(RbInput.Mouse);
+        decorateFill.color = overDecorate ? Color.Lerp(UiBits.Blue, Color.white, .2f) : UiBits.Blue;
+        decorateFrame.enabled = !overDecorate;
+        decorateFrameHover.enabled = overDecorate;
     }
 
     // The host's last normal right-eye frame, shown behind the item during naming (feedback 12/17 #5).

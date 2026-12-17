@@ -158,7 +158,7 @@ namespace Rainbow.Playtest
             yield return new WaitUntil(() => shots.phase == Beat.Down);
             RecordArtPlacement(record);
             hint.Show(true);
-            tutorial.ShowNow("좌우로 살펴본 뒤 정면으로 돌아오세요.", "A", "D", "S");
+            if (offerings.Count == 1) tutorial.ShowNow(ReturnHint, "W");
             stage = Stage.ObservingPlacement;
         }
 
@@ -168,7 +168,7 @@ namespace Rainbow.Playtest
             {
                 PanPlacement();
                 shots.ObservationPan = surface.observationPan;
-                if (!Art.RbInput.Down(KeyCode.S)) return;
+                if (!ReturnPressed) return;
                 surface.observationPan = 0;
                 shots.ObservationPan = 0;
                 tutorial.Clear();
@@ -188,9 +188,9 @@ namespace Rainbow.Playtest
             if (!BeginNextFuneralItem()) return;
             if (offerings.Count == 1)
             {
-                firstRecheck = true;
-                turns.active = false;
-                tutorial.ShowNow("고개를 숙여 방금 놓은 물건을 다시 보세요.", "W");
+                // 강제로 다시 보게 하지 않고 안내만 한다. W로 숙이거나 갈고리를 던지면 사라진다.
+                lookHint = true;
+                tutorial.ShowNow(LookDownHint, "W");
             }
         }
 
@@ -239,6 +239,25 @@ namespace Rainbow.Playtest
             if (!tiedItems.Add(id)) return;
             shots.Click(uv);
             StartCoroutine(ArtRecall(offerings[id]));
+        }
+
+        // 독백 동안 드래그로 물건을 돌려 보고, [ 장식하기 ](또는 Enter)로 자리에 놓는 장면을 재생한다.
+        bool washDragging;
+        Vector2 washPointer;
+        void WashInput()
+        {
+            var pointer = Art.RbInput.Mouse;
+            if (Art.RbInput.Click)
+            {
+                washDragging = !shots.OverDecorate(pointer);
+                if (!washDragging) { shots.Decorate(); return; }
+                washPointer = pointer;
+            }
+            if (Art.RbInput.Down(KeyCode.Return) || Art.RbInput.Down(KeyCode.KeypadEnter)) { washDragging = false; shots.Decorate(); return; }
+            if (UnityEngine.InputSystem.Mouse.current?.leftButton.isPressed != true) washDragging = false;
+            if (!washDragging) return;
+            shots.TurnHeld((pointer - washPointer) / Screen.width);
+            washPointer = pointer;
         }
 
         void ArtPractice(Practice entry)
@@ -295,11 +314,8 @@ namespace Rainbow.Playtest
                 hint.SetMonocle(monocleWorn);
                 if (lensSound) audioSource.PlayOneShot(lensSound);
             }
-            if (Art.RbInput.Click)
-            {
-                if (shots.phase == Beat.Wash) shots.Click(Vector2.zero);
-                else if (shots.phase == Beat.Memory) shots.SkipMemory();
-            }
+            if (shots.phase == Beat.Wash) WashInput();
+            else if (Art.RbInput.Click && shots.phase == Beat.Memory) shots.SkipMemory();
             shots.Tick(Time.deltaTime);
             if (shots.phase == Beat.Last) hint.Show(false);
         }

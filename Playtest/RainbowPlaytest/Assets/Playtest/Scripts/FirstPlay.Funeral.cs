@@ -14,7 +14,7 @@ namespace Rainbow.Playtest
         [SerializeField, Min(.01f)] float reelMetresPerUnit = .11f, maxReelMetresPerSecond = .78f;
         float reelAllowance;
         int previousSector;
-        const string BottleCastGuide = "누른 채 병을 겨눈 뒤 놓아 갈고리를 던지세요.";
+        const string BottleCastGuide = "누른 채 떠오른 물건을 겨눈 뒤 놓아 갈고리를 던지세요.";
 
         void ReelByHand(float scroll)
         {
@@ -192,13 +192,16 @@ namespace Rainbow.Playtest
                 if (hook.state == Art.HookThrow.State.Float && funeralItemIndex == 0 && !pullGuideShown && hook.IsHauling(floating[0]))
                 {
                     pullGuideShown = true;
-                    tutorial.ShowNow("휠이나 트랙패드를 아래로 여러 번 당겨 병을 건지세요.", "↓");
+                    tutorial.ShowNow("마우스 휠을 내려가며 물건을 건지세요.", "↓");
                 }
                 if (hook.state >= Art.HookThrow.State.Float && Mouse.current != null) ReelByHand(Mouse.current.scroll.ReadValue().y);
                 return;
             }
-            if (hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.W) && !turns.Turning)
+            // W는 숙이기/돌아오기 전환. 숙인 상태에서 W(또는 S)를 누르면 정면으로 돌아온다.
+            bool lookUp = surface.Down && Art.RbInput.Down(KeyCode.W);
+            if (!lookUp && hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.W) && !turns.Turning)
             {
+                if (lookHint) { lookHint = false; tutorial.Clear(); }
                 surface.SetDown(true);
                 if (firstRecheck)
                 {
@@ -207,7 +210,7 @@ namespace Rainbow.Playtest
                 }
             }
             if (surface.Down) PanPlacement();
-            if (Art.RbInput.Down(KeyCode.S) && surface.Down && (!firstRecheck || surface.Amount <= -1))
+            if ((lookUp || Art.RbInput.Down(KeyCode.S)) && surface.Down && (!firstRecheck || surface.Amount <= -1))
             {
                 surface.SetDown(false);
                 if (firstRecheck)
@@ -266,6 +269,7 @@ namespace Rainbow.Playtest
                 return;
             }
             tutorial.Clear();
+            lookHint = false;
         }
 
         bool lastMonocle;

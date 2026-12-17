@@ -278,7 +278,7 @@ MonoBehaviour:
   width: 560
   rightMargin: 70
   pressShow: 0.25
-  header: "--- \uC774\uB984\uC744 \uACE0\uB974\uC2DC\uC624. ---"
+  header: "-- \uC774\uB984\uC744 \uACE0\uB974\uC2DC\uC624. --"
   storeLabel: "[ \uBCF4\uAD00\uD558\uAE30 ]"
   blue: {r: 0.098, g: 0.18, b: 0.698, a: 1}
   disabled: {r: 1, g: 1, b: 1, a: 0.35}
