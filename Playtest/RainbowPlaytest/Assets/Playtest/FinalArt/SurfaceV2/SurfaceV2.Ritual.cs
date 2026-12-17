@@ -51,8 +51,40 @@ public sealed partial class SurfaceV2
         return result.transform;
     }
 
+    const float RibbonWidth=.008f;
+    readonly Mesh[] ribbons=new Mesh[12];
+    readonly bool[] finishedLinks=new bool[12];
+    readonly Vector3[] pathPoints=new Vector3[17];
+    Material fabric, fabricInk;
+
+    void SetRibbonEye(bool ordinary)
+    {
+        fabricInk.SetFloat("_Id",ordinary?0:19);
+    }
+
+    void DrawRibbon(int i,int count)
+    {
+        if(!ribbons[i]){
+            var mesh=ribbons[i]=Own(new Mesh{name="Ribbon "+i});
+            mesh.MarkDynamic();
+            for(int side=0;side<2;side++){
+                var go=Node(side==0?"Ribbon_"+i:"RibbonInk_"+i,Body);
+                go.layer=side==0?0:31;
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;
+                var r=go.AddComponent<MeshRenderer>();
+                r.sharedMaterial=side==0?fabric:fabricInk;
+                r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+        TwistedRibbon.Fill(ribbons[i],pathPoints,count,RibbonWidth,i);
+    }
+
     void BindCords()
     {
+        fabric=Own(new Material(stroke));
+        fabric.SetFloat("_Fabric",1);
+        fabric.SetColor("_Color",new Color(1,1,1,.85f));
+        fabricInk=Own(new Material(fabric));
         if (!CorpseDress.I) return;
         var originals=CorpseDress.I.GetComponentsInChildren<MeshFilter>(true);
         var collar=System.Array.Find(originals,m=>m.name=="NeckCord");
@@ -90,19 +122,21 @@ public sealed partial class SurfaceV2
                 k.localPosition=end-k.localRotation*Vector3.Scale(k.localScale,k.GetComponent<MeshFilter>().sharedMesh.bounds.center);
                 k.gameObject.SetActive(u>.67f);
             }
-            if(n==0)continue;
+            if(n==0 || finishedLinks[i] || u<=0)continue;
             Vector3 start=KnotPoint(order[n-1]);
             float span=Vector3.Distance(start,end);
             Vector3 side=Vector3.Cross(end-start,Vector3.up).normalized;
             int segments=Clamp(CeilToInt(span/.09f),5,16);
-            Path(leads[i],segments+1,t=>{
-                float x=t*u;
+            for(int j=0;j<=segments;j++){
+                float x=j*u/segments;
                 float slack=4*x*(1-x);
                 var v=Vector3.Lerp(start,end,x);
                 v+=side*slack*Min(span*.15f,.057f)*(.62f*Sin(n*2.32f)+.44f*Sin(7*x+n));
                 v.y-=slack*Min(.037f,.09f*span);
-                return v;
-            });
+                pathPoints[j]=v;
+            }
+            DrawRibbon(i,segments+1);
+            finishedLinks[i]=u>=1;
         }
     }
 }

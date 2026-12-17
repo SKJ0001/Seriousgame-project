@@ -62,7 +62,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  Vector3 peak;
  GameObject clean,skin,ink;
  LineRenderer ripple,hook,cord,glint,drop;
- LineRenderer[] leads=new LineRenderer[12];
+
  LineRenderer[] spray=new LineRenderer[12];
  readonly Dictionary<LineRenderer,LineRenderer> echoes=new();
  static float E(float x)=>SmoothStep(0,1,Clamp01(x));
@@ -89,7 +89,9 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  }
  void Start()=>Init();
  void Word(int n,string s){
-  int Id(int j)=>letters.text.IndexOf(s[j%s.Length]);
+  if(string.IsNullOrEmpty(s)){code[n]=info[n]=Vector4.zero;return;}
+  var glyphs=n<=12?letters.text:upperChars;
+  int Id(int j)=>glyphs.IndexOf(s[j%s.Length]);
   code[n]=new Vector4(Id(0),Id(1),Id(2),Id(3));
   info[n]=new Vector4(Id(4),s.Length,0,1);
   if(code[n].x<0||code[n].y<0||code[n].z<0||code[n].w<0||info[n].x<0)throw new Exception(s);
@@ -132,7 +134,10 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   mask.targetTexture=map;half.texture=map;half.material=grid;
   stage.enabled=hud.enabled=true;stage.aspect=mask.aspect=16f/9;
   panel.Picked+=(i,w)=>candidate=i;panel.Stored+=w=>Confirm();
-  Word(13,"무지개");Word(14,"등뼈");Word(15,"빈사람");Word(16,"바위");Word(17,"손");Word(22,"마을");Word(23,"고래");Word(24,"해초대");Word(25,"미역띠");Word(26,"고래뼈");
+  grid.SetTexture("_UpperAtlas",lower.font);
+  Word(13,earth.sea.alien);
+  foreach(int id in new[]{14,15,16,17,22,23,24,25,26})
+   Word(id,UpperEntry(WorldKey(id))?.alien);
   Cast(raft,14);Cast(Body.Find("Corpse"),15);Cast(gift,17);
   foreach(Transform t in world)Cast(t,t.name.StartsWith("Village")?22:t.name.Contains("Boom")?25:t.name=="Tanker"?26:t.name.Contains("Oil")?23:t.name.Contains("Lamp")?24:16);
   for(int i=0;i<36;i++){
@@ -144,17 +149,13 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    var t=arms[i]=Instantiate(armSource,transform,false);Cast(t,18);t.gameObject.SetActive(false);
   }
   LowerScenery();
-  var flax=new Color(.35f,.22f,.19f,.58f);
+  var flax=new Color(1,.435f,.659f,.82f);
   cord=Line("Umbilical",Body,.0032f,flax);
   glint=Line("Focus",transform,.003f,Color.white);
   ripple=Line("Wake",transform,.006f,new Color(1,1,1,.68f),20);
   hook=Line("Hook",transform,.006f,new Color(.45f,.34f,.34f),20);
   drop=Line("Line",transform,.002f,new Color(.84f,.81f,.75f),20);
   for(int i=0;i<spray.Length;i++)spray[i]=Line("Droplet",transform,.009f,Color.white,20);
-  for(int i=0;i<12;i++){
-   var strand=leads[i]=Line("Tie"+i,Body,.0033f,flax);
-   strand.numCornerVertices=echoes[strand].numCornerVertices=0;
-  }
   BuildOffering();PrepareMotion();Tie();Set(Beat.Start);
  }
  void Tie(){
@@ -276,20 +277,37 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    Path(spray[i],2,t=>pt+t*.036f*(dir+Vector3.up*(1-u*2)));
   }
  }
+ // Track the item at the washed inspection size. Settle first, then cut to the wide shot.
+ const float LandingFraction=.463f;
+ // Let the real object clear the split as it settles; the lens stays on the right.
+ float LandingX=>.5f-.108f*E(fit);
+ static float Travel(float seconds)=>E((seconds-.92f)/1.24f);
+ void TrackPlacement(float seconds){
+  float u=Travel(seconds);
+  if(u<=0)return;
+  var target=Pose(picked[item]).TransformPoint(items[item].center);
+  float radius=items[item].radius*Held.lossyScale.x;
+  float depth=radius/(LandingFraction*Tan(stage.fieldOfView*Deg2Rad*.5f));
+  var cam=stage.transform;
+  var offset=stage.ViewportToWorldPoint(V(LandingX,.5f,depth))-cam.position;
+  cam.position=Vector3.Lerp(cam.position,target-offset,u);
+ }
  public float landingError;
  public Vector4 LensRow(int i)=>code[i+1];
  public Vector4 LensInfo(int i)=>info[i+1];
  void Catch(float e){
   var b=phase;var s=items[item];var cam=stage.transform;
   float w=b==Beat.Wash?e/reading:b==Beat.Land?1:0;
-  float fly=b==Beat.Land?E((e-.92f)/1.54f):0;
+  float fly=b==Beat.Land?Travel(e):0;
   float pull=b==Beat.Rise?0:b==Beat.Hook?E((e-.38f)/1.22f):1;
   float lift=b==Beat.Rise?E(e/2.25f):1;
-  float r=s.radius*Row(item*3).scale*Body.lossyScale.x;
+  float r=s.radius*Held.lossyScale.x;
   float zoom=Tan(stage.fieldOfView*Deg2Rad*.5f);
   Vector3 start=peak+Vector3.up*((lift-1)*1.09f+.016f*Sin(time*2.3f));
-  float arrange=E(w*9f);float centerY=.5f+.166f*arrange+.007f*Sin(time*2);
-  var center=stage.ViewportToWorldPoint(V(.5f+slide*(1-E(w*3)),centerY,r/(zoom*Lerp(.56f,.463f,arrange))));
+  float arrange=E(w*9f);
+  float centerY=Lerp(.5f+.166f*arrange+.007f*Sin(time*2),.5f,fly)+.045f*Sin(fly*PI);
+  float centerX=Lerp(.5f+slide*(1-E(w*3)),LandingX,fly);
+  var center=stage.ViewportToWorldPoint(V(centerX,centerY,r/(zoom*Lerp(.56f,LandingFraction,arrange))));
   Vector3 pos=Vector3.Lerp(start,center,pull)+Vector3.up*.42f*Sin(PI*pull);
   Quaternion rot=cam.rotation*Quaternion.Euler(tilt+Sin(time*2)*3,turn+Cos(time*1.6f)*5,0)*Quaternion.Euler(s.restEuler);
   if(Hosted)rot=cam.rotation*inspectionPose;
@@ -301,17 +319,10 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    Wake(peak,(e-.3f)/.84f);
   }
   if(b==Beat.Rise)Wake(peak,(e-1.85f)/.87f);
-  float grow=item==10?E((e-1.88f)/.64f):1;
   if(b==Beat.Land){
-   var p=Pose(picked[item]);var dest=p.TransformPoint(s.center);
-   float blend=item==10?E((e-.92f)/.96f):fly;
-   var end=item==10?Body.TransformPoint(Wrist)+(dest-Body.TransformPoint(Wrist))*grow:dest;
-
-   pos=Vector3.Lerp(pos,end,blend)+cam.up*.058f*Sin(blend*PI);
-   rot=Quaternion.Slerp(rot,p.rotation,blend);
-   if(item==10)Held.localScale=p.lossyScale*Max(.025f,1-blend+grow);
-
-   if(e>=2.59f)landingError=Vector3.Distance(pos,dest);
+   var p=Pose(picked[item]);
+   rot=Quaternion.Slerp(rot,p.rotation,fly);
+   if(fly>=1)landingError=Vector3.Distance(pos,p.TransformPoint(s.center));
   }
   Held.SetPositionAndRotation(pos-rot*Vector3.Scale(s.center,Held.lossyScale),rot);
   float rinse=E((w-.04f)/.85f);oil.SetFloat("_Wash",rinse);oil.SetFloat("_Seconds",time);
@@ -326,7 +337,6 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  }
  void Ritual(float e){
   var b=phase;
-  if(b==Beat.Twitch)Body.localPosition=home+V(.005f,.024f,0)*Pow(Abs(Sin(6*e)),9);
   if(b==Beat.Kick||b==Beat.Take){
    Flutter(e);if(b==Beat.Take)Take64(e);
   }
@@ -367,6 +377,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   tr.SetPositionAndRotation(cameraPos,deck.rotation*Quaternion.Euler(angle,0,0));
   stage.fieldOfView=Lerp(56,14.8f,top);
   Dolly64(b,e,close);
+  if(b==Beat.Land)TrackPlacement(e);
   if(Hosted&&(b==Beat.Down||b==Beat.Recall))tr.position+=tr.right*ObservationPan;
   if(b==Beat.Sink||b==Beat.Last){
    float followBody=b==Beat.Last?1-E(e/1.4f):E((e-2.4f)/3.1f);

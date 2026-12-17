@@ -4,6 +4,7 @@ Shader "SurfaceV2/Navy" {
   _Back("Background",2D)="black"{}
   _Fade("Opacity",Float)=1
   _Atlas("Hangul",2D)="white"{}
+  _UpperAtlas("Upper eye vocabulary",2D)="white"{}
   _Marks("Marks",Vector)=(0,0,0,0)
   _Mark5("Last mark",Float)=0
   _First("First four",Vector)=(0,0,0,0)
@@ -21,7 +22,7 @@ Shader "SurfaceV2/Navy" {
    #pragma fragment frag
    #pragma target 3.5
    #include "UnityCG.cginc"
-   sampler2D _MainTex,_Atlas,_Back;
+   sampler2D _MainTex,_Atlas,_UpperAtlas,_Back;
    float4 _Loupe;float4 _Letter[32],_Info[32]; // fifth, count, emphasized, visible fraction
    float _SurfaceView;
    float _Fit,_EdgeID,_Layered,_HorizonX;
@@ -64,7 +65,7 @@ Shader "SurfaceV2/Navy" {
     // interior once every fourth row, with the inner layer visible in the other cells.
     bool inner=id==27;
     if(inner && _Layered>.5 && fmod(cell.y+128.,4.)==0){id=12;v.r=.49;}
-    if(raw==19||raw==20)return float4(raw==19?float3(.37,.28,.30):float3(.65,.73,1),1);
+    if(raw==19||raw==20)return float4(raw==19?rose*.77:float3(.65,.73,1),1);
     if(raw==21)paper+=float3(.024,.038,.069)*_Veil;
     if(id==21||id==19||id==20)id=0;
     if(id==0 && uv.y<_Horizon){id=13;v.r=.24+.12*hash(cell.yx*.1);v.g=0;}
@@ -89,7 +90,8 @@ Shader "SurfaceV2/Navy" {
     q=mul(float2x2(co,-s,s,co),q);
     float2 slot=float2(fmod(c,16),floor(c/16));
     float2 coord=float2(slot.x+.5+q.x,15-slot.y+.5+q.y)/16;
-    float ink=tex2Dlod(_Atlas,float4(coord,0,under?2.28:1.37)).r;
+    float4 glyphUV=float4(coord,0,under?2.28:1.37);
+    float ink=id>12&&!marks?tex2Dlod(_UpperAtlas,glyphUV).r:tex2Dlod(_Atlas,glyphUV).r;
     ink=smoothstep(.03,.73,ink)*step(max(abs(q.x),abs(q.y)),.495);
     float intensity=item||id==18||id==17?.17+.87*tone:.035+.41*tone;
     if(id==13)intensity*=.26;

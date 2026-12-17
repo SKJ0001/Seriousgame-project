@@ -13,6 +13,12 @@ public sealed partial class SurfaceV2 {
  LowerEyeAssets lower;
  MaterialPropertyBlock earthBlock,chosenBlock;
  EarthMap earth;
+ string upperChars;
+ RightEyeWords.Entry UpperEntry(string key)=>Array.Find(earth.entries,e=>key.StartsWith(e.match,StringComparison.Ordinal));
+ static string WorldKey(int id)=>id switch{
+  14=>"Raft",15=>"Corpse",16=>"Building",17=>"HandPlayer",22=>"Village",
+  23=>"OilBarge",24=>"LampPost",25=>"OilBoom",26=>"Tanker",_=>""
+ };
  Color clearBefore;
  readonly Color paperLow=new(.122f,.125f,.251f);
  bool surfaceMode;
@@ -22,9 +28,11 @@ public sealed partial class SurfaceV2 {
   lower=Resources.Load<LowerEyeAssets>("RainbowSurface68/LowerEye");
   if(!lower)throw new InvalidOperationException("Missing RainbowSurface68/LowerEye asset");
   clearBefore=mask.backgroundColor;
-  earth=JsonUtility.FromJson<EarthMap>(lower.dictionary.text);
+  // Share the upper-eye vocabulary with FirstPlay. Preserve the lower-eye optics.
+  var words=RightEyeWords.I;
+  earth=JsonUtility.FromJson<EarthMap>((words&&words.wordMap?words.wordMap:lower.dictionary).text);
   string[] parts=lower.characters.text.Normalize().Split('|');
-  string upper=" "+parts[0]+parts[1], lowerChars=parts[2];
+  upperChars=" "+parts[0]+parts[1];
   // Supply legacy uniforms per renderer. Do not overwrite the main project's global eye or oil clock.
   MaterialPropertyBlock Block(bool chosen){
    var tex=Own(new Texture2D(32,64,TextureFormat.R8,false,true){filterMode=FilterMode.Point,wrapMode=TextureWrapMode.Clamp});
@@ -32,15 +40,14 @@ public sealed partial class SurfaceV2 {
    void Put(int row,string word){
     word=(word??"").Normalize();
     for(int i=0;i<word.Length;i++){
-     int idx=lowerChars.IndexOf(word[i]);
-     idx=chosen?letters.text.IndexOf(word[i]):idx>=0?upper.Length+idx:upper.IndexOf(word[i]);
-     if(idx<0){if(chosen)throw new InvalidOperationException(word);idx=0;}
+     int idx=(chosen?letters.text:upperChars).IndexOf(word[i]);
+     if(idx<0)throw new InvalidOperationException("Missing monocle glyph: "+word[i]);
      data[32*row+i]=(byte)idx;
     }
     data[32*row+31]=(byte)word.Length;
    }
    if(chosen){for(int j=0;j<36;j++)Put(j+3,Row(j).word);}
-   else{Put(1,earth.sea.earth);for(int j=0;j<earth.entries.Length;j++)Put(j+3,earth.entries[j].earth);}
+   else{Put(1,earth.sea.alien);for(int j=0;j<earth.entries.Length;j++)Put(j+3,earth.entries[j].alien);}
    tex.LoadRawTextureData(data);tex.Apply(false,true);
    var block=new MaterialPropertyBlock();
    block.SetTexture("_TxAtlas",chosen?atlas:lower.font);block.SetTexture("_TxWords",tex);
@@ -68,7 +75,7 @@ public sealed partial class SurfaceV2 {
     ink.SetFloat("_Seed",id);itemInk.Add(id,ink);
    }
   }else if(id!=21&&id!=18){
-   string key=id==14?"Raft":id==15?"Corpse":id==17?"HandPlayer":r.transform.parent.name;
+   string key=WorldKey(id);
    float size=Mathf.Clamp(.035f*Mathf.Pow(r.bounds.extents.magnitude,1.5f),.035f,1.4f);
    ink=EarthInk(key,size);
   }
@@ -111,10 +118,11 @@ public sealed partial class SurfaceV2 {
    p.r.sharedMaterial=surfaceMode?p.surface:p.maskMat;
    p.r.SetPropertyBlock(surfaceMode?(named?chosenBlock:earthBlock):null);
   }
+  SetRibbonEye(surfaceMode);
   foreach(var pair in echoIDs){
    var m=pair.Key.sharedMaterial;
    m.SetFloat("_Id",surfaceMode?0:pair.Value);
-   if(surfaceMode)m.SetColor("_Color",pair.Value==20?new Color(.65f,.73f,1):new Color(.76f,.64f,.58f,.50f));
+   if(surfaceMode)m.SetColor("_Color",pair.Value==20?new Color(.65f,.73f,1):new Color(1,.435f,.659f,.82f));
   }
  }
 }
