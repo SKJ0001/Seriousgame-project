@@ -158,7 +158,24 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   for(int i=0;i<spray.Length;i++)spray[i]=Line("Droplet",transform,.009f,Color.white,20);
   BuildOffering();PrepareMotion();Tie();Set(Beat.Start);
  }
+ // Same local frame as the bottle pose and the right wrist in LayoutV2.
+ void TieBuoy(){
+  int index=display.IndexOf("01-3");
+  var pose=Pose(index);
+  var rope=Line("BottleLashing",pose.parent,.0034f,new Color(.41f,.31f,.26f),20);
+  var cuff=Wrist+V(0,0,-.023f);
+  Vector3 Collar(float u)=>pose.localPosition+pose.localRotation*V(.018f*Cos(4*PI*u),.018f*Sin(4*PI*u),.058f+.007f*u);
+  // Two turns over the sleeve, starting on top so the line stays visible.
+  Vector3 Loop(float u)=>cuff+V(.067f*Sin(4*PI*u),.066f*Cos(4*PI*u),.021f*u);
+  Path(rope,161,t=>{
+   if(t<.3f)return Collar(t/.3f);
+   if(t>=.7f)return Loop((t-.7f)/.3f);
+   float u=(t-.3f)/.4f;
+   return Vector3.Lerp(Collar(1),Loop(0),u)+V(0,.039f,-.032f)*Sin(PI*u);
+  });
+ }
  void Tie(){
+  TieBuoy();
   Path(cord,17,u=>V(-.446f+.058f*Cos(u*PI*2),.265f-.046f*Abs(Sin(u*PI*2)),.072f*Sin(u*PI*2)));
   BindCords();
  }
@@ -641,8 +658,6 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  void StartKick(){
   var p=Pose(picked[11]);baby=display.views[picked[11]].baby.transform;
   var shell=p.GetComponentsInChildren<MeshFilter>().First(m=>m.name=="EggBaby_Sac");
-  membrane=shell.transform;
-  membraneScale=membrane.localScale;
   shellSkin=Own(new Material(shell.GetComponent<Renderer>().sharedMaterial));
   shell.GetComponent<Renderer>().sharedMaterial=shellSkin;
   sac=Own(Instantiate(shell.sharedMesh));original=sac.vertices;membranePose=new Vector3[original.Length];
@@ -705,8 +720,11 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    stage.fieldOfView=Lerp(stage.fieldOfView,26f,zoom);
   }
   if(b==Beat.Take){
-   float hold=E(e/1.15f)*(1-E((e-2.19f)/1.06f));
-   tr.position=Vector3.Lerp(tr.position,Body.TransformPoint(V(-.439f,1.62f,.114f)),hold);
+   // Keep the grip clear of the lens seam and follow it to the water.
+   float hold=E(e/1.15f);
+   var collar=Body.TransformPoint(V(-.29f,1.62f,.072f));
+   var water=deck.TransformPoint(V(-.21f,2.48f,1.04f));
+   tr.position=Vector3.Lerp(tr.position,Vector3.Lerp(collar,water,TakeProgress(e)),hold);
    stage.fieldOfView=Lerp(stage.fieldOfView,21f,hold);
   }
   if(close>.001f){
@@ -790,16 +808,14 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   }
   palms[j].vertices=v;palms[j].RecalculateNormals();palms[j].RecalculateBounds();
  }
+ float TakeProgress(float e)=>E((e-2.18f)/1.94f);
  void Take64(float e){
-  var p=Pose(picked[11]);var start=Body.TransformPoint(Row(33).position);
+  var p=Pose(picked[11]);var start=Body.TransformPoint(Row(picked[11]).position);
   var sea=deck.TransformPoint(V(-.42f,-.39f,1.18f));
-  float reach=E((e-.34f)/1.51f),away=E((e-2.18f)/1.94f);
+  float reach=E((e-.34f)/1.51f),away=TakeProgress(e);
   var egg=Vector3.Lerp(start,sea,away)+Vector3.up*(.46f*Sin(PI*away));
-  // The membrane settles on the collar while the infant leaves the deck.
-  membrane.localScale=membraneScale*Max(.006f,1-E((e-.06f)/1.55f));
-  if(e>1.62f)membrane.gameObject.SetActive(false);
+  // Move the whole egg. Only the empty cord stays on the body.
   p.position=egg;
-  membrane.position=start-Vector3.up*(.026f*E((e-.4f)/1.2f));
   var aim=p.TransformPoint(-.003f,0,-.014f);
   var q=deck.rotation*Quaternion.Euler(13+22*reach-18*away,144+8*away,-16);
   var from=sea+deck.TransformVector(V(-.42f,.27f,0));

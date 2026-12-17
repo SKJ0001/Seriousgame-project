@@ -5,9 +5,8 @@ using static UnityEngine.Mathf;
 // Keep the existing art for the hands, face, collar and knots.
 public sealed partial class SurfaceV2
 {
-    Transform membrane, neck;
+    Transform neck;
     Material shellSkin;
-    Vector3 membraneScale;
     Quaternion nod, spreadL, spreadR;
     float breath;
 
@@ -19,7 +18,7 @@ public sealed partial class SurfaceV2
         nod = Quaternion.Euler(-6*awake, (8+4*rock)*awake, 0);
         spreadL = Quaternion.AngleAxis((10+4*rock)*awake + 3*press, Vector3.forward);
         spreadR = Quaternion.AngleAxis((-12+3*rock)*awake - 3*press, Vector3.forward);
-        shellSkin.SetFloat("_Alpha",phase==Beat.Take ? .79f*(1-E(t/1.38f)) : 1-.21f*awake);
+        shellSkin.SetFloat("_Alpha",1-.21f*awake);
     }
 
     // Vertex groups in the original 3517-vertex EggBaby mesh. Keep the wrists
