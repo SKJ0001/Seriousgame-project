@@ -16,6 +16,7 @@ namespace Rainbow.Playtest
             var scene = EditorSceneManager.OpenScene(ArtRoot + "Scenes/World.unity");
             var ui = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ArtRoot + "UI/RainbowUI.prefab"));
             var flow = new GameObject("First Play").AddComponent<FirstPlay>();
+            ConnectFuneral(flow);
             flow.gameObject.AddComponent<AudioListener>();
             var words = flow.gameObject.AddComponent<Art.RightEyeWords>();
             words.wordMap = Load<TextAsset>("RightEye/word_map.json");
@@ -49,6 +50,16 @@ namespace Rainbow.Playtest
             flow.arrow = Load<Texture2D>("Tutorial/ui_turn_arrow.png");
             EditorSceneManager.SaveScene(scene, "Assets/Playtest/Scenes/FirstPlay.unity");
         }
+        public static void ConnectFuneral(FirstPlay flow)
+        {
+            const string root = "Assets/Playtest/Data/Funeral/";
+            flow.funeral.manuscript = AssetDatabase.LoadAssetAtPath<TextAsset>(root + "choices.txt");
+            flow.funeral.placements = AssetDatabase.LoadAssetAtPath<FuneralPlacements>(root + "Placements.asset");
+            flow.funeral.art = AssetDatabase.LoadAssetAtPath<FuneralArtSlots>(root + "ArtSlots.asset");
+            if (!flow.funeral.manuscript || !flow.funeral.placements || !flow.funeral.art)
+                throw new FileNotFoundException("장례 원고·배치·아트 참조를 확인하세요.", root);
+        }
+
         [MenuItem("Playtest/V3/Build Web playtest")]
         public static void BuildWeb()
         {

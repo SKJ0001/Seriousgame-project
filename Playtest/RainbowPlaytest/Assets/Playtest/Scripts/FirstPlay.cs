@@ -10,6 +10,7 @@ namespace Rainbow.Playtest
 {
     public partial class FirstPlay : MonoBehaviour
     {
+        public FuneralContent funeral = new();
         public Art.NotebookView book;
         public Art.TutorialWindow tutorial;
         public Art.SpaceHint hint;
@@ -58,6 +59,8 @@ namespace Rainbow.Playtest
             surface.nearFov = SurfaceZoomFov;
             real = surface.GetComponent<Camera>();
             inspect = FindAnyObjectByType<Art.InspectView>(FindObjectsInactive.Include);
+            funeral.Load();
+            inspect.funeralArt = funeral.art;
             hook = FindAnyObjectByType<Art.HookThrow>();
             bag = FindAnyObjectByType<Art.BagView>();
             cover = FindAnyObjectByType<Art.HandCover>();

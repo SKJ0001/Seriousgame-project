@@ -28,6 +28,7 @@ public class InspectView : MonoBehaviour
     [Serializable] public class Item { public string name; public GameObject prefab; public Vector3 center; public float radius = 0.13f; public Vector3 restEuler = new(-8, 25, -28); public float glyphSize = 0.011f; }
 
     [Header("물건 (같은 자리에 두 벌: 실제 / 글자)")]
+    [NonSerialized] public FuneralArtSlots funeralArt;
     public Item[] items = new Item[0];
     public Transform pivot;                  // 돌아가는 중심 (두 벌의 부모)
     public Material textSurface;             // 글자 재질 원본(RainbowV3/TextSurface)
@@ -208,7 +209,9 @@ public class InspectView : MonoBehaviour
     }
     GameObject Copy(Item it, int layer, Material only)
     {
-        var g = Instantiate(it.prefab, pivot, false); g.name = it.name + (only ? "_Text" : "_Real");
+        var slot = funeralArt ? funeralArt.Find(it.name) : null;
+        var model = slot == null ? it.prefab : (only ? slot.InteriorModel : slot.ShellModel);
+        var g = Instantiate(model ? model : it.prefab, pivot, false); g.name = it.name + (only ? "_Text" : "_Real");
         g.transform.localPosition = -it.center; g.transform.localRotation = Quaternion.identity;
         foreach (var t in g.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
         foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; if (only) r.sharedMaterials = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Repeat(only, r.sharedMaterials.Length)); }
