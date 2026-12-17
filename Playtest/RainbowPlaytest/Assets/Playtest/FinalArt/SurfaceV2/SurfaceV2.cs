@@ -188,6 +188,19 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   if(b==Beat.Recall&&memories==0)display.views[picked[11]].holder.SetActive(false);
   Changed?.Invoke(b);Sample();
  }
+ readonly Mesh[] oilCoats = new Mesh[12];
+
+ // World props can have CPU mesh access disabled. The inspection prefabs carry
+ // readable copies of the same items, so both views can share one thin film.
+ public Mesh OilMesh(int index)
+ {
+  if (oilCoats[index]) return oilCoats[index];
+  var source = items[index];
+  var mesh = Own(OilCoat.Build(source.prefab.transform, source.center, source.radius));
+  oilCoats[index] = mesh.vertexCount > 0 ? mesh : skins[index];
+  return oilCoats[index];
+ }
+
  void Spawn(){
   var s=items[item];turn=tilt=slide=0;crossed=false;
   Held=Node("Catch"+item,transform).transform;
@@ -197,8 +210,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   foreach(var r in ink.GetComponentsInChildren<MeshFilter>()){r.GetComponent<Renderer>().enabled=false;Project(r,item+1,r.name.Contains("EggBaby_Sac")?13:item+1);}
   skin=Node("Iridescence",Held);skin.transform.localPosition=s.center;skin.transform.localScale=Vector3.one*s.radius*1.02f;
   // Thin film built from the item's own shape (feedback 12/17 #3); skins[] keeps the old blobs only as a fallback.
-  var coat=OilCoat.Build(clean.transform,s.center,s.radius*1.02f,s.radius*.03f,Held);
-  if(coat.vertexCount==0)coat=skins[item];
+  var coat=OilMesh(item);
   edges=coat.triangles;hull=coat.vertices;screen=new Vector2[hull.Length];
   skin.AddComponent<MeshFilter>().sharedMesh=coat;skin.AddComponent<MeshRenderer>().sharedMaterial=oil;
   Cast(skin.transform,21);oil.SetFloat("_Seed",.73f*item);info[item+1]=Vector4.zero;

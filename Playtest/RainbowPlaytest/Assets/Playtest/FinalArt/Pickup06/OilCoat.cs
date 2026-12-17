@@ -9,12 +9,10 @@ using UnityEngine;
 // shell.localScale = scale, both in root space. uv0 stays zero, so OilSkin draws no drips.
 public static class OilCoat
 {
-    static readonly Dictionary<string, Mesh> cache = new();
-
-    // space: the shell's parent (center/scale are in its local space); defaults to root.
-    public static Mesh Build(Transform root, Vector3 center, float scale, float thickness, Transform space = null)
+    public static Mesh Build(Transform root, Vector3 center, float radius)
     {
-        if (!space) space = root;
+        float scale = radius * 1.02f;
+        float thickness = radius * .03f;
         var filters = new List<MeshFilter>();
         foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
         {
@@ -23,17 +21,13 @@ public static class OilCoat
             if (f.name == "Oil" || f.name == "Iridescence") continue;
             filters.Add(f);
         }
-        string key = center.ToString("F4") + scale.ToString("F4") + thickness.ToString("F4");
-        foreach (var f in filters) key += "|" + f.sharedMesh.GetHashCode() + (space.worldToLocalMatrix * f.transform.localToWorldMatrix).GetHashCode();
-        if (cache.TryGetValue(key, out var hit) && hit) return hit;
-
         var pos = new List<Vector3>();
         var nrm = new List<Vector3>();
         var tri = new List<int>();
         foreach (var f in filters)
         {
             var m = f.sharedMesh;
-            var toRoot = space.worldToLocalMatrix * f.transform.localToWorldMatrix;
+            var toRoot = root.worldToLocalMatrix * f.transform.localToWorldMatrix;
             var v = m.vertices;
             var n = m.normals;
             int start = pos.Count;
@@ -71,7 +65,6 @@ public static class OilCoat
         mesh.SetUVs(0, new Vector4[outV.Length]);
         mesh.SetTriangles(tri, 0);
         mesh.RecalculateBounds();
-        cache[key] = mesh;
         return mesh;
     }
 }

@@ -98,7 +98,7 @@ namespace Rainbow.Playtest
 
         void CoatSalvage(Transform target, int index)
         {
-            var size = inspect.Find(target.name);
+            var size = shots.items[index];
             foreach (var renderer in target.GetComponentsInChildren<MeshRenderer>(true))
                 if (renderer.gameObject.layer != 31) renderer.enabled = false;
             var shell = new GameObject("Oil", typeof(MeshFilter), typeof(MeshRenderer));
@@ -106,8 +106,7 @@ namespace Rainbow.Playtest
             shell.transform.localPosition = size.center;
             shell.transform.localScale = Vector3.one * (size.radius * 1.02f);
             // Thin film that keeps the item's silhouette (art feedback 12/17 #3).
-            var coat = OilCoat.Build(target, size.center, size.radius * 1.02f, size.radius * .03f);
-            shell.GetComponent<MeshFilter>().sharedMesh = coat.vertexCount > 0 ? coat : shots.skins[index];
+            shell.GetComponent<MeshFilter>().sharedMesh = shots.OilMesh(index);
             oilShell = shell.GetComponent<MeshRenderer>();
             oilShell.sharedMaterial = seaOil;
             seaOil.SetFloat("_Seed", index * .73f);
