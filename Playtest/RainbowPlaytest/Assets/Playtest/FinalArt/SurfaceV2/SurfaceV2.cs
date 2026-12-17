@@ -196,8 +196,11 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   ink=Instantiate(s.prefab,Held,false);
   foreach(var r in ink.GetComponentsInChildren<MeshFilter>()){r.GetComponent<Renderer>().enabled=false;Project(r,item+1,r.name.Contains("EggBaby_Sac")?13:item+1);}
   skin=Node("Iridescence",Held);skin.transform.localPosition=s.center;skin.transform.localScale=Vector3.one*s.radius*1.02f;
-  edges=skins[item].triangles;hull=skins[item].vertices;
-  skin.AddComponent<MeshFilter>().sharedMesh=skins[item];skin.AddComponent<MeshRenderer>().sharedMaterial=oil;
+  // Thin film built from the item's own shape (feedback 12/17 #3); skins[] keeps the old blobs only as a fallback.
+  var coat=OilCoat.Build(clean.transform,s.center,s.radius*1.02f,s.radius*.03f,Held);
+  if(coat.vertexCount==0)coat=skins[item];
+  edges=coat.triangles;hull=coat.vertices;screen=new Vector2[hull.Length];
+  skin.AddComponent<MeshFilter>().sharedMesh=coat;skin.AddComponent<MeshRenderer>().sharedMaterial=oil;
   Cast(skin.transform,21);oil.SetFloat("_Seed",.73f*item);info[item+1]=Vector4.zero;
   peak=Quaternion.Euler(0,yaw,0)*V(.70f,.068f,1.94f);
  }
@@ -421,6 +424,8 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   grid.SetFloat("_Horizon",.5f+Tan(Min(89,angle)*Deg2Rad)*.5f/Tan(stage.fieldOfView*Deg2Rad*.5f));
   grid.SetFloat("_Pitch",b==Beat.Name||b==Beat.Wash?16:close>.7f?15:top>.85f?12:b==Beat.Rise||b==Beat.Lens?11:14);
   grid.SetFloat("_Veil",b>=Beat.Hook&&b<=Beat.Wash?1:0);
+  // 12/17 feedback #5: keep the host's normal lower-eye picture behind the item while naming and washing.
+  grid.SetFloat("_BackMix",Hosted&&backdrop?(b==Beat.Name||b==Beat.Wash?1:b==Beat.Land?1-E(e/.6f):0):0);
   UI(e);
  }
  void UI(float e){
@@ -817,10 +822,12 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   // Move the whole egg. Only the empty cord stays on the body.
   p.position=egg;
   var aim=p.TransformPoint(-.003f,0,-.014f);
-  var q=deck.rotation*Quaternion.Euler(13+22*reach-18*away,144+8*away,-16);
-  var from=sea+deck.TransformVector(V(-.42f,.27f,0));
+  // 12/17 feedback #10: the old arm climbs straight up out of the water beside the raft,
+  // then bends over the egg, grips it and sinks back with it.
+  float rise=E((e-.05f)/.75f);
+  var q=deck.rotation*Quaternion.Euler(Lerp(-88,-38,reach)-40*away,166,-8);
+  var from=deck.TransformPoint(V(-.36f,Lerp(-.95f,.62f,rise)-1.1f*away,1.02f));
   PoseArm(0,from,aim,q,reach,true);
-  arms[0].position+=Vector3.up*(.64f*Sin(PI*reach));
   ClearDeck(0);
   Wake(sea,(e-3.37f)/.83f);
  }
@@ -834,8 +841,10 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    float t=reach-.42f-.17f*Abs(j-2);
    float surface=E(t/2.25f),grip=E((t-2.05f)/2.05f);
    var edge=seats[j];
-   var from=deck.TransformPoint(V(edge.x*1.18f,Lerp(-.42f,.46f,surface),1.25f+.06f*Sin(j)));
-   var q=Body.rotation*Quaternion.Euler(Lerp(-62f,-3f,grip),180,6*Sin(j*8));
+   // 12/17 feedback #12: as before, the arms rise vertically out of the water at the raft's
+   // seaward edge, stand upright for a moment, then fold over the shroud and take it.
+   var from=deck.TransformPoint(V(edge.x*1.15f,Lerp(-1.1f,.78f+.05f*Sin(j*3),surface),.98f+.05f*Sin(j)));
+   var q=Body.rotation*Quaternion.Euler(Lerp(-90f,-28f,grip),180,4*Sin(j*8));
    PoseArm(j,from,Body.TransformPoint(edge),q,grip,false);
    ClearDeck(j);
   }
@@ -857,18 +866,20 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  }
  // Trace a closed screen contour through outer ray/edge intersections on the lifted oil mesh.
  readonly Vector2[] rim=new Vector2[112];
- Vector3[] hull;int[] edges;
+ Vector3[] hull;int[] edges;Vector2[] screen;
  void Outline64(){
   var c=stage;var tr=skin.transform;
   var mid=c.WorldToScreenPoint(tr.position);
   if(mid.z<.02f)return;
   var v=(Vector2)mid;
   for(int j=0;j<rim.Length;j++)rim[j]=Vector2.zero;
+  // Project each vertex once; the coat follows the item's mesh and can have thousands of edges.
+  for(int j=0;j<hull.Length;j++)screen[j]=(Vector2)c.WorldToScreenPoint(tr.TransformPoint(hull[j]))-v;
   for(int i=0;i<edges.Length;i+=3){
    for(int q=0;q<3;q++){
     int a=edges[i+q],b=edges[i+(q+1)%3];if(a>=b)continue;
-    Vector2 x=(Vector2)c.WorldToScreenPoint(tr.TransformPoint(hull[a]))-v;
-    Vector2 y=(Vector2)c.WorldToScreenPoint(tr.TransformPoint(hull[b]))-v;
+    Vector2 x=screen[a];
+    Vector2 y=screen[b];
     int count=Min(70,CeilToInt(Vector2.Angle(x,y)*rim.Length/180f)+2);
     for(int l=0;l<=count;l++){
      Vector2 pt=Vector2.Lerp(x,y,l/(float)count);

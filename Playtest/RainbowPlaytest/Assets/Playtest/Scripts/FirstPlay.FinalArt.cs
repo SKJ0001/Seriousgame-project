@@ -68,8 +68,16 @@ namespace Rainbow.Playtest
                 hiddenLights.Add(light);
                 light.enabled = false;
             }
+            // Keep the last normal lower-eye frame for the naming close-up (feedback 12/17 #5).
+            if (text.targetTexture)
+            {
+                if (!rightBackdrop) rightBackdrop = new RenderTexture(text.targetTexture.width, text.targetTexture.height, 0) { filterMode = FilterMode.Point };
+                Graphics.Blit(text.targetTexture, rightBackdrop);
+                shots.SetBackdrop(rightBackdrop);
+            }
             real.enabled = text.enabled = right.enabled = false;
         }
+        RenderTexture rightBackdrop;
 
         void HideArt(bool dock)
         {
@@ -97,7 +105,9 @@ namespace Rainbow.Playtest
             shell.transform.SetParent(target, false);
             shell.transform.localPosition = size.center;
             shell.transform.localScale = Vector3.one * (size.radius * 1.02f);
-            shell.GetComponent<MeshFilter>().sharedMesh = shots.skins[index];
+            // Thin film that keeps the item's silhouette (art feedback 12/17 #3).
+            var coat = OilCoat.Build(target, size.center, size.radius * 1.02f, size.radius * .03f);
+            shell.GetComponent<MeshFilter>().sharedMesh = coat.vertexCount > 0 ? coat : shots.skins[index];
             oilShell = shell.GetComponent<MeshRenderer>();
             oilShell.sharedMaterial = seaOil;
             seaOil.SetFloat("_Seed", index * .73f);

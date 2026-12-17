@@ -27,6 +27,7 @@ Shader "SurfaceV2/Navy" {
    float _SurfaceView;
    float _Fit,_EdgeID,_Layered,_HorizonX;
    float _Fade,_Horizon,_Veil,_Pulse;
+   float _BackMix; // 12/17 feedback #5: right-eye background stays the normal lower-eye view while naming
    float4 _First,_Marks;float _Mark5;
    float _Fifth,_Count,_Pitch,_Phase;
    struct v2f { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; };
@@ -41,7 +42,7 @@ Shader "SurfaceV2/Navy" {
     }
     return abs(round(p.b*32)-_EdgeID)<.1?1:0;
    }
-   half4 interior(v2f i){
+   half4 interiorCore(v2f i){
     float2 px=1./float2(1920,1080);
     float2 pitch=px*float2(_Pitch,1.06*_Pitch);
     float2 g=(i.uv-.5)/pitch;
@@ -113,6 +114,26 @@ Shader "SurfaceV2/Navy" {
     if(id==27)result=lerp(paper,float3(1,1,1),ink);
     if(id==28||id==18)result=lerp(paper+float3(.018,.03,.063),id==28?float3(.54,.77,1):float3(.95,.98,1),ink*(id==18?.99:.92));
     return float4(result,1);
+   }
+   bool isItem(int id){return (id>=1&&id<=12)||id==27;}
+   // Only the salvaged item is drawn as 2D ASCII; everything else shows the normal
+   // lower-eye picture captured just before the close-up (_Back).
+   half4 interior(v2f i){
+    half4 c=interiorCore(i);
+    UNITY_BRANCH if(_BackMix<.001) return c;
+    float2 px=1./float2(1920,1080);
+    float2 pitch=px*float2(_Pitch,1.06*_Pitch);
+    float2 g=(i.uv-.5)/pitch;
+    float2 uv=.5+(floor(g)+.5)*pitch;
+    int id=(int)round(readCell(uv).b*32), raw=(int)round(readCell(i.uv).b*32);
+    bool keep=isItem(id)||isItem(raw);
+    if(!keep && _EdgeID>0 && owner(i.uv)<.5){
+     float2 d=px*4;
+     keep=owner(i.uv+d*float2(1,0))+owner(i.uv-d*float2(1,0))+owner(i.uv+d*float2(0,1))+owner(i.uv-d*float2(0,1))>.5;
+    }
+    if(keep) return c;
+    float3 back=tex2Dlod(_Back,float4(i.uv,0,0)).rgb;
+    return half4(lerp(c.rgb,back,_BackMix),1);
    }
    float3 lensImage(v2f i){
     UNITY_BRANCH if(_SurfaceView>.5) return readCell(i.uv);
