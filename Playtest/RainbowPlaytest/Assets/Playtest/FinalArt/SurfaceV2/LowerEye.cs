@@ -114,7 +114,7 @@ public sealed partial class SurfaceV2 {
   foreach(var pair in echoIDs){
    var m=pair.Key.sharedMaterial;
    m.SetFloat("_Id",surfaceMode?0:pair.Value);
-   if(surfaceMode)m.SetColor("_Color",pair.Value==20?new Color(.65f,.73f,1):new Color(1,.435f,.659f));
+   if(surfaceMode)m.SetColor("_Color",pair.Value==20?new Color(.65f,.73f,1):new Color(.76f,.64f,.58f,.50f));
   }
  }
 }

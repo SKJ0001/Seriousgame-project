@@ -64,7 +64,7 @@ Shader "SurfaceV2/Navy" {
     // interior once every fourth row, with the inner layer visible in the other cells.
     bool inner=id==27;
     if(inner && _Layered>.5 && fmod(cell.y+128.,4.)==0){id=12;v.r=.49;}
-    if(raw==19||raw==20)return float4(raw==19?rose:float3(.65,.73,1),1);
+    if(raw==19||raw==20)return float4(raw==19?float3(.37,.28,.30):float3(.65,.73,1),1);
     if(raw==21)paper+=float3(.024,.038,.069)*_Veil;
     if(id==21||id==19||id==20)id=0;
     if(id==0 && uv.y<_Horizon){id=13;v.r=.24+.12*hash(cell.yx*.1);v.g=0;}
@@ -112,15 +112,35 @@ Shader "SurfaceV2/Navy" {
     if(id==28||id==18)result=lerp(paper+float3(.018,.03,.063),id==28?float3(.54,.77,1):float3(.95,.98,1),ink*(id==18?.99:.92));
     return float4(result,1);
    }
+   float3 lensImage(v2f i){
+    UNITY_BRANCH if(_SurfaceView>.5) return readCell(i.uv);
+    return interior(i).rgb;
+   }
+   // V3Art LensSwap.Blurred spiral, sampling decoded glyphs so their IDs stay intact.
+   float3 refocus(v2f i){
+    float3 base=lensImage(i);
+    float pulse=4.*_Fit*(1.-_Fit);
+    UNITY_BRANCH if(pulse<.01) return base;
+    float2 radius=float2(.5625,1.)*.045*.16*pulse;
+    float3 sum=base;
+    const int taps=9;
+    [loop] for(int k=1;k<taps;k++){
+     float a=k*2.39996;
+     v2f q=i;
+     q.uv=clamp(i.uv+float2(cos(a),sin(a))*radius*sqrt(k/8.),float2(.5,0.),1.);
+     sum+=lensImage(q);
+    }
+    v2f ghost=i;
+    ghost.uv=saturate(i.uv+float2(.035,-.012)*float2(.5625,1.)*.27*pulse);
+    return lerp(sum/taps,lensImage(ghost),.18*pulse);
+   }
    half4 frag(v2f i):SV_Target{
     // The RawImage only occupies the right eye. Move a convex, bevelled glass rim
     // across this rectangle, with an analytical reflection on the inside.
     float2 p=float2((i.uv.x-.5)*1.778,i.uv.y-.5);
     float d=1.47-length(p-float2(2.40-1.94*_Fit,.15*(1.-_Fit)));
     float a=smoothstep(-.003,.003,d);
-    float4 ink;
-    UNITY_BRANCH if(_SurfaceView>.5) ink=float4(readCell(i.uv),1);
-    else ink=interior(i);
+    float4 ink=float4(refocus(i),1);
     float rim=1.-smoothstep(.016,.019,d);
     float band=exp(-abs(d-.009)*310.);
     float glint=exp(-abs(d-.064-.13*p.y)*52.)+.33*exp(-abs(d-.086-.13*p.y)*220.);
@@ -133,5 +153,3 @@ Shader "SurfaceV2/Navy" {
   }
  }
 }
-
-

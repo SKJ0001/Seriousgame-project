@@ -11,6 +11,19 @@ namespace Rainbow.Playtest
         [SerializeField, Min(.01f)] float metresPerScrollUnit = .42f;
         [SerializeField, Min(.01f)] float minFloatingDiameter = .28f;
         [SerializeField, Range(.005f, .08f)] float clickRadiusScreenHeight = .028f;
+        // Limit both very large trackpad deltas and continuous wheel flicks.
+        [SerializeField, Min(.01f)] float artReelStep = .14f, artReelSpeed = .92f;
+        float queuedReel;
+
+        void ReelByHand(float scroll)
+        {
+            if (!shots) { hook.Reel(-scroll * metresPerScrollUnit); return; }
+            if (hook.state < Art.HookThrow.State.Float || scroll > 0) { queuedReel = 0; return; }
+            queuedReel = Mathf.Min(artReelStep, queuedReel + Mathf.Max(0, -scroll) * artReelStep);
+            float amount = Mathf.Min(queuedReel, artReelSpeed * Time.deltaTime);
+            queuedReel -= amount;
+            if (amount > 0) hook.Reel(amount);
+        }
         const float OfferSeconds = .85f, SinkSeconds = 1.4f;
         bool funeralRunning, monocleWorn, removedMonocle, pullGuideShown;
         int funeralItemIndex = -1;
@@ -169,7 +182,7 @@ namespace Rainbow.Playtest
                     pullGuideShown = true;
                     tutorial.ShowNow("휠이나 트랙패드를 아래로 당겨 병을 건지세요.", "↓");
                 }
-                if (Mouse.current != null) hook.Reel(-Mouse.current.scroll.ReadValue().y * metresPerScrollUnit);
+                if (Mouse.current != null) ReelByHand(Mouse.current.scroll.ReadValue().y);
                 return;
             }
             if (Art.RbInput.Down(KeyCode.W) && !turns.Turning)
@@ -177,7 +190,7 @@ namespace Rainbow.Playtest
                 surface.SetDown(true);
                 if (firstRecheck)
                 {
-                    Art.Highlight.Set(lastPlaced.model, true);
+                    if (!shots) Art.Highlight.Set(lastPlaced.model, true);
                     tutorial.ShowNow("확인을 마치면 정면으로 돌아오세요.", "S");
                 }
             }
@@ -187,7 +200,7 @@ namespace Rainbow.Playtest
                 surface.SetDown(false);
                 if (firstRecheck)
                 {
-                    Art.Highlight.Set(lastPlaced.model, false);
+                    if (!shots) Art.Highlight.Set(lastPlaced.model, false);
                     firstRecheck = false;
                     turns.active = true;
                     tutorial.Clear();
@@ -218,6 +231,7 @@ namespace Rainbow.Playtest
             if (!over || !Art.RbInput.Click) return;
             turns.active = false;
             if (throwSound) audioSource.PlayOneShot(throwSound);
+            queuedReel = 0;
             hook.Throw(item.position, item, true);
             tutorial.Clear();
         }

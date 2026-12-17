@@ -260,7 +260,7 @@ namespace Rainbow.Playtest
             {
                 if (stage < Stage.Ending)
                 {
-                    lensProgress = Mathf.MoveTowards(lensProgress, monocleWorn ? 1 : 0, Time.deltaTime / .36f);
+                    lensProgress = Mathf.MoveTowards(lensProgress, monocleWorn ? 1 : 0, Time.deltaTime / SurfaceV2.FocusSeconds);
                     right.enabled = lensProgress > 0;
                     lensRim.SetFloat("_Fit", Mathf.SmoothStep(0, 1, lensProgress));
                 }

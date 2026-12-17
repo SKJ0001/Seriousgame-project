@@ -50,9 +50,9 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  RenderTexture map;
  readonly List<UnityEngine.Object> owned=new();
  Vector4[] code=new Vector4[32],info=new Vector4[32];
- Transform[] arms=new Transform[10];
+ Transform[] arms=new Transform[5];
  Vector3 home=new(0,.15f,.24f), eye=new(0,1.03f,-.95f);
- Vector3[] star=new Vector3[241];
+
  float lensClock,yaw,time,sweep,slide,bow,turn,tilt;
  bool turned,crossed,practiced,dragging;
  Vector2 previous;
@@ -61,7 +61,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  Transform baby;
  Vector3 peak;
  GameObject clean,skin,ink;
- LineRenderer arc,ripple,hook,cord,thread,rope,glint,drop;
+ LineRenderer ripple,hook,cord,glint,drop;
  LineRenderer[] leads=new LineRenderer[12];
  LineRenderer[] spray=new LineRenderer[12];
  readonly Dictionary<LineRenderer,LineRenderer> echoes=new();
@@ -143,34 +143,23 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   for(int i=0;i<arms.Length;i++){
    var t=arms[i]=Instantiate(armSource,transform,false);Cast(t,18);t.gameObject.SetActive(false);
   }
-  MakeDeep();
   LowerScenery();
-  var pink=new Color(1,.435f,.659f,.82f);
-  thread=Line("Star",Body,.0039f,pink);
-  cord=Line("Umbilical",Body,.009f,new Color(.74f,.32f,.38f));
-  rope=Line("BottleLashing",display.views[2].holder.transform,.0034f,new Color(.41f,.31f,.26f),20);
-  arc=Line("Path",transform,.003f,new Color(1,1,1,.75f));
+  var flax=new Color(.35f,.22f,.19f,.58f);
+  cord=Line("Umbilical",Body,.0032f,flax);
   glint=Line("Focus",transform,.003f,Color.white);
   ripple=Line("Wake",transform,.006f,new Color(1,1,1,.68f),20);
   hook=Line("Hook",transform,.006f,new Color(.45f,.34f,.34f),20);
   drop=Line("Line",transform,.002f,new Color(.84f,.81f,.75f),20);
   for(int i=0;i<spray.Length;i++)spray[i]=Line("Droplet",transform,.009f,Color.white,20);
-  for(int i=0;i<12;i++)leads[i]=Line("Tie"+i,Body,.0027f,pink);
+  for(int i=0;i<12;i++){
+   var strand=leads[i]=Line("Tie"+i,Body,.0033f,flax);
+   strand.numCornerVertices=echoes[strand].numCornerVertices=0;
+  }
   BuildOffering();PrepareMotion();Tie();Set(Beat.Start);
  }
  void Tie(){
-  var neck=Pose(2).localPosition+Pose(2).localRotation*Vector3.forward*.058f;
-  var end=Wrist+V(0,-.014f,-.012f);
-  Vector3 Collar(float u)=>neck+Pose(2).localRotation*V(.018f*Cos(u*PI*4),.018f*Sin(u*PI*4),.007f*u);
-  Vector3 Loop(float u)=>end+V(-.051f*Cos(PI*4*u),.034f*Sin(PI*4*u),.009f*u);
-  Path(rope,161,t=>t<.3f?Collar(t/.3f):t<.7f?Vector3.Lerp(Collar(1),Loop(.5f), (t-.3f)/.4f)+Vector3.up*(.039f*Sin(PI*(t-.3f)/.4f)):Loop(.5f+(t-.7f)/.3f));
-  Path(cord,101,u=>V(-.445f+.058f*Cos(u*PI*2),.291f-.025f*Cos(u*PI*2)-.021f*Abs(Sin(u*PI*2)),.086f*Sin(u*PI*2)));
-  for(int j=0;j<241;j++){
-   int i=Min(4,j/48);float f=(j-i*48)/48f;
-   Vector3 Tip(int k)=>V(.61f*Cos(PI*(.5f+.8f*k)),.39f,.277f*Sin(PI*(.5f+.8f*k)));
-   float s=Sin(f*PI);
-   star[j]=Vector3.Lerp(Tip(i),Tip(i+1),f)+V(.009f*s,.003f*i-.027f*s,.013f*s);
-  }
+  Path(cord,17,u=>V(-.446f+.058f*Cos(u*PI*2),.265f-.046f*Abs(Sin(u*PI*2)),.072f*Sin(u*PI*2)));
+  BindCords();
  }
  void Set(Beat b){
   elapsed=0;phase=b;
@@ -241,7 +230,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   }else if(phase==Beat.Wash&&elapsed>.36f){elapsed=reading;Tick(0);}
   else if(phase==Beat.Recall){
    int m=Pick(uv);if(m<0||remembered[m])return;
-   memory=m;memories++;remembered[m]=true;Recalled?.Invoke(Row(picked[m]),Story(picked[m]));Set(Beat.Memory);
+   memory=m;order[memories]=m;memories++;remembered[m]=true;Recalled?.Invoke(Row(picked[m]),Story(picked[m]));Set(Beat.Memory);
   }
  }
  public void W(){
@@ -253,7 +242,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   else if(phase==Beat.Rise||phase==Beat.Lens)sweep=0;
  }
  public void Tick(float dt){
-  fit=MoveTowards(fit,lens?1:0,dt/.36f);
+  fit=MoveTowards(fit,lens?1:0,dt/FocusSeconds);
   elapsed+=dt;time+=dt;if(phase==Beat.Lens&&lens)lensClock+=dt;
   if(phase==Beat.Rise||phase==Beat.Lens)bow=MoveTowards(bow,sweep,dt*1.8f);
   Sample();
@@ -271,8 +260,8 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    case Beat.Kick:if(elapsed>=4.3f)Set(Beat.Take);break;
    case Beat.Take:if(elapsed>=4.2f)Set(Beat.Recall);break;
    case Beat.Memory:if(elapsed>=3.3f)Set(memories==12?Beat.Carry:Beat.Recall);break;
-   case Beat.Carry:if(elapsed>=5)Set(Beat.Sink);break;
-   case Beat.Sink:if(elapsed>=7.6f)Set(Beat.Last);break;
+   case Beat.Carry:if(elapsed>=7.6f)Set(Beat.Sink);break;
+   case Beat.Sink:if(elapsed>=12f)Set(Beat.Last);break;
    case Beat.Last:if(elapsed>=7)Set(Beat.Black);break;
   }
  }
@@ -321,7 +310,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    pos=Vector3.Lerp(pos,end,blend)+cam.up*.058f*Sin(blend*PI);
    rot=Quaternion.Slerp(rot,p.rotation,blend);
    if(item==10)Held.localScale=p.lossyScale*Max(.025f,1-blend+grow);
-   if(e>.85f&&blend<.99f)Path(arc,49,t=>Vector3.Lerp(pos,dest,t)+cam.up*.038f*Sin(t*PI));
+
    if(e>=2.59f)landingError=Vector3.Distance(pos,dest);
   }
   Held.SetPositionAndRotation(pos-rot*Vector3.Scale(s.center,Held.lossyScale),rot);
@@ -329,16 +318,11 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   clean.SetActive(rinse>.0001f);skin.SetActive(rinse<.9999f&&(b!=Beat.Rise||pos.y+r>=0));
   info[item+1].w=Hosted&&preview&&b==Beat.Name?1:E(w*1.26f);
   if(b==Beat.Rise)info[item+1].z=1;
-  if(b==Beat.Rise&&lift>.97f||b==Beat.Hook||b==Beat.Land){
+  if(b==Beat.Rise&&lift>.97f||b==Beat.Hook){
    info[item+1].z=1;
    if(b==Beat.Rise||b==Beat.Hook&&pull<.45f){Outline64();grid.SetFloat("_EdgeID",item+1);}
-   else if(b==Beat.Land)Focus(pos,r*1.05f);
+
   }
- }
- void Focus(Vector3 pos,float r){
-  echoes[glint].enabled=true;glint.widthMultiplier=.006f;
-  var c=stage.transform;
-  Path(glint,61,t=>pos+r*(c.right*Cos(.29f+t*PI*1.81f)+c.up*Sin(.29f+t*PI*1.81f)));
  }
  void Ritual(float e){
   var b=phase;
@@ -347,41 +331,34 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    Flutter(e);if(b==Beat.Take)Take64(e);
   }
   if(b>=Beat.Recall&&b<=Beat.Sink){
-   float progress=memories-(b==Beat.Memory?1-E(e/1.55f):0);
-   int count=RoundToInt(240*progress/12f);
-   Path(thread,count+1,t=>star[RoundToInt(t*count)]);
-   for(int i=0;i<12;i++)if(remembered[i]){
-    var a=Body.InverseTransformPoint(Anchor(i));a.y+=i==11?.004f:.026f;
-    var dest=star.OrderBy(x=>Vector2.Distance(new Vector2(x.x,x.z),new Vector2(a.x,a.z))).First();
-    if(i==11)dest=star[48];
-    float u=b==Beat.Memory&&memory==i?E(e/1.25f):1;
-    Path(leads[i],42,t=>Vector3.Lerp(a,dest,t*u)+V(0,.019f,.006f)*Sin(t*u*PI));
-   }
+   Drape(b==Beat.Memory?E(e/1.32f):1);
   }
   if(b==Beat.Carry||b==Beat.Sink)Carry64(b,e);
  }
  public void Sample(){
   var b=phase;float e=elapsed;
-  Hide(arc);Hide(glint);Hide(ripple);Hide(drop);Hide(hook);foreach(var l in spray)Hide(l);
+  Hide(glint);Hide(ripple);Hide(drop);Hide(hook);foreach(var l in spray)Hide(l);
   foreach(var t in arms)t.gameObject.SetActive(false);
-  if(b!=Beat.Carry&&b!=Beat.Sink)foreach(var h in deep)h.gameObject.SetActive(false);
   for(int i=1;i<=12;i++)info[i].z=0;
   deck.localRotation=Quaternion.Euler(0,yaw,0);
   Body.localPosition=home;Body.localRotation=Quaternion.identity;
   Body.gameObject.SetActive(b<Beat.Last);wet.gameObject.SetActive(b>=Beat.Last);
-  cord.enabled=echoes[cord].enabled=b>=Beat.Down&&item==11||b==Beat.Land&&item==11&&e>1.99f;
+  bool empty=b>=Beat.Recall||(b==Beat.Take&&e>2.35f);
+  cord.enabled=empty&&!neck;
+  echoes[cord].enabled=empty;
+  if(neck)neck.gameObject.SetActive(empty);
   gift.gameObject.SetActive(b<=Beat.Lens);
   if(b<=Beat.Lens)Offer66(e);
   Ritual(e);
   float top=b switch{Beat.Offer=>E(e/1.1f)*(1-E((e-2.45f)/1.28f)),Beat.Land=>E(e/.92f),Beat.Down=>1,Beat.Return=>1-E(e/.85f),Beat.Kick=>E(e/.85f),Beat.Take=>1,Beat.Recall=>1,Beat.Memory=>1,Beat.Carry=>1-E(e/2),_=>E(bow)};
   float close=b==Beat.Kick?E((e-.08f)/1.06f):b==Beat.Take?1-E(e/1.31f):0;
-  cord.widthMultiplier=Lerp(.009f,.0036f,close);
+  cord.widthMultiplier=.0032f;
   echoes[cord].widthMultiplier=cord.widthMultiplier*1.13f;
-  float follow=b==Beat.Sink?E(e/2.7f):b==Beat.Last?1-E(e/1.4f):0;
+  float follow=b==Beat.Sink?E(e/4.2f):b==Beat.Last?1-E(e/1.4f):0;
   float carry=b==Beat.Carry?E(e/2.35f):b==Beat.Sink?1:b==Beat.Last?1-E(e/1.5f):0;
-  float sink=b==Beat.Sink?E((e-2.52f)/4.9f):b==Beat.Last?1-E(e/1.54f):0;
-  float pitch=12+carry*24-20*follow+sink*38+(b==Beat.Last?6*E(e/1.65f):0);
-  var basePos=deck.TransformPoint(eye+V(0,.64f,-.61f)*carry+V(0,-.22f,1.73f)*follow);
+  float sink=b==Beat.Sink?E((e-4.1f)/7.9f):b==Beat.Last?1-E(e/1.54f):0;
+  float pitch=12+carry*29-23*follow+sink*38+(b==Beat.Last?6*E(e/1.65f):0);
+  var basePos=deck.TransformPoint(eye+V(0,.93f,-.49f)*carry+V(0,-.43f,1.55f)*follow);
   var overhead=deck.TransformPoint(home+V(0,4.9f,0));
   var tr=stage.transform;
   var cameraPos=Vector3.Lerp(basePos,overhead,top);
@@ -392,8 +369,8 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   Dolly64(b,e,close);
   if(Hosted&&(b==Beat.Down||b==Beat.Recall))tr.position+=tr.right*ObservationPan;
   if(b==Beat.Sink||b==Beat.Last){
-   float followBody=b==Beat.Last?1-E(e/1.4f):E((e-2.15f)/2.05f);
-   var subject=b==Beat.Last?deck.TransformPoint(home+V(.75f,-1.91f,1.92f)):Body.position;
+   float followBody=b==Beat.Last?1-E(e/1.4f):E((e-2.4f)/3.1f);
+   var subject=b==Beat.Last?deck.TransformPoint(home+V(0,-1.91f,2.6f)):Body.position;
    var view=deck.InverseTransformVector(subject-tr.position);view.x=0;
    if(view.sqrMagnitude>.001f)tr.rotation=Quaternion.Slerp(tr.rotation,deck.rotation*Quaternion.LookRotation(view,Vector3.up),followBody);
    stage.fieldOfView=Lerp(stage.fieldOfView,42,followBody);
@@ -404,11 +381,10 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   grid.SetFloat("_Layered",b==Beat.Kick||b==Beat.Take?1:0);
   if(b>=Beat.Rise&&b<=Beat.Hook)echoes[glint].enabled=false;
   if(b>=Beat.Rise&&b<=Beat.Land)Catch(e);
-  if(b==Beat.Down){
-   info[item+1].z=1;Focus(Pose(picked[item]).TransformPoint(items[item].center),items[item].radius*Pose(picked[item]).lossyScale.x*1.03f);
+  if(b==Beat.Recall&&Application.isPlaying){
+   int mark=Pick(stage.ScreenToViewportPoint(RbInput.Mouse));
+   if(mark>=0&&!remembered[mark])info[mark+1].z=1;
   }
-  if(b==Beat.Recall&&Application.isPlaying){int mark=Pick(stage.ScreenToViewportPoint(RbInput.Mouse));if(mark>=0&&!remembered[mark]){info[mark+1].z=1;Focus(Anchor(mark),mark==11?.052f:.079f);}}
-  if(b==Beat.Memory){info[memory+1].z=1;if(memory!=11)Focus(Anchor(memory),.083f);}
   var focus=b==Beat.Lens?gift.position:b==Beat.Rise?Target:Vector3.zero;
   var point=stage.WorldToViewportPoint(focus);
   float power=b==Beat.Lens?1.85f:b==Beat.Rise?1.6f*(1-E((e-1.6f)/.54f)):0;
@@ -436,10 +412,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   if(item==0&&sweep==1&&b==Beat.Rise)tip="S   고개를 드세요.";
   tutor.transform.parent.gameObject.SetActive(!Hosted&&tip!="");tutor.text=tip;
   string story=b switch{Beat.Start=>"일을 시작하자.",Beat.Recall=>memories==0&&e<1.45f?completionLine:"",Beat.Wash=>Story(picked[item]),Beat.Twitch=>"시체가 꿈틀거린다.",Beat.Memory=>Row(picked[memory]).word+"   ·   "+Story(picked[memory]),Beat.Last=>e>1.18f&&e<3.96f?"무지개 아래에서 편히 잠들길...":"",_=>""};
-  if(b==Beat.Memory&&memory==11){
-   cord.widthMultiplier=.011f+.0014f*Sin(e*7);
-   echoes[cord].widthMultiplier=cord.widthMultiplier;
-  }
+
   if(b==Beat.Name&&panel.IsOpen){
    var group=panel.transform.Find("NamePanel").GetComponent<CanvasGroup>();
    group.alpha=E((fit-.59f)/.41f);
@@ -481,6 +454,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   if(Abs(a.x-.5f)>.4f||Abs(a.y-.5f)>.195f)return .5f;
   return a.y>.5f?.34f:.66f;
  }
+ public const float FocusSeconds=.52f;
  float fit;
  public float LensFit=>fit;
  Mesh innerMesh;
@@ -498,9 +472,9 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   // Anchor every palm to an actual shroud vertex instead of using a rectangle.
   var cloth=Body.Find("Corpse").GetComponent<MeshFilter>().sharedMesh.vertices;
   reachRest=armSource.GetComponent<MeshFilter>().sharedMesh.vertices;
-  for(int j=0;j<10;j++){
-   float x=-.69f+.35f*(j%5);
-   seats[j]=cloth.OrderBy(v=>4*(v.x-x)*(v.x-x)+Pow(v.z-(j<5?.36f:-.36f),2)+Pow(v.y-.067f,2)).First();
+  for(int j=0;j<arms.Length;j++){
+   float x=-.69f+.35f*j;
+   seats[j]=cloth.OrderBy(v=>4*(v.x-x)*(v.x-x)+Pow(v.z-.36f,2)+Pow(v.y-.067f,2)).First();
    palms[j]=Own(Instantiate(armSource.GetComponent<MeshFilter>().sharedMesh));
    bent[j]=new Vector3[reachRest.Length];
    foreach(var m in arms[j].GetComponentsInChildren<MeshFilter>(true))m.sharedMesh=palms[j];
@@ -656,6 +630,10 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  void StartKick(){
   var p=Pose(picked[11]);baby=display.views[picked[11]].baby.transform;
   var shell=p.GetComponentsInChildren<MeshFilter>().First(m=>m.name=="EggBaby_Sac");
+  membrane=shell.transform;
+  membraneScale=membrane.localScale;
+  shellSkin=Own(new Material(shell.GetComponent<Renderer>().sharedMaterial));
+  shell.GetComponent<Renderer>().sharedMaterial=shellSkin;
   sac=Own(Instantiate(shell.sharedMesh));original=sac.vertices;membranePose=new Vector3[original.Length];
   innerMesh=Own(Instantiate(baby.GetComponent<MeshFilter>().sharedMesh));infantRest=innerMesh.vertices;infantPose=new Vector3[infantRest.Length];
   foreach(var mf in shell.GetComponentsInChildren<MeshFilter>()){
@@ -672,8 +650,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
     mat.SetFloat("_Id",27);mat.renderQueue=2720;
    }
   }
-  // Three distinct vertices on the authored sac. The nearest side of the
-  // same foot leads each movement. Indices refer to the v6.3 mesh.
+  // The faceted sac retains the three authored contact points.
   toeLeft=Enumerable.Range(376,30).OrderBy(i=>infantRest[i].x-infantRest[i].y).First();
   toe=394;push=65;
  }
@@ -685,6 +662,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   float release=j==0?.48f:j==1?.62f:.53f;
   float press=phase==Beat.Kick?E(t/.235f)*(1-E((t-.235f)/release)):0;
   float reach=phase==Beat.Kick?E((t+.073f)/.164f)*(1-E((t-.255f)/release)):0;
+  WakeInfant(e,press);
   toe=j==0?toeLeft:394;
   push=j==0?65:j==1?67:90;
   var hit=original[push];
@@ -700,7 +678,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    var v=infantRest[i];bool shin=i>=332&&i<=375;
    float w=i>=376&&i<=405?1:shin?E((v.y+.003f)/.033f):0;
    var flex=shin?V(.003f*reach,0,.003f*reach)*4*w*(1-w):Vector3.zero;
-   infantPose[i]=v+shift*w+flex;
+   infantPose[i]=Stir(i,v)+shift*w+flex;
   }
   sac.vertices=membranePose;sac.RecalculateNormals();sac.RecalculateBounds();
   innerMesh.vertices=infantPose;innerMesh.RecalculateNormals();innerMesh.RecalculateBounds();
@@ -723,11 +701,11 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   if(close>.001f){
    var p=Pose(picked[11]);
    var axis=(p.up+.28f*p.forward).normalized;
-   var target=p.TransformPoint(-.041f,0,-.019f);
+   var target=p.TransformPoint(Lerp(-.002f,.080f,E(fit)),0,-.014f);
    var r=Quaternion.Slerp(tr.rotation,Quaternion.LookRotation(-axis,p.forward),close);
    float distance=Vector3.Dot(target-tr.position,tr.forward);
    var aim=Vector3.Lerp(tr.position+tr.forward*distance,target,close);
-   float radius=distance*Pow(.282f/distance,close);
+   float radius=distance*Pow(.27f/distance,close);
    tr.SetPositionAndRotation(aim-r*Vector3.forward*radius,r);
    stage.fieldOfView=Lerp(stage.fieldOfView,29f,close);
   }
@@ -806,64 +784,49 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   var sea=deck.TransformPoint(V(-.42f,-.39f,1.18f));
   float reach=E((e-.34f)/1.51f),away=E((e-2.18f)/1.94f);
   var egg=Vector3.Lerp(start,sea,away)+Vector3.up*(.46f*Sin(PI*away));
+  // The membrane settles on the collar while the infant leaves the deck.
+  membrane.localScale=membraneScale*Max(.006f,1-E((e-.06f)/1.55f));
+  if(e>1.62f)membrane.gameObject.SetActive(false);
   p.position=egg;
+  membrane.position=start-Vector3.up*(.026f*E((e-.4f)/1.2f));
   var aim=p.TransformPoint(-.003f,0,-.014f);
   var q=deck.rotation*Quaternion.Euler(13+22*reach-18*away,144+8*away,-16);
   var from=sea+deck.TransformVector(V(-.42f,.27f,0));
   PoseArm(0,from,aim,q,reach,true);
   arms[0].position+=Vector3.up*(.64f*Sin(PI*reach));
+  ClearDeck(0);
   Wake(sea,(e-3.37f)/.83f);
  }
- // The deep silhouettes exist on the glyph layer only, below the water.
- readonly Transform[] deep=new Transform[8];
- public int DeepHands=>deep.Count(x=>x&&x.gameObject.activeInHierarchy);
- void MakeDeep(){
-  var sample=arms[0].GetComponentsInChildren<MeshFilter>(true).First(x=>x.gameObject.layer==31);
-  var ink=Own(new Material(sample.GetComponent<MeshRenderer>().sharedMaterial));
-  ink.SetFloat("_Id",28);
-  for(int i=0;i<deep.Length;i++){
-   var o=Node("Submerged_"+i,deck);o.layer=31;
-   o.AddComponent<MeshFilter>().sharedMesh=armSource.GetComponent<MeshFilter>().sharedMesh;
-   var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=ink;
-   r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
-   deep[i]=o.transform;deep[i].localScale=Vector3.Scale(armSource.localScale,V(1.64f,1.2f,1.48f));
-   o.SetActive(false);
-  }
- }
- void Below67(float t,float go){
-  float join=E(go/3.6f),fall=E((go-2.15f)/5.45f);
-  for(int i=0;i<deep.Length;i++){
-   var h=deep[i];h.gameObject.SetActive(true);
-   int col=i%4;float hand=i<4?1:-1;
-   float u=E((t-.24f*(i%3)) / (1.48f+.13f*(i%4)));
-   float wobble=Sin(.87f*(t+go)+2.1f*i);
-   var start=V(i<4?.21f+.51f*col:1.22f+.19f*col,
-    -.455f-.06f*(i%3)-1.13f*(1-u),
-    i<4?1.235f+.09f*Sin(i*4f):-.14f+.42f*col);
-   var end=V(.05f+.51f*col,-.50f-.12f*(i%3)-2.1f*fall,2.15f+hand*.83f);
-   var palm=Vector3.Lerp(start,end,join)+V(.068f*wobble,.051f*wobble,.034f*Cos(t+go+i));
-   float roll=(i%2==0?1:-1)*(10+8*wobble);
-   var q=Quaternion.Euler(-13-37*E((t-.85f)/1.6f)+8*wobble,hand>0?157+11*col:275+9*col,roll);
-   h.localRotation=q;
-   h.localPosition=palm-q*Vector3.Scale(V(.01f,0,.357f),h.localScale);
-  }
- }
  void Carry64(Beat b,float e){
-  float reach=b==Beat.Carry?e:5,go=b==Beat.Sink?e:0;
-  float away=E(go/3.32f),down=E((go-2.68f)/4.92f);
-  Body.localPosition=home+V(.75f*away,.36f*E((reach-3.83f)/1.17f)-2.27f*down,1.92f*away);
-  Body.localRotation=Quaternion.Euler(13*down,6*away,-9*down);
-  Below67(reach,go);
+  float reach=b==Beat.Carry?e:7.6f,go=b==Beat.Sink?e:0;
+  float away=E(go/7.9f),down=E((go-4.1f)/7.9f);
+  Body.localPosition=home+V(0,.38f*E((reach-5.1f)/2.5f)-2.29f*down,2.60f*away);
+  Body.localRotation=Quaternion.Euler(6*down,0,-3*down);
   MaxSupportGap=0;
-  for(int j=0;j<10;j++){
-   float u=E((reach-.92f-j*.065f)/2.31f);
-   var edge=seats[j];float dir=j<5?1:-1;
-   var from=deck.TransformPoint(V(edge.x*1.32f,-.34f,home.z+dir*(1.18f+.12f*Sin(j))));
-   var q=Body.rotation*Quaternion.Euler(-21-13*(1-u),dir>0?180:0,5*Sin(j*8));
-   PoseArm(j,from,Body.TransformPoint(edge),q,u,false);
-   arms[j].position+=Vector3.up*(.58f*Sin(u*PI));
+  for(int j=0;j<arms.Length;j++){
+   float t=reach-.42f-.17f*Abs(j-2);
+   float surface=E(t/2.25f),grip=E((t-2.05f)/2.05f);
+   var edge=seats[j];
+   var from=deck.TransformPoint(V(edge.x*1.18f,Lerp(-.42f,.46f,surface),1.25f+.06f*Sin(j)));
+   var q=Body.rotation*Quaternion.Euler(Lerp(-62f,-3f,grip),180,6*Sin(j*8));
+   PoseArm(j,from,Body.TransformPoint(edge),q,grip,false);
+   ClearDeck(j);
   }
-  Wake(Body.position,(go-3.94f)/1.56f);
+  Wake(Body.position,(go-6.45f)/2.4f);
+ }
+ // In deck space the boards end at z=.76 and their highest vertex is y=.15.
+ // Keep the forearms above the planks until they pass the seaward edge.
+ void ClearDeck(int j){
+  var tr=arms[j];var v=bent[j];
+  var toDeck=deck.worldToLocalMatrix*tr.localToWorldMatrix;
+  var fromDeck=toDeck.inverse;
+  for(int i=0;i<v.Length;i++){
+   var pt=toDeck.MultiplyPoint3x4(v[i]);
+   if(pt.z>=1.14f||pt.y>=.202f)continue;
+   float bottom=.202f-.95f*E((pt.z-.85f)/.29f);
+   if(pt.y<bottom){pt.y=bottom;v[i]=fromDeck.MultiplyPoint3x4(pt);}
+  }
+  palms[j].vertices=v;palms[j].RecalculateBounds();
  }
  // Trace a closed screen contour through outer ray/edge intersections on the lifted oil mesh.
  readonly Vector2[] rim=new Vector2[112];
@@ -903,7 +866,3 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  }
 
 }
-
-
-
-

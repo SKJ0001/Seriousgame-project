@@ -1,0 +1,108 @@
+using UnityEngine;
+using Rainbow.Playtest.V3Art;
+using static UnityEngine.Mathf;
+
+// Keep the existing art for the hands, face, collar and knots.
+public sealed partial class SurfaceV2
+{
+    Transform membrane, neck;
+    Material shellSkin;
+    Vector3 membraneScale;
+    Quaternion nod, spreadL, spreadR;
+    float breath;
+
+    void WakeInfant(float t, float press)
+    {
+        float awake = phase == Beat.Kick ? E((t-.65f)/1.2f) : 1-E(t/2);
+        float rock = phase == Beat.Kick ? Sin(3*t) : Sin(12.9f+3*t);
+        breath = awake * (.0016f + .0012f*rock);
+        nod = Quaternion.Euler(-6*awake, (8+4*rock)*awake, 0);
+        spreadL = Quaternion.AngleAxis((10+4*rock)*awake + 3*press, Vector3.forward);
+        spreadR = Quaternion.AngleAxis((-12+3*rock)*awake - 3*press, Vector3.forward);
+        shellSkin.SetFloat("_Alpha",phase==Beat.Take ? .79f*(1-E(t/1.38f)) : 1-.21f*awake);
+    }
+
+    // Vertex groups in the original 3517-vertex EggBaby mesh. Keep the wrists
+    // with their hands, both shoulders fixed and the existing kick deformation.
+    Vector3 Stir(int i, Vector3 v)
+    {
+        if (i < 142) {
+            var pivot=V(-.003f,.006f,-.015f);
+            return pivot + nod*(v-pivot) + Vector3.up*breath;
+        }
+        if (i >= 677) {
+            bool left=i<2097;
+            var shoulder=V(left?-.027f:.020f,0,-.023f);
+            return shoulder + (left?spreadL:spreadR)*(v-shoulder);
+        }
+        return v;
+    }
+
+    readonly int[] order = new int[12];
+    readonly Transform[] knots = new Transform[12];
+
+    Transform Reuse(MeshFilter source, Vector3 scale, string label)
+    {
+        var result=Node(label,Body);
+        result.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;
+        result.AddComponent<MeshRenderer>().sharedMaterial=source.GetComponent<Renderer>().sharedMaterial;
+        result.transform.localScale=scale;
+        result.SetActive(false);
+        return result.transform;
+    }
+
+    void BindCords()
+    {
+        if (!CorpseDress.I) return;
+        var originals=CorpseDress.I.GetComponentsInChildren<MeshFilter>(true);
+        var collar=System.Array.Find(originals,m=>m.name=="NeckCord");
+        if (collar) {
+            neck=Reuse(collar,V(.96f,.85f,.67f),"NeckCord");
+            neck.localPosition=V(-.436f,.179f,0)-Vector3.Scale(neck.localScale,collar.sharedMesh.bounds.center);
+        }
+        // Small, already tied parts of StarCords.fbx, without the long straight spans.
+        string[] labels={"Cord_Clock","Cord_WebbedHand","Cord_Sign84"};
+        for(int i=0;i<12;i++){
+            var piece=System.Array.Find(originals,m=>m.name==labels[i%3]);
+            if (!piece) continue;
+            knots[i]=Reuse(piece,Vector3.one*(i%3==1?.47f:.58f),"Knot_"+i);
+            knots[i].localRotation=Quaternion.Euler(0,37*i,0);
+        }
+    }
+
+    Vector3 KnotPoint(int i)
+    {
+        if(i==11)return V(-.404f,.274f,0);
+        var point=Body.InverseTransformPoint(Anchor(i));
+        point.y+=Clamp(items[i].radius*Row(picked[i]).scale*.62f,.014f,.045f);
+        return point;
+    }
+
+    void Drape(float progress)
+    {
+        // The strand follows the order of clicks and settles against the shroud.
+        for (int n=0;n<memories;n++) {
+            int i=order[n];
+            float u=n==memories-1?progress:1;
+            Vector3 end=KnotPoint(i);
+            if(knots[i]){
+                var k=knots[i];
+                k.localPosition=end-k.localRotation*Vector3.Scale(k.localScale,k.GetComponent<MeshFilter>().sharedMesh.bounds.center);
+                k.gameObject.SetActive(u>.67f);
+            }
+            if(n==0)continue;
+            Vector3 start=KnotPoint(order[n-1]);
+            float span=Vector3.Distance(start,end);
+            Vector3 side=Vector3.Cross(end-start,Vector3.up).normalized;
+            int segments=Clamp(CeilToInt(span/.09f),5,16);
+            Path(leads[i],segments+1,t=>{
+                float x=t*u;
+                float slack=4*x*(1-x);
+                var v=Vector3.Lerp(start,end,x);
+                v+=side*slack*Min(span*.15f,.057f)*(.62f*Sin(n*2.32f)+.44f*Sin(7*x+n));
+                v.y-=slack*Min(.037f,.09f*span);
+                return v;
+            });
+        }
+    }
+}
