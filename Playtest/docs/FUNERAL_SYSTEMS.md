@@ -1,5 +1,7 @@
 # 장례 시스템 개발 인계
 
+> 2026-12-17 · `codex/art-integration`의 기본 FirstPlay에서는 아래 초기 규칙 중 두 가지를 Figma V2로 갱신했다. [P3 부표](https://www.figma.com/design/wzdtgaUsbHpzw4TRVPuUPF/Underneath-the-Rainbow-Surface?node-id=174-550)는 병목에 묶은 줄을 오른쪽 손목에 감는다. [X2-4 알](https://www.figma.com/design/wzdtgaUsbHpzw4TRVPuUPF/Underneath-the-Rainbow-Surface?node-id=174-807)은 세 이름 모두 목깃 중앙에 놓인다. 손이 양막과 태아를 통째로 가져간 뒤 빈 탯줄 목걸이를 눌러 회고한다. [적용 및 확인 방법](ART_INTEGRATION.md)
+
 마스터 채팅이 이 문서에서 확정 기획과 진행 상태를 관리한다. 구현은 아래 담당 구간별로 별도 개발 채팅에서 진행한다. 낮 완료 기준은 기존 모델로 12개 물건이 같은 규칙을 쓰고, 콘텐츠 담당자가 문장과 배치를 바꾸거나 아트 담당자가 프리팹을 연결할 수 있는 상태다. 첫 물건만 특수하게 하드코딩하면 인계할 수 없다. 연출의 최종 질감과 손맛은 경섭님이 Unity에서 판단한다.
 
 작업 브랜치는 `codex/funeral-systems`, 출발점은 `codex/v2-first-play`의 `c6b7e84`다. 상대 경로는 별도 표시가 없으면 `RainbowPlaytest/Assets/Playtest/` 기준이다. 개발자는 먼저 Playtest/AGENTS.md를 읽고, 이번 의뢰에는 이 문서의 새 규칙을 적용한다.
