@@ -206,6 +206,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   return oilCoats[index];
  }
 
+ Material[] filmMask=new Material[0];
  void Spawn(){
   var s=items[item];turn=tilt=slide=0;crossed=false;
   Held=Node("Catch"+item,transform).transform;
@@ -218,7 +219,10 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   var coat=OilMesh(item);
   edges=coat.triangles;hull=coat.vertices;screen=new Vector2[hull.Length];
   skin.AddComponent<MeshFilter>().sharedMesh=coat;skin.AddComponent<MeshRenderer>().sharedMaterial=oil;
-  Cast(skin.transform,21);oil.SetFloat("_Seed",.73f*item);info[item+1]=Vector4.zero;
+  Cast(skin.transform,21);oil.SetFloat("_Seed",.73f*item);
+  // The film's monocle layer washes off together with the film (rinse cut in DepthWords.shader).
+  var film=new System.Collections.Generic.List<Material>();foreach(var fr in skin.GetComponentsInChildren<MeshRenderer>(true))if(fr.gameObject.layer==31){fr.sharedMaterial.SetFloat("_Seed",.73f*item);fr.sharedMaterial.SetFloat("_Wash",0);film.Add(fr.sharedMaterial);}filmMask=film.ToArray();
+  info[item+1]=Vector4.zero;
   peak=Quaternion.Euler(0,yaw,0)*V(.70f,.068f,1.94f);
  }
  void UpdateNames(){
@@ -362,7 +366,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    if(fly>=1)landingError=Vector3.Distance(pos,p.TransformPoint(s.center));
   }
   Held.SetPositionAndRotation(pos-rot*Vector3.Scale(s.center,Held.lossyScale),rot);
-  float rinse=E((w-.04f)/.85f);oil.SetFloat("_Wash",rinse);oil.SetFloat("_Seconds",time);
+  float rinse=E((w-.04f)/.85f);oil.SetFloat("_Wash",rinse);foreach(var fm in filmMask)if(fm)fm.SetFloat("_Wash",rinse);oil.SetFloat("_Seconds",time);
   clean.SetActive(rinse>.0001f);skin.SetActive(rinse<.9999f&&(b!=Beat.Rise||pos.y+r>=0));
   info[item+1].w=Hosted&&preview&&b==Beat.Name?1:E(w*1.26f);
   if(b==Beat.Rise)info[item+1].z=1;

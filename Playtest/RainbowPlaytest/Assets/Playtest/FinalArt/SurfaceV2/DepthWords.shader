@@ -7,6 +7,8 @@ Shader "SurfaceV2/Depth" {
   _Albedo("Surface",2D)="white"{}
   _ZWrite("Depth", Float)=1
   _Cull("Sides", Float)=0
+  _Wash("Oil rinse (id 21 only)",Float)=0
+  _Seed("Oil phase (id 21 only)",Float)=0
  }
  SubShader {
   Tags{"RenderPipeline"="UniversalPipeline" "Queue"="Geometry"}
@@ -19,15 +21,15 @@ Shader "SurfaceV2/Depth" {
    #pragma target 3.5
    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
    struct In {float4 vertex:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0;};
-   struct Out {float4 pos:SV_POSITION; float3 p:TEXCOORD0; float3 n:TEXCOORD1; float2 uv:TEXCOORD2;float h:TEXCOORD3;};
+   struct Out {float4 pos:SV_POSITION; float3 p:TEXCOORD0; float3 n:TEXCOORD1; float2 uv:TEXCOORD2;float h:TEXCOORD3;float3 op:TEXCOORD4;};
    TEXTURE2D(_Albedo); SAMPLER(sampler_Albedo);
    CBUFFER_START(UnityPerMaterial)
-    float _Id,_Kind,_Cull,_ZWrite;
+    float _Id,_Kind,_Cull,_ZWrite,_Wash,_Seed;
     float4 _Center,_Half;
    CBUFFER_END
    Out vert(In a){
     Out o; o.pos=TransformObjectToHClip(a.vertex.xyz); o.p=a.vertex.xzy;
-    o.n=TransformWorldToViewDir(TransformObjectToWorldNormal(a.normal));o.uv=a.uv;o.h=TransformObjectToWorld(a.vertex.xyz).y;return o;
+    o.n=TransformWorldToViewDir(TransformObjectToWorldNormal(a.normal));o.uv=a.uv;o.h=TransformObjectToWorld(a.vertex.xyz).y;o.op=a.vertex.xyz;return o;
    }
    float person(float2 p,float x,float h,float w){
     float face=1-step(1.,length((p-float2(x,h-.01))/float2(w*.79,.072)));
@@ -35,7 +37,26 @@ Shader "SurfaceV2/Depth" {
     float feet=step(abs(abs(p.x-x)-w*.45),w*.3)*step(.06,p.y)*step(p.y,.12);
     return saturate(face+body+feet);
    }
+   // Same rinse cut as RainbowPickup06/Oil (OilSkin.shader), so the oil film's monocle
+   // layer (id 21) washes off in the same shape and at the same time as the film itself.
+   float hash3(float3 p){p=frac(p*.1031);p+=dot(p,p.zyx+31.32);return frac((p.x+p.y)*p.z);}
+   float field(float3 p){
+    float3 a=floor(p),b=frac(p);b=b*b*(3-2*b);
+    float4 q=float4(hash3(a),hash3(a+float3(1,0,0)),hash3(a+float3(0,1,0)),hash3(a+float3(1,1,0)));
+    a.z+=1;
+    float4 h=float4(hash3(a),hash3(a+float3(1,0,0)),hash3(a+float3(0,1,0)),hash3(a+float3(1,1,0)));
+    q=lerp(q,h,b.z);return lerp(lerp(q.x,q.y,b.x),lerp(q.z,q.w,b.x),b.y);
+   }
+   void rinse(float3 op){
+    float3 p=(floor(op*20)+.5)/20;
+    float3 q=p*float3(2.25,2.25,1.52)+float3(_Seed,1.3*_Seed,0);
+    float pool=field(q+field(q+float3(1.7,5.9,.7))*1.42);
+    float streak=field(q*float3(4.4,4.4,.82)+.88*pool);
+    float cut=.5-.34*p.z+.05*sin(10*p.x+_Seed+3*_Wash)+.026*sin(22*p.x+p.y*13+6*_Wash)+.10*(streak-.5);
+    clip(clamp(cut,.035,.973)-_Wash);
+   }
    half4 frag(Out i):SV_Target {
+    if(abs(_Id-21)<.5 && _Wash>0) rinse(i.op);
     int k=(int)(_Kind+.5);
     float3 u=(i.p-_Center.xzy)/max(_Half.xzy,.00001);
     float3 n=normalize(i.n); float2 a=abs(u.xy);

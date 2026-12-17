@@ -133,6 +133,9 @@ Shader "SurfaceV2/Navy" {
     }
     if(keep) return c;
     float3 back=tex2Dlod(_Back,float4(i.uv,0,0)).rgb;
+    // The oil film's own thickness (mask id 21 around the item) stays visible as a
+    // translucent pale layer over the background, on the same cell grid as the letters.
+    if(id==21||raw==21)back=lerp(back,float3(.46,.56,.82),.36);
     return half4(lerp(c.rgb,back,_BackMix),1);
    }
    float3 lensImage(v2f i){
