@@ -182,14 +182,11 @@ namespace Rainbow.Playtest
 
         IEnumerator ArtOpening()
         {
-            yield return new WaitUntil(() => shots.TitleBlend >= 1);
-            titleFrame.Release();
-            Destroy(titleFrame);
-            titleFrame = null;
+            yield return Animate(.55f, t => titleFade = 1 - Mathf.SmoothStep(0, 1, t));
             yield return new WaitUntil(() => shots.phase == Beat.Offer && shots.OfferPoseTime >= 1.73f);
             if (cutSound) audioSource.PlayOneShot(cutSound, .5f);
             yield return new WaitUntil(() => shots.phase == Beat.Lens);
-            yield return new WaitForSeconds(.65f);
+            yield return new WaitForSeconds(.24f);
             shots.Space();
             if (lensSound) audioSource.PlayOneShot(lensSound);
             yield return new WaitForSeconds(4.25f);
@@ -212,6 +209,9 @@ namespace Rainbow.Playtest
             lastPlaced = record;
         }
 
+        bool firstPanPending;
+        float returnGuideAt;
+
         IEnumerator ArtPlacement(PlacedOffering record)
         {
             shots.WashChoice(record.choice.choiceId);
@@ -219,7 +219,8 @@ namespace Rainbow.Playtest
             yield return new WaitUntil(() => shots.phase == Beat.Down);
             RecordArtPlacement(record);
             hint.Show(true);
-            if (offerings.Count == 1) tutorial.ShowNow(ReturnHint, "W");
+            firstPanPending = offerings.Count == 1;
+            if (firstPanPending) tutorial.ShowNow("좌우로 살펴보기", "A", "D");
             stage = Stage.ObservingPlacement;
         }
 
@@ -229,11 +230,24 @@ namespace Rainbow.Playtest
             {
                 PanPlacement();
                 shots.ObservationPan = surface.observationPan;
+                if (firstPanPending)
+                {
+                    if (!Art.RbInput.Down(KeyCode.A) && !Art.RbInput.Down(KeyCode.D)) return;
+                    firstPanPending = false;
+                    tutorial.HideNow();
+                    returnGuideAt = Time.time + .45f;
+                    return;
+                }
+                if (returnGuideAt > 0)
+                {
+                    if (Time.time < returnGuideAt) return;
+                    returnGuideAt = 0;
+                    tutorial.ShowNow(ReturnHint, "W");
+                }
                 if (!ReturnPressed) return;
+                shots.ReturnToWorld(real, surface.observationPan);
                 surface.observationPan = 0;
-                shots.ObservationPan = 0;
                 tutorial.Clear();
-                shots.S();
                 stage = Stage.ReturningFromPlacement;
                 return;
             }
@@ -349,6 +363,16 @@ namespace Rainbow.Playtest
             else PromptBabyCheck();
         }
 
+        float firstPanelSeconds;
+        bool thoughtFinished;
+        void UpdateBottleThought()
+        {
+            bool visible = funeralItemIndex == 0 && shots.phase == Beat.Name && inspect.IsOpen && inspect.namePanel.IsOpen && !inspect.namePanel.Confirming;
+            if (visible && !thoughtFinished) firstPanelSeconds += Time.deltaTime;
+            if (firstPanelSeconds >= 7 || (!visible && firstPanelSeconds >= 5)) thoughtFinished = true;
+            shots.namingThought = visible && !thoughtFinished && firstPanelSeconds >= 5 ? "물건은 이름 불리는 대로 쓰이기도 하지..." : null;
+        }
+
         void UpdateArt()
         {
             if (seaOil) seaOil.SetFloat("_Seconds", Time.time);
@@ -378,6 +402,7 @@ namespace Rainbow.Playtest
             }
             if (shots.phase == Beat.Wash) WashInput();
             else if (Art.RbInput.Click && shots.phase == Beat.Memory) shots.SkipMemory();
+            UpdateBottleThought();
             shots.Tick(Time.deltaTime);
             if (shots.BackdropShown) RenderArtBackdrop();
             if (shots.phase == Beat.Last) hint.Show(false);

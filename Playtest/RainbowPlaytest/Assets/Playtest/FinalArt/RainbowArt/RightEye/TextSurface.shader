@@ -37,6 +37,7 @@ Shader "Rainbow68/TextSurface"
         _WaveAmp ("Wave Height", Float) = 0.07
         _WaveLen ("Wave Length", Float) = 5
         _SeaDrift ("Word drift (m per sec, xz)", Vector) = (0.19, 0.1, 0, 0)
+        _BodyRelief ("Shroud relief", Float) = 0
         [Header(Sea material only. 0 and queue 1900 so things under water can show through)]
         _ZWrite ("ZWrite", Float) = 1
         [Header(Sea material only. 0 also draws the underside for the underwater view)]
@@ -47,7 +48,7 @@ Shader "Rainbow68/TextSurface"
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
         HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _WaveAmp, _WaveLen, _ZWrite; float4 _SeaDrift; CBUFFER_END
+            CBUFFER_START(UnityPerMaterial) float _BodyRelief, _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _WaveAmp, _WaveLen, _ZWrite; float4 _SeaDrift; CBUFFER_END
             float _OilTime, _OilFixed;   // 바다 시간: OilFlipbook과 같은 전역값을 씀 → 왼쪽·오른쪽 물결이 같은 순간에 같은 모양
             TEXTURE2D(_TxAtlas); SAMPLER(sampler_TxAtlas);
             TEXTURE2D(_TxWords); SAMPLER(sampler_point_clamp);
@@ -109,7 +110,7 @@ Shader "Rainbow68/TextSurface"
             #pragma fragment frag
 
             struct A { float4 pos : POSITION; float3 n : NORMAL; };
-            struct V { float4 clip : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float3 w : TEXCOORD2; };
+            struct V { float4 clip : SV_POSITION; float3 p : TEXCOORD0; float3 n : TEXCOORD1; float3 w : TEXCOORD2; float3 worldNormal : TEXCOORD3; };
             // 한 줄에서 절댓값이 가장 큰 칸만 남김(부호 유지) → 가장 가까운 축
             float3 Snap(float3 v)
             {
@@ -142,6 +143,7 @@ Shader "Rainbow68/TextSurface"
                 if (_NoSnap > 0.5) P = float3x3(1, 0, 0, 0, 1, 0, 0, 0, 1);   // 손에 들고 돌려 보는 물건: 글자가 물체에 완전히 붙어 같이 돎
                 o.p = sea ? seaP : mul(P, i.pos.xyz * sc);
                 o.n = sea ? seaN : mul(P, i.n);
+                o.worldNormal = TransformObjectToWorldNormal(i.n);
                 return o;
             }
             float hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
@@ -227,6 +229,12 @@ Shader "Rainbow68/TextSurface"
                     ink *= lerp(1.0, 0.75, saturate(dist / 80));
                 }
                 float3 inkCol = _TxInk.rgb;
+                if (_BodyRelief > .5)
+                {
+                    float light = saturate(dot(normalize(i.worldNormal), normalize(float3(-.35,.85,.40))));
+                    paper *= lerp(.78,1.65,light);
+                    inkCol *= lerp(.55,1,light);
+                }
                 if (unknown)
                 {
                     // 모르는 것: 기호는 강조색. 칠하기를 켜면 표면 전체가 강조색(면 방향 음영은 그대로), 기호는 같은 색을 진하게

@@ -37,10 +37,11 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  public int[] picked=Enumerable.Repeat(-1,12).ToArray();
  public bool[] remembered=new bool[12];
  // Slow the original cut and toss independently, with a pause once the camera is upright.
- public float OfferPoseTime => elapsed < 4.8f ? elapsed * .625f :
-     elapsed < 5.45f ? 3f : 3f + (elapsed - 5.45f) * .58f;
+ public float OfferPoseTime => elapsed < 4.64f ? elapsed * .625f :
+     elapsed < 5.35f ? 2.9f : 2.9f + (elapsed - 5.35f) * 1.32f;
  public bool recallPicking;
- int hoverMark = -1;
+ public string namingThought;
+
  public event Action<Choice,string> Named,Recalled;
  public event Action<Choice> Placed;
  public event Action<Beat> Changed;
@@ -75,7 +76,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  static Vector3 Wave(float t)=>V(Cos(t),0,Sin(t));
  static GameObject Node(string name,Transform parent){var o=new GameObject(name);o.transform.SetParent(parent,false);return o;}
  T Own<T>(T obj) where T:UnityEngine.Object {owned.Add(obj);return obj;}
- void OnDestroy(){if(map)map.Release();foreach(var o in owned)if(o){if(Application.isPlaying)Destroy(o);else DestroyImmediate(o);}}
+ void OnDestroy(){maskCommands?.Release();if(recallMask){recallMask.Release();Destroy(recallMask);}if(map)map.Release();foreach(var o in owned)if(o){if(Application.isPlaying)Destroy(o);else DestroyImmediate(o);}}
  // Match the lighting of the approved preview while this scene owns the view.
  static readonly int AmbientID=Shader.PropertyToID("_VNTGAmbientColor");
  Color ambientBefore,ambientForScene;
@@ -136,7 +137,12 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   monologue.fontSize=MonologueFont;monologue.lineSpacing=MonologueLine;
   // 독백 상자는 숨기고(크기·위치 계산은 그대로) 글자에 상자색 테두리를 두른다
   var back=monologue.transform.parent.GetComponent<Image>();
-  if(back&&back.enabled){var c=back.color;c.a=1;back.enabled=false;var o=monologue.gameObject.AddComponent<Outline>();o.effectColor=c;o.effectDistance=new Vector2(3,-3);}
+  if(back)back.enabled=false;
+  monologue.gameObject.AddComponent<StoryTextDepth>();
+  var rim=monologue.gameObject.AddComponent<Outline>();
+  rim.effectColor=new Color(.07f,.075f,.12f,.9f);
+  rim.effectDistance=new Vector2(.8f,-.8f);
+  CreateRecallShade();
   RightHalfTint.Add(monologue);   // 모노클 쪽(화면 오른쪽 절반)에 걸친 글자만 분홍
   display.ResetDisplay();Body.localPosition=home;
   grid=Own(new Material(navy));oil=Own(new Material(oilSource));grid.SetTexture("_Atlas",atlas);
@@ -431,7 +437,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    Vector3 water=V(.54f,-.103f,2.01f);
    var aim=Quaternion.LookRotation(water-tr.position);
    tr.rotation=Quaternion.Slerp(tr.rotation,aim,waterFocus*.8f);
-   stage.fieldOfView=Lerp(stage.fieldOfView,43f,waterFocus);
+   stage.fieldOfView=Lerp(stage.fieldOfView,40f,waterFocus);
   }
   if(b==Beat.Start && titleViewBlend) BlendFromTitle();
   if(Hosted&&(b==Beat.Down||b==Beat.Recall))tr.position+=tr.right*ObservationPan;
@@ -442,6 +448,8 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    if(view.sqrMagnitude>.001f)tr.rotation=Quaternion.Slerp(tr.rotation,deck.rotation*Quaternion.LookRotation(view,Vector3.up),followBody);
    stage.fieldOfView=Lerp(stage.fieldOfView,42,followBody);
   }
+  if(returnCamera && item<11 && (b==Beat.Return || b==Beat.Look))
+   MatchReturn(tr,b==Beat.Look?1:E(e/.85f));
   mask.fieldOfView=stage.fieldOfView;mask.transform.SetPositionAndRotation(tr.position,tr.rotation);
   mask.enabled=half.enabled=(lens||fit>0)&&b!=Beat.Black;
   grid.SetFloat("_Fit",E(fit)*(b==Beat.Last?1-E((e-3.45f)/.50f):1));grid.SetFloat("_EdgeID",0);
@@ -451,6 +459,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   if(b==Beat.Recall&&(!Hosted||recallPicking)&&Application.isPlaying){
    int mark=Pick(stage.ScreenToViewportPoint(RbInput.Mouse));
    SetRecallHover(mark>=0&&!remembered[mark]?mark:-1);
+   DrawRecallOutline();
   }
   var focus=b==Beat.Lens?gift.position:b==Beat.Rise?Target:Vector3.zero;
   var point=stage.WorldToViewportPoint(focus);
@@ -462,6 +471,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   grid.SetFloat("_Veil",b>=Beat.Hook&&b<=Beat.Wash?1:0);
   // 12/17 feedback #5: keep the host's normal lower-eye picture behind the item while naming and washing.
   grid.SetFloat("_BackMix",Hosted&&backdrop?(b==Beat.Name||b==Beat.Wash?1:b==Beat.Land?1-E(e/.6f):0):0);
+  recallShade.enabled = b == Beat.Memory;
   UI(e);
  }
  void UI(float e){
@@ -480,7 +490,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   
   if(item==0&&sweep==1&&b==Beat.Rise)tip="W   고개를 드세요.";
   tutor.transform.parent.gameObject.SetActive(!Hosted&&tip!="");tutor.text=tip;
-  string story=b switch{Beat.Start=>"일을 시작하자.",Beat.Recall=>!Hosted&&memories==0&&e<1.45f?completionLine:"",Beat.Wash=>Story(picked[item]),Beat.Twitch=>"빈사람의 옷깃 안쪽에서 꿈틀거림이 느껴진다…",Beat.Memory=>"["+Row(picked[memory]).word+"]\n"+Story(picked[memory]),Beat.Last=>e>1.18f&&e<3.96f?"무지개 아래에서 편히 잠들길...":"",_=>""};
+  string story=b switch{Beat.Start=>"일을 시작하자.",Beat.Name=>namingThought??"",Beat.Recall=>!Hosted&&memories==0&&e<1.45f?completionLine:"",Beat.Wash=>Story(picked[item]),Beat.Twitch=>"빈사람의 옷깃 안쪽에서 꿈틀거림이 느껴진다…",Beat.Memory=>"["+Row(picked[memory]).word+"]\n"+Story(picked[memory]),Beat.Last=>e>1.18f&&e<3.96f?"무지개 아래에서 편히 잠들길...":"",_=>""};
 
   if(b==Beat.Name&&panel.IsOpen){
    var group=panel.transform.Find("NamePanel").GetComponent<CanvasGroup>();
@@ -490,7 +500,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   // 끈 묶기 회상: 첫 줄 [물건 이름]은 흰 바탕 파란 글자 키로 따로 보인다(자리는 그대로)
   if(b==Beat.Memory){int n=story.IndexOf('\n');NameCap.Apply(monologue,story.Substring(0,n),story.Substring(n+1));}
   else NameCap.Apply(monologue,null,story);
-  box.anchorMin=box.anchorMax=new Vector2(.5f,b==Beat.Wash?.296f:b==Beat.Memory?MemoryY:.5f);box.anchoredPosition=Vector2.zero;
+  box.anchorMin=box.anchorMax=new Vector2(.5f,b==Beat.Wash||b==Beat.Name?.296f:b==Beat.Memory?MemoryY:.5f);box.anchoredPosition=Vector2.zero;
   if(!dialogue)dialogue=box.GetComponent<CanvasGroup>()??box.gameObject.AddComponent<CanvasGroup>();
   dialogue.alpha=b==Beat.Wash?E((e-.24f)/.22f):b==Beat.Memory?E(e/.18f):1;
   // 폭을 먼저 정하고, 그 폭에서 실제로 접힌 줄 수에 맞춰 높이를 잡는다(위아래 여백 포함).
@@ -665,7 +675,9 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   var contact=Body.TransformPoint(Wrist);
   var water=V(.54f,-.103f,2.01f);
   var start=contact+V(.093f,.125f,.065f)*lift+V(-.119f,.048f,-.105f)*draw;
-  var release=V(.079f,.737f,.487f);
+  var cradle=V(-.18f,.71f,.15f);
+  start=Vector3.Lerp(start,cradle,draw);
+  var release=V(-.035f,.77f,.45f);
   const float duration=.69f;
   var gravity=V(0,-9.81f,0);
   var velocity=(water-release)/duration-gravity*(.5f*duration);
@@ -679,13 +691,13 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   cutter.gameObject.SetActive(offering&&t>1.32f&&t<2.55f);
   if(bearer.gameObject.activeSelf){
    float open=E((t-3.19f)/.15f),back=E((t-3.32f)/.52f);
-   var follow=velocity*(.071f*(1-Exp(-air*14)))-V(0,.15f,.06f)*E(air/.42f);
+   var follow=Vector3.ClampMagnitude(velocity*.035f,.10f)*E(air/.10f)-V(0,.15f,.06f)*E(air/.42f);
    var grip=launch+rot*V(0,0,.063f)+follow;
    var entry=V(-.60f,.23f,-.34f)*(1-reach)+V(-.57f,-.41f,-1.51f)*back;
    bearer.SetPositionAndRotation(grip+entry,Quaternion.Slerp(rot,Quaternion.Euler(12,-24,19),open));
    thumb66.localRotation=Quaternion.Euler(0,18*(1-hold+open),37*(1-hold+open));
    fingers66.localRotation=Quaternion.Euler(0,0,-34*(1-hold+open));
-   Sleeve66(0,bearer,V(-.082f,-.016f,-.016f),V(-.73f,.82f,-1.26f));
+   Sleeve66(0,bearer,V(-.082f,-.016f,-.016f),V(-.48f,.34f,-.32f));
   }
   if(cutter.gameObject.activeSelf){
    float arrive=E((t-1.32f)/.43f),retreat=E((t-2.1f)/.45f);
@@ -891,8 +903,9 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    // seaward edge, stand upright for a moment, then fold over the shroud and take it.
    var from=deck.TransformPoint(V(edge.x*1.15f,Lerp(-1.1f,.78f+.05f*Sin(j*3),surface),.98f+.05f*Sin(j)));
    var q=Body.rotation*Quaternion.Euler(Lerp(-90f,-28f,grip),180,4*Sin(j*8));
+   if(t<=0)continue;
    PoseArm(j,from,Body.TransformPoint(edge),q,grip,false);
-   ClearDeck(j);
+   if(grip>0)ClearDeck(j);
   }
   Wake(Body.position,(go-6.45f)/2.4f);
  }

@@ -71,7 +71,7 @@ public class ShadowWhale : MonoBehaviour
         foreach (var r in GetComponentsInChildren<Renderer>(true))
         {
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // 수면에 그림자가 지지 않게(맨눈엔 안 보여야 함)
-            var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); b.SetFloat(NoRise, 1); b.SetFloat(NoSnap, 1); r.SetPropertyBlock(b);
+            var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); b.SetFloat(NoRise, 1); b.SetFloat(NoSnap, 1); b.SetFloat("_WhaleVisibility", 1); r.SetPropertyBlock(b);
         }
     }
 

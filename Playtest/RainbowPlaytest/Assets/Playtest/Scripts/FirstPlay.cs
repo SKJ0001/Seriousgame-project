@@ -50,6 +50,7 @@ namespace Rainbow.Playtest
         readonly Plane water = new Plane(Vector3.up, Vector3.zero);
         void Start()
         {
+            lastActivity = Time.unscaledTime;
             ResolveFinalArt();
             Application.targetFrameRate = 30;
             Shader.SetGlobalFloat("_EyeAscent", 0);
@@ -485,11 +486,11 @@ namespace Rainbow.Playtest
         }
         void OnGUI()
         {
-            if (titleFrame && shots)
+            if (titleFade > 0)
             {
                 var tint = GUI.color;
-                GUI.color = new Color(1, 1, 1, 1 - shots.TitleBlend);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), titleFrame);
+                GUI.color = new Color(.07f, .075f, .12f, titleFade);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
                 GUI.color = tint;
             }
             DrawCaption();
@@ -507,7 +508,6 @@ namespace Rainbow.Playtest
         }
         void OnDestroy()
         {
-            if (titleFrame) { titleFrame.Release(); Destroy(titleFrame); }
             if (floatingFilm) Destroy(floatingFilm);
             if (seaOil) Destroy(seaOil);
             if (lensRim) Destroy(lensRim);
@@ -518,7 +518,7 @@ namespace Rainbow.Playtest
             }
             ReleaseUpperCamera();
             Shader.SetGlobalFloat("_EyeAscent", 0);
-            if (returnPrompt) Time.timeScale = savedSpeed;
+            if (returnPrompt) { Time.timeScale = savedSpeed; Art.RbInput.SetModal(false); }
             foreach (var mesh in figureMeshes) if (mesh) Destroy(mesh);
             if (shellMesh) Destroy(shellMesh);
             if (silhouetteInk) Destroy(silhouetteInk);

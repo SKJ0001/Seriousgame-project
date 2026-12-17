@@ -30,12 +30,32 @@ namespace Rainbow.Playtest
         bool funeralRunning, monocleWorn, removedMonocle, pullGuideShown;
         int funeralItemIndex = -1;
 
-        RenderTexture titleFrame;
+        float titleFade;
+        float nextSwapGuide;
         [SerializeField] AudioClip cutSound;
+
+        Art.ShadowWhale passingWhale;
+        float whaleWait = 2;
+        void UpdateWhale()
+        {
+            if (!passingWhale || passingWhale.Busy || !monocleWorn || surface.Leaning || turns.Turning) return;
+            whaleWait -= Time.deltaTime;
+            if (whaleWait > 0) return;
+            whaleWait = Random.Range(9f, 17f);
+            var across = real.transform.right;
+            var forward = Vector3.ProjectOnPlane(real.transform.forward, Vector3.up).normalized;
+            var middle = surface.eye + forward * 8 + across * 2;
+            middle.y = -2;
+            passingWhale.Pass(new Art.ShadowWhale.Path {
+                from = middle + across * 9, to = middle - across * 9,
+                lift = .8f, duration = 10
+            });
+        }
 
         void EnterFuneral()
         {
             funeralRunning = true;
+            passingWhale = FindAnyObjectByType<Art.ShadowWhale>();
             stage = Stage.Opening;
             if (title) title.gameObject.SetActive(false);
             bag.enabled = false;
@@ -58,13 +78,12 @@ namespace Rainbow.Playtest
         IEnumerator Opening()
         {
             stage = Stage.Opening;
-            yield return new WaitForEndOfFrame();
-            titleFrame = new RenderTexture(Screen.width, Screen.height, 0);
-            ScreenCapture.CaptureScreenshotIntoRenderTexture(titleFrame);
+            yield return Animate(.38f, t => titleFade = Mathf.SmoothStep(0, 1, t));
             EnterFuneral();
             if (shots) shots.StartFromTitle(real);
             SetMonocle(false);
             if (shots) { yield return ArtOpening(); yield break; }
+            titleFade = 0;
 
             var body = Art.CorpseDress.I.transform;
             yield return Caption("일을 시작하자.", .6f, .8f);
@@ -164,24 +183,26 @@ namespace Rainbow.Playtest
             if (showingArt)
             {
                 if (stage == Stage.ObservingPlacement || stage == Stage.ReturningFromPlacement) ArtObservation();
-                else if (stage == Stage.BabyCheck && Art.RbInput.Down(KeyCode.W)) StartCoroutine(TakeBaby(offerings["EggBaby"]));
+                else if (stage == Stage.BabyCheck && ReturnPressed) StartCoroutine(TakeBaby(offerings["EggBaby"]));
                 else if (stage == Stage.Tying) ArtTie();
                 return;
             }
             if (stage == Stage.Swap)
             {
-                if (!Art.RbInput.Down(KeyCode.Space)) return;
+                if (Time.time < nextSwapGuide || !Art.RbInput.Down(KeyCode.Space)) return;
                 ChangeWorldMonocle(!monocleWorn);
                 if (!removedMonocle)
                 {
                     removedMonocle = true;
-                    tutorial.ShowNow("모노클을 다시 끼세요.", "Space");
+                    tutorial.HideNow();
+                    nextSwapGuide = Time.time + .5f;
+                    StartCoroutine(NextSwapGuide(false));
                 }
                 else
                 {
                     stage = Stage.Turn;
-                    turns.active = true;
-                    tutorial.ShowTurnGuide(arrow);
+                    tutorial.HideNow();
+                    StartCoroutine(NextSwapGuide(true));
                 }
                 return;
             }
@@ -197,11 +218,12 @@ namespace Rainbow.Playtest
                 UpdatePlacementObservation();
                 return;
             }
-            if (stage == Stage.BabyCheck && Art.RbInput.Down(KeyCode.W))
+            if (stage == Stage.BabyCheck && ReturnPressed)
                 StartCoroutine(TakeBaby(offerings["EggBaby"]));
             if (stage == Stage.Tying) UpdateTying();
             if (stage == Stage.Surface && !turns.Turning) BeginNextFuneralItem();
             if (stage != Stage.Collect) return;
+            UpdateWhale();
             if (hook.state > Art.HookThrow.State.Aim)
             {
                 if (hook.state == Art.HookThrow.State.Float && funeralItemIndex == 0 && !pullGuideShown && hook.IsHauling(floating[0]))
@@ -213,15 +235,12 @@ namespace Rainbow.Playtest
                 return;
             }
             // W는 숙이기/돌아오기 전환. 숙인 상태에서 W(또는 S)를 누르면 정면으로 돌아온다.
-            bool lookUp = surface.Down && Art.RbInput.Down(KeyCode.W);
-            if (!lookUp && hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.W) && !turns.Turning)
+            if (ReturnPressed && hook.state == Art.HookThrow.State.Hold && !turns.Turning)
             {
                 if (lookHint) { lookHint = false; tutorial.Clear(); }
-                surface.SetDown(true);
+                surface.SetDown(!surface.Down);
             }
             if (surface.Down) PanPlacement();
-            if ((lookUp || Art.RbInput.Down(KeyCode.S)) && surface.Down)
-                surface.SetDown(false);
             var item = floating[0];
             bool rising = rise < 1;
             rise = Mathf.MoveTowards(rise, 1, Time.deltaTime / riseSeconds);
@@ -266,6 +285,17 @@ namespace Rainbow.Playtest
             hook.Throw(point, over ? item : null, over);
             tutorial.Clear();
             lookHint = false;
+        }
+
+        IEnumerator NextSwapGuide(bool turn)
+        {
+            yield return new WaitForSeconds(.5f);
+            if (turn && stage == Stage.Turn)
+            {
+                turns.active = true;
+                tutorial.ShowTurnGuide(arrow);
+            }
+            else if (!turn && stage == Stage.Swap) tutorial.ShowNow("모노클을 다시 끼세요.", "Space");
         }
 
         bool lastMonocle;

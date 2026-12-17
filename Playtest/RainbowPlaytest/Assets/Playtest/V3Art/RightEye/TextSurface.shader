@@ -47,6 +47,7 @@ Shader "RainbowV3/TextSurface"
         _WaveAmp ("Wave Height", Float) = 0.07
         _WaveLen ("Wave Length", Float) = 5
         _SeaDrift ("Word drift (m per sec, xz)", Vector) = (0.19, 0.1, 0, 0)
+        [HideInInspector] _WhaleVisibility ("Passing whale", Float) = 0
         [Header(Sea material only. 0 and queue 1900 so things under water can show through)]
         _ZWrite ("ZWrite", Float) = 1
         [Header(Sea material only. 0 also draws the underside for the underwater view)]
@@ -57,7 +58,7 @@ Shader "RainbowV3/TextSurface"
         Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" }
         HLSLINCLUDE
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            CBUFFER_START(UnityPerMaterial) float _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _PlayerFocus, _WaveAmp, _WaveLen, _ZWrite, _Silhouette, _HideBelowOil; float _Cols, _Rows, _Frames, _FPS, _MipSharp; float4 _MainTex_ST, _Scroll, _SeaDrift; CBUFFER_END
+            CBUFFER_START(UnityPerMaterial) float _WhaleVisibility, _WordId, _GlyphSize, _Seed, _NoSnap, _NoRise, _Highlight, _PlayerFocus, _WaveAmp, _WaveLen, _ZWrite, _Silhouette, _HideBelowOil; float _Cols, _Rows, _Frames, _FPS, _MipSharp; float4 _MainTex_ST, _Scroll, _SeaDrift; CBUFFER_END
             float _OilTime, _OilFixed;   // 바다 시간: OilFlipbook과 같은 전역값을 씀 → 왼쪽·오른쪽 물결이 같은 순간에 같은 모양
             TEXTURE2D(_TxAtlas); SAMPLER(sampler_TxAtlas);
             TEXTURE2D(_TxWords); SAMPLER(sampler_point_clamp);
@@ -95,6 +96,7 @@ Shader "RainbowV3/TextSurface"
                 float path = depth * lerp(1, 1 / max(abs(v.y), 0.2), 0.35);   // 플레이어 눈높이가 낮아 대부분 비스듬히 보므로 기울기 영향은 약하게
                 float D = max(_TxSeeDepth, 0.01) * (Rising() ? 1.6 : 1);   // 떠오르는 물건은 작아진 만큼 더 깊이서부터 보이게
                 // 기름막 밑에는 얕은 구조물과 큰 동물의 그늘만 약하게 남는다.
+                if (_WhaleVisibility > .5) return .78 * saturate(1 - path / 6.0);
                 float limit = _NoRise > .5 ? 2.2 : .65;
                 return .14 * pow(saturate(1 - path / min(D, limit)), 1.6);
             }
