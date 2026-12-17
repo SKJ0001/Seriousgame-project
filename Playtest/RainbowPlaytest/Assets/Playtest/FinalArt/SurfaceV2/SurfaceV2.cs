@@ -109,6 +109,8 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   var src=r.GetComponent<Renderer>().sharedMaterial;
   if(src.HasProperty("_MainTex"))m.SetTexture("_Albedo",src.GetTexture("_MainTex"));
   if(k==13){m.renderQueue=2730;m.SetFloat("_ZWrite",0);}
+  // Fill the scenery IDs first, then the translucent coat, then the item inside.
+  if(n==16 || (n>=22 && n<=26))m.renderQueue=1980;
   if(n==21){m.renderQueue=1990;m.SetFloat("_ZWrite",0);}
   o.AddComponent<MeshFilter>().sharedMesh=mesh;
   var rend=o.AddComponent<MeshRenderer>();rend.sharedMaterial=m;rend.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;

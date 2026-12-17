@@ -35,13 +35,13 @@ namespace Rainbow.Playtest
         [SerializeField] AudioClip cutSound;
 
         Art.ShadowWhale passingWhale;
-        float whaleWait = 2;
+        float whaleWait = 12;
         void UpdateWhale()
         {
             if (!passingWhale || passingWhale.Busy || !monocleWorn || surface.Leaning || turns.Turning) return;
             whaleWait -= Time.deltaTime;
             if (whaleWait > 0) return;
-            whaleWait = Random.Range(9f, 17f);
+            whaleWait = Random.Range(40f, 65f);
             var across = real.transform.right;
             var forward = Vector3.ProjectOnPlane(real.transform.forward, Vector3.up).normalized;
             var middle = surface.eye + forward * 8 + across * 2;
@@ -56,6 +56,7 @@ namespace Rainbow.Playtest
         {
             funeralRunning = true;
             passingWhale = FindAnyObjectByType<Art.ShadowWhale>();
+            if (passingWhale) passingWhale.transform.localScale *= .85f;
             stage = Stage.Opening;
             if (title) title.gameObject.SetActive(false);
             bag.enabled = false;

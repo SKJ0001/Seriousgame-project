@@ -430,7 +430,7 @@ public class InspectView : MonoBehaviour
         bareDragAngle += angle * FractionLeftOf(split - margin);
         monocleDragAngle += angle * (1 - FractionLeftOf(split + margin));
         if (hadBare == SawBareSide && hadMonocle == SawMonocleSide) return;
-        if (SawBareSide && SawMonocleSide) keyboardGuideEnds = Time.time + 1.55f;
+        if (SawBareSide && SawMonocleSide) keyboardGuideEnds = Time.time + 1.15f;
         DragGuideChanged?.Invoke();
     }
 

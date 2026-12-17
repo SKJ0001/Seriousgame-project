@@ -36,7 +36,7 @@ namespace Rainbow.Playtest
             if (funeralItemIndex != 0) tutorial.Clear();
             else if (!inspect.MonocleWorn)
                 tutorial.ShowNow("모노클을 끼고 물건을 살펴보세요.", "Space");
-            else if (inspect.ShowingKeyboardGuide) tutorial.ShowNow("WASD로도 돌려볼 수 있습니다.");
+            else if (inspect.ShowingKeyboardGuide) tutorial.ShowNow("키로도 돌려볼 수 있습니다.", "WASD");
             else if (inspect.WaitingForDrag)
                 tutorial.ShowNow(inspect.SawBareSide || inspect.SawMonocleSide ? "반대쪽으로도 돌려보세요." : "물건을 돌려보세요.", "드래그");
             else tutorial.Clear();
