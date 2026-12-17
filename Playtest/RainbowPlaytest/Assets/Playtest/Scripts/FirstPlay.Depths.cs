@@ -96,6 +96,74 @@ namespace Rainbow.Playtest
             }
         }
 
+        // Two or three deep humans swim slow loops to the right of the rising eye, on the
+        // right-eye layer only. Call with the elapsed seconds; a negative value removes them.
+        System.Action<float> AscentSwimmers(Quaternion view)
+        {
+            var human = lens.parent.Find("DeepHuman");
+            var source = human ? human.GetComponentInChildren<MeshFilter>(true) : null;
+            if (!source || !source.sharedMesh || !inspect.textSurface) return null;
+            var ink = new Material(inspect.textSurface);
+            ink.SetFloat("_Silhouette", .85f);
+            ink.SetFloat("_ZWrite", 0);
+            ink.renderQueue = 2950;
+            var rest = source.sharedMesh.vertices;
+            var bounds = source.sharedMesh.bounds;
+            int axis = bounds.size.z >= bounds.size.y ? 2 : 1;
+            float length = bounds.size[axis];
+            var localHead = axis == 2 ? Vector3.forward : Vector3.up;
+            var forward = Vector3.ProjectOnPlane(view * Vector3.forward, Vector3.up).normalized;
+            if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
+            var across = Vector3.Cross(Vector3.up, forward);
+            const int count = 3;
+            var swimmers = new MeshFilter[count];
+            var bent = new Vector3[rest.Length];
+            for (int i = 0; i < count; i++)
+            {
+                var swimmer = new GameObject("Ascent deep human", typeof(MeshFilter), typeof(MeshRenderer));
+                swimmer.layer = 31;
+                swimmers[i] = swimmer.GetComponent<MeshFilter>();
+                swimmers[i].sharedMesh = Instantiate(source.sharedMesh);
+                swimmers[i].sharedMesh.MarkDynamic();
+                var r = swimmer.GetComponent<MeshRenderer>();
+                r.sharedMaterial = ink;
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                swimmer.transform.localScale = Vector3.one * ((1.25f + .2f * i) / length);
+            }
+            return seconds => {
+                if (seconds < 0)
+                {
+                    foreach (var s in swimmers) { Destroy(s.sharedMesh); Destroy(s.gameObject); }
+                    Destroy(ink);
+                    return;
+                }
+                for (int i = 0; i < count; i++)
+                {
+                    // Each loop sits in the right half of the rising eye's view and slowly falls
+                    // behind as the eye climbs, so the humans stay below while it surfaces.
+                    var eye = real.transform;
+                    float climb = Mathf.Clamp01(seconds / Mathf.Max(.1f, riseEyeSeconds));
+                    var centre = eye.position + eye.rotation * new Vector3(.55f + .42f * i, .35f - .38f * i - 1.6f * climb * climb, 2.5f + .55f * i);
+                    float radius = .55f + .15f * i, speed = (i % 2 == 0 ? 1 : -1) * (.9f - .1f * i);
+                    float angle = speed * seconds + 2.1f * i;
+                    var offset = forward * Mathf.Cos(angle) + across * Mathf.Sin(angle);
+                    var tangent = (-forward * Mathf.Sin(angle) + across * Mathf.Cos(angle)) * Mathf.Sign(speed);
+                    var tr = swimmers[i].transform;
+                    tr.position = centre + offset * radius + Vector3.up * (.18f * Mathf.Sin(1.3f * seconds + i));
+                    tr.rotation = Quaternion.LookRotation(tangent + Vector3.up * .12f * Mathf.Cos(1.3f * seconds + i))
+                        * Quaternion.FromToRotation(localHead, Vector3.forward);
+                    for (int j = 0; j < rest.Length; j++)
+                    {
+                        float tail = Mathf.InverseLerp(bounds.max[axis], bounds.min[axis], rest[j][axis]);
+                        bent[j] = rest[j];
+                        bent[j].x += length * (.012f + .07f * tail) * Mathf.Sin(5.5f * seconds - 6 * tail + i);
+                    }
+                    swimmers[i].sharedMesh.vertices = bent;
+                    swimmers[i].sharedMesh.RecalculateBounds();
+                }
+            };
+        }
+
         Camera upperEye;
         RenderTexture upperTarget;
         void BeforeUpper(ScriptableRenderContext context, Camera camera)
@@ -159,13 +227,17 @@ namespace Rainbow.Playtest
             joinedEyes = true;
             Shader.SetGlobalFloat("_EyeAscent", 1);
             real.fieldOfView = lensAngle;
+            // 12/17 feedback #13: evolved humans circle in the deep while the right eye rises.
+            var ascentSwimmers = AscentSwimmers(direction);
             yield return Animate(riseEyeSeconds, t => {
                 float u = Mathf.SmoothStep(0, 1, t);
                 var pos = Vector3.Lerp(submerged, surfaced, u);
                 var tilt = direction * Quaternion.Euler(-73 * (1-u), 0, -14 * (1-u));
                 real.transform.SetPositionAndRotation(pos, tilt);
                 Darken(rightShade, 1 - Mathf.SmoothStep(0, 1, t * 2.6f));
+                ascentSwimmers?.Invoke(t * riseEyeSeconds);
             });
+            ascentSwimmers?.Invoke(-1);
             yield return new WaitForSeconds(survives ? 4f : 1.15f);
 
             // Both halves crop a single full-width projection. The deck crosses the seam as the camera trucks.
