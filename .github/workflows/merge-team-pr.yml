@@ -1,0 +1,49 @@
+name: Merge tested team PR
+
+on:
+  workflow_run:
+    workflows: [Unity PR tests]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/unity.yml'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # This privileged job only queries GitHub metadata and uses the tested head SHA.
+      - name: Merge the verified revision
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          prs=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls")
+          number=$(jq -r --arg repo "$REPO" --arg sha "$HEAD_SHA" '
+            [.[] | select(.state=="open" and .draft==false and .base.ref=="main"
+              and .head.repo.full_name==$repo and .head.sha==$sha)]
+            | if length==1 then .[0].number else empty end' <<<"$prs")
+          if [[ -z "$number" ]]; then exit 0; fi
+          author=$(gh api "repos/$REPO/pulls/$number" --jq .user.login)
+          permission=$(gh api "repos/$REPO/collaborators/$author/permission" --jq .permission)
+          case "$permission" in admin|write|maintain) ;; *) exit 0 ;; esac
+
+          # Changes to the merge gate itself need a separate review.
+          files=$(gh api --paginate "repos/$REPO/pulls/$number/files?per_page=100" \
+            --jq '.[] | (.filename, (.previous_filename // empty))')
+          if grep -Eq '^(\.github/|Playtest/RainbowPlaytest/Assets/Playtest/Tests([./]|$))' <<<"$files"; then
+            echo "CI or test-suite changes require review."
+            exit 0
+          fi
+          gh api --method PUT "repos/$REPO/pulls/$number/merge" \
+            -f sha="$HEAD_SHA" -f merge_method=merge --jq 'if .merged then .sha else error(.message) end'
