@@ -24,7 +24,8 @@ namespace Rainbow.Playtest
             words.funeralMonocle = true;
             words.lineLow = new Color32(255, 111, 168, 255);
             words.SetEye(true);
-            if (funeral.art.shroudedBody)
+            PrepareArt();
+            if (!shots && funeral.art.shroudedBody)
             {
                 var shroud = Instantiate(funeral.art.shroudedBody, Art.CorpseDress.I.transform, false);
                 MakeTextCopy(shroud.transform, false);
@@ -35,6 +36,7 @@ namespace Rainbow.Playtest
         {
             EnterFuneral();
             SetMonocle(false);
+            if (shots) { yield return ArtOpening(); yield break; }
 
             var body = Art.CorpseDress.I.transform;
             yield return Caption("일을 시작하자.", .6f, .8f);
@@ -90,6 +92,7 @@ namespace Rainbow.Playtest
         void ChangeWorldMonocle(bool worn)
         {
             if (lensSound) audioSource.PlayOneShot(lensSound);
+            if (shots) { SetMonocle(worn); return; }
             if (funeral.art.lensMotion) PlayEffect(funeral.art.lensMotion, real.transform.position, cover.duration);
             if (cover.hand && cover.cam) cover.Play(() => SetMonocle(worn));
             else SetMonocle(worn);
@@ -109,6 +112,7 @@ namespace Rainbow.Playtest
             }
             float diameter = inspect.Find(id).radius * 2 * Mathf.Abs(item.lossyScale.x);
             if (diameter > 0 && diameter < minFloatingDiameter) item.localScale *= minFloatingDiameter / diameter;
+            if (shots) CoatSalvage(item, funeralItemIndex);
             BeginRise(item);
             stage = Stage.Collect;
             turns.active = true;
@@ -119,6 +123,13 @@ namespace Rainbow.Playtest
         void UpdateFuneralWorld()
         {
             if (stage == Stage.Opening || inspect.IsOpen || cover.Playing) return;
+            if (showingArt)
+            {
+                if (stage == Stage.ObservingPlacement || stage == Stage.ReturningFromPlacement) ArtObservation();
+                else if (stage == Stage.BabyCheck && Art.RbInput.Down(KeyCode.W)) StartCoroutine(TakeBaby(offerings["EggBaby"]));
+                else if (stage == Stage.Tying) ArtTie();
+                return;
+            }
             if (stage == Stage.Swap)
             {
                 if (!Art.RbInput.Down(KeyCode.Space)) return;
@@ -223,6 +234,7 @@ namespace Rainbow.Playtest
             item.gameObject.SetActive(false);
             surface.ReturnToDefault();
             inspect.OpenFuneral(item.name, monocleWorn);
+            if (shots) StartArtInspection();
             UpdateNamingGuide();
         }
     }

@@ -55,6 +55,7 @@ namespace Rainbow.Playtest
             tutorial.Clear();
             hint.Show(false);
             if (paperSound) audioSource.PlayOneShot(paperSound);
+            if (shots) { yield return ArtPlacement(record); yield break; }
             yield return OfferingMonologue(choice.monologue);
 
             var named = funeral.PlacedModel(choice.choiceId);

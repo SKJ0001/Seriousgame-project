@@ -30,6 +30,7 @@ namespace Rainbow.Playtest
             EnterFuneral();
             SetMonocle(true);
             hint.Show(true);
+            if (shots) { ArtPractice(entry); yield break; }
             if (entry == Practice.Name)
             {
                 funeralItemIndex = 0;

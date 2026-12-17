@@ -458,6 +458,7 @@ namespace Rainbow.Playtest
 
         void LateUpdate()
         {
+            UpdateArt();
             if (joinedEyes || (stage < Stage.Ending && text && surface)) MatchWorldCameras();
             if (title && title.gameObject.activeSelf) PoseTitle();
             if (text && words && text.transform.position.y > .1f)
@@ -480,6 +481,8 @@ namespace Rainbow.Playtest
         }
         void OnDestroy()
         {
+            if (seaOil) Destroy(seaOil);
+            if (lensRim) Destroy(lensRim);
             ReleaseUpperCamera();
             Shader.SetGlobalFloat("_EyeAscent", 0);
             if (returnPrompt) Time.timeScale = savedSpeed;

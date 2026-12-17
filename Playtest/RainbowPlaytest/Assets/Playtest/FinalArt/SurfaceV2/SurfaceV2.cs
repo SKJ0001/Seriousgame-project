@@ -175,7 +175,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  void Set(Beat b){
   elapsed=0;phase=b;
   if(b==Beat.Rise)Spawn();
-  if(b==Beat.Name){slide=turn=tilt=0;candidate=-1;UpdateNames();}
+  if(b==Beat.Name){slide=turn=tilt=0;candidate=-1;if(!Hosted)UpdateNames();}
   UseLowerEye(b);
   if(b==Beat.Kick)StartKick();
   if(b==Beat.Recall&&memories==0)display.views[picked[11]].holder.SetActive(false);
@@ -202,7 +202,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  }
  public void Space(){
   if(phase<Beat.Lens||phase==Beat.Black||phase==Beat.Last&&elapsed>=3.45f)return;lens=!lens;
-  if(phase==Beat.Name)UpdateNames();Sample();
+  if(!Hosted&&phase==Beat.Name)UpdateNames();Sample();
  }
  public void Turn(int step){
   if((phase!=Beat.Lens&&phase!=Beat.Rise)||bow>.01f)return;
@@ -267,7 +267,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
     display.Place(Row(picked[item]).id);Held.gameObject.SetActive(false);if(Application.isPlaying)Destroy(Held.gameObject);
     Placed?.Invoke(Row(picked[item]));Set(Beat.Down);
    }break;
-   case Beat.Return:if(elapsed>=.85f){if(item==11)Set(Beat.Twitch);else{item++;Set(Beat.Rise);}}break;
+   case Beat.Return:if(elapsed>=.85f){if(item==11)Set(Beat.Twitch);else if(Hosted)Set(Beat.Look);else{item++;Set(Beat.Rise);}}break;
    case Beat.Kick:if(elapsed>=4.3f)Set(Beat.Take);break;
    case Beat.Take:if(elapsed>=4.2f)Set(Beat.Recall);break;
    case Beat.Memory:if(elapsed>=3.3f)Set(memories==12?Beat.Carry:Beat.Recall);break;
@@ -303,6 +303,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   var center=stage.ViewportToWorldPoint(V(.5f+slide*(1-E(w*3)),centerY,r/(zoom*Lerp(.56f,.463f,arrange))));
   Vector3 pos=Vector3.Lerp(start,center,pull)+Vector3.up*.42f*Sin(PI*pull);
   Quaternion rot=cam.rotation*Quaternion.Euler(tilt+Sin(time*2)*3,turn+Cos(time*1.6f)*5,0)*Quaternion.Euler(s.restEuler);
+  if(Hosted)rot=cam.rotation*inspectionPose;
   if(b==Beat.Rise||b==Beat.Hook)rot=Quaternion.Slerp(Quaternion.Euler(23+9*Sin(time),yaw,62)*Quaternion.Euler(s.restEuler),rot,pull);
   if(b==Beat.Hook){
    var handle=stage.ViewportToWorldPoint(V(.78f,1.13f,.7f));var end=Vector3.Lerp(handle,pos,E(e/.4f));
@@ -326,7 +327,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   Held.SetPositionAndRotation(pos-rot*Vector3.Scale(s.center,Held.lossyScale),rot);
   float rinse=E((w-.04f)/.85f);oil.SetFloat("_Wash",rinse);oil.SetFloat("_Seconds",time);
   clean.SetActive(rinse>.0001f);skin.SetActive(rinse<.9999f&&(b!=Beat.Rise||pos.y+r>=0));
-  info[item+1].w=E(w*1.26f);
+  info[item+1].w=Hosted&&preview&&b==Beat.Name?1:E(w*1.26f);
   if(b==Beat.Rise)info[item+1].z=1;
   if(b==Beat.Rise&&lift>.97f||b==Beat.Hook||b==Beat.Land){
    info[item+1].z=1;
@@ -389,6 +390,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   tr.SetPositionAndRotation(cameraPos,deck.rotation*Quaternion.Euler(angle,0,0));
   stage.fieldOfView=Lerp(56,14.8f,top);
   Dolly64(b,e,close);
+  if(Hosted&&(b==Beat.Down||b==Beat.Recall))tr.position+=tr.right*ObservationPan;
   if(b==Beat.Sink||b==Beat.Last){
    float followBody=b==Beat.Last?1-E(e/1.4f):E((e-2.15f)/2.05f);
    var subject=b==Beat.Last?deck.TransformPoint(home+V(.75f,-1.91f,1.92f)):Body.position;
@@ -419,7 +421,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  }
  void UI(float e){
   var b=phase;
-  hint.transform.parent.gameObject.SetActive(b>=Beat.Lens&&b<Beat.Last);
+  hint.transform.parent.gameObject.SetActive(!Hosted&&b>=Beat.Lens&&b<Beat.Last);
   hint.text=lens?"Space   렌즈 빼기":"Space   렌즈 끼기";
   string tip="";
   if(b>=Beat.Last)hint.text="";
@@ -432,7 +434,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   
   
   if(item==0&&sweep==1&&b==Beat.Rise)tip="S   고개를 드세요.";
-  tutor.transform.parent.gameObject.SetActive(tip!="");tutor.text=tip;
+  tutor.transform.parent.gameObject.SetActive(!Hosted&&tip!="");tutor.text=tip;
   string story=b switch{Beat.Start=>"일을 시작하자.",Beat.Recall=>memories==0&&e<1.45f?completionLine:"",Beat.Wash=>Story(picked[item]),Beat.Twitch=>"시체가 꿈틀거린다.",Beat.Memory=>Row(picked[memory]).word+"   ·   "+Story(picked[memory]),Beat.Last=>e>1.18f&&e<3.96f?"무지개 아래에서 편히 잠들길...":"",_=>""};
   if(b==Beat.Memory&&memory==11){
    cord.widthMultiplier=.011f+.0014f*Sin(e*7);
@@ -450,6 +452,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   fade.color=new Color(0,0,0,b==Beat.Black?1:b==Beat.Last?E((e-6.18f)/.82f):0);
  }
  void Update(){
+  if(Hosted)return;
   if(RbInput.Down(KeyCode.Space))Space();
   if(RbInput.Down(KeyCode.A))Turn(-1);
   if(RbInput.Down(KeyCode.D))Turn(1);
