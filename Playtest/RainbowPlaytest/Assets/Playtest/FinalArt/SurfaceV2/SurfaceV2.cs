@@ -128,6 +128,11 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  public void Init(){
   if(grid)return;
   PrepareLowerEye();
+  monologue.fontSize=MonologueFont;monologue.lineSpacing=MonologueLine;
+  // 독백 상자는 숨기고(크기·위치 계산은 그대로) 글자에 상자색 테두리를 두른다
+  var back=monologue.transform.parent.GetComponent<Image>();
+  if(back&&back.enabled){var c=back.color;c.a=1;back.enabled=false;var o=monologue.gameObject.AddComponent<Outline>();o.effectColor=c;o.effectDistance=new Vector2(3,-3);}
+  RightHalfTint.Add(monologue);   // 모노클 쪽(화면 오른쪽 절반)에 걸친 글자만 분홍
   display.ResetDisplay();Body.localPosition=home;
   grid=Own(new Material(navy));oil=Own(new Material(oilSource));grid.SetTexture("_Atlas",atlas);
   map=Own(new RenderTexture(1920,1080,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear){antiAliasing=1,filterMode=FilterMode.Point});map.Create();
@@ -269,7 +274,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
    case Beat.Offer:if(elapsed>=4.9f)Set(Beat.Lens);break;
    case Beat.Lens:if(lens&&turned&&lensClock>=2.8f&&bow==0)Set(Beat.Rise);break;
    case Beat.Hook:if(elapsed>=1.6f)Set(Beat.Name);break;
-   case Beat.Wash:if(elapsed>=reading)Set(Beat.Land);break;
+   case Beat.Wash:if(elapsed>=reading&&!Hosted)Set(Beat.Land);break; // FirstPlay는 [ 장식하기 ]로 넘긴다
    case Beat.Land:if(elapsed>=2.6f){
     display.Place(Row(picked[item]).id);Held.gameObject.SetActive(false);if(Application.isPlaying)Destroy(Held.gameObject);
     Placed?.Invoke(Row(picked[item]));Set(Beat.Down);
@@ -439,17 +444,23 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   
   if(item==0&&sweep==1&&b==Beat.Rise)tip="S   고개를 드세요.";
   tutor.transform.parent.gameObject.SetActive(!Hosted&&tip!="");tutor.text=tip;
-  string story=b switch{Beat.Start=>"일을 시작하자.",Beat.Recall=>memories==0&&e<1.45f?completionLine:"",Beat.Wash=>Story(picked[item]),Beat.Twitch=>"시체가 꿈틀거린다.",Beat.Memory=>Row(picked[memory]).word+"   ·   "+Story(picked[memory]),Beat.Last=>e>1.18f&&e<3.96f?"무지개 아래에서 편히 잠들길...":"",_=>""};
+  string story=b switch{Beat.Start=>"일을 시작하자.",Beat.Recall=>memories==0&&e<1.45f?completionLine:"",Beat.Wash=>Story(picked[item]),Beat.Twitch=>"시체가 꿈틀거린다.",Beat.Memory=>"["+Row(picked[memory]).word+"]\n"+Story(picked[memory]),Beat.Last=>e>1.18f&&e<3.96f?"무지개 아래에서 편히 잠들길...":"",_=>""};
 
   if(b==Beat.Name&&panel.IsOpen){
    var group=panel.transform.Find("NamePanel").GetComponent<CanvasGroup>();
    group.alpha=E((fit-.59f)/.41f);
   }
-  var box=(RectTransform)monologue.transform.parent;box.gameObject.SetActive(story!="");monologue.text=story;
-  box.anchorMin=box.anchorMax=new Vector2(.5f,b==Beat.Wash?.296f:b==Beat.Memory?MemoryHeight():.5f);box.anchoredPosition=Vector2.zero;
+  var box=(RectTransform)monologue.transform.parent;box.gameObject.SetActive(story!="");
+  // 끈 묶기 회상: 첫 줄 [물건 이름]은 흰 바탕 파란 글자 키로 따로 보인다(자리는 그대로)
+  if(b==Beat.Memory){int n=story.IndexOf('\n');NameCap.Apply(monologue,story.Substring(0,n),story.Substring(n+1));}
+  else NameCap.Apply(monologue,null,story);
+  box.anchorMin=box.anchorMax=new Vector2(.5f,b==Beat.Wash?.296f:b==Beat.Memory?MemoryY:.5f);box.anchoredPosition=Vector2.zero;
   if(!dialogue)dialogue=box.GetComponent<CanvasGroup>()??box.gameObject.AddComponent<CanvasGroup>();
   dialogue.alpha=b==Beat.Wash?E((e-.24f)/.22f):b==Beat.Memory?E(e/.18f):1;
-  box.sizeDelta=new Vector2(story.Length>26?1280:Max(570,story.Length*40+120),story.Length>26?155:112);
+  // 폭을 먼저 정하고, 그 폭에서 실제로 접힌 줄 수에 맞춰 높이를 잡는다(위아래 여백 포함).
+  box.sizeDelta=new Vector2(MonologueWidth(story),box.sizeDelta.y);
+  box.sizeDelta=new Vector2(box.sizeDelta.x,monologue.preferredHeight+MonologuePad);
+  if(Hosted)DecorateUI(b,e,box);
   fade.color=new Color(0,0,0,b==Beat.Black?1:b==Beat.Last?E((e-6.18f)/.82f):0);
  }
  void Update(){
@@ -477,10 +488,14 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
 
  // v6.4. Geometry lives in the same coordinate frame as the authored hand and collar.
  CanvasGroup dialogue;
- float MemoryHeight(){
-  var a=stage.WorldToViewportPoint(Anchor(memory));
-  if(Abs(a.x-.5f)>.4f||Abs(a.y-.5f)>.195f)return .5f;
-  return a.y>.5f?.34f:.66f;
+ // 독백 글자: 크기 34(원래 38), 줄간격 1.5. 끈 묶기 회고는 화면 가운데 아래(높이 13.5%)에 고정
+ const int MonologueFont=34;
+ const float MonologueLine=1.5f,MonologuePad=64,MemoryY=.135f;
+ // 줄마다(이름 줄 + 대사) 가장 긴 줄로 폭을 정한다. 양옆 여백은 40씩, 폭은 최대 1040(넘으면 접힌다)
+ const float MonologueChar=34,MonologueSide=80,MonologueMin=420,MonologueMax=1040;
+ static float MonologueWidth(string story){
+  int longest=story.Split('\n').Max(l=>l.Length);
+  return Clamp(longest*MonologueChar+MonologueSide,MonologueMin,MonologueMax);
  }
  public const float FocusSeconds=.52f;
  float fit;

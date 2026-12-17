@@ -9,7 +9,7 @@ public class SurfaceNames : MonoBehaviour
     public Font font;
     public int fontSize = 34;
     public float width = 560, rightMargin = 70, pressShow = 0.25f;
-    public string header = "--- 이름을 고르시오. ---", storeLabel = "[ 명명하기 ]";
+    public string header = "-- 이름을 고르시오. --", storeLabel = "[ 명명하기 ]";
     public Color blue = new(0.098f, 0.180f, 0.698f), disabled = new(1, 1, 1, 0.35f);
     public event Action<int, string> Picked;
     public event Action<string> Stored;

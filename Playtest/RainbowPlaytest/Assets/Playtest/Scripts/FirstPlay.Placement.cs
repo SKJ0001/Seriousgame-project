@@ -25,19 +25,18 @@ namespace Rainbow.Playtest
         public IReadOnlyDictionary<string, PlacedOffering> Offerings => offerings;
         public event System.Action<PlacedOffering> BabyReturned;
         PlacedOffering lastPlaced;
-        bool firstRecheck;
+        bool firstRecheck, lookHint;
+        const string ReturnHint = "W키로 정면으로 돌아오세요.";
+        const string LookDownHint = "W키로 고개를 숙여 빈사람을 확인할 수 있습니다.";
+        // 배치를 내려다보는 중에는 W(안내 키)와 S 둘 다 정면으로 돌아온다.
+        static bool ReturnPressed => Art.RbInput.Down(KeyCode.W) || Art.RbInput.Down(KeyCode.S);
 
         void UpdateNamingGuide()
         {
             if (!inspect.MonocleWorn)
                 tutorial.ShowNow("모노클을 끼고 물건을 살펴보세요.", "Space");
             else if (inspect.WaitingForDrag)
-            {
-                string guide = inspect.SawBareSide ? "오른쪽 모노클 쪽에서 병을 더 돌려 보세요."
-                    : inspect.SawMonocleSide ? "왼쪽 맨눈 쪽에서 병을 더 돌려 보세요."
-                    : "가운데 병을 왼쪽 맨눈과 오른쪽 모노클 양쪽으로 드래그하세요.";
-                tutorial.ShowNow(guide, "드래그");
-            }
+                tutorial.ShowNow("좌우로 드래그하며 물건을 살펴보세요.", "드래그");
             else tutorial.Clear();
         }
 
@@ -79,26 +78,37 @@ namespace Rainbow.Playtest
             surface.downOffset = placementViewOffset;
             surface.SetDown(true);
             hint.Show(true);
-            tutorial.ShowNow("좌우로 살펴본 뒤 정면으로 돌아오세요.", "A", "D", "S");
+            if (offerings.Count == 1) tutorial.ShowNow(ReturnHint, "W");
             stage = Stage.ObservingPlacement;
         }
+
+        static readonly Color MonologueRim = new Color(.045f, .05f, .09f, 1f);
 
         IEnumerator OfferingMonologue(string message, bool recall = false)
         {
             var canvas = tutorial.GetComponentInParent<Canvas>();
-            var line = Art.UiBits.Txt(canvas.transform, "Funeral monologue", tutorial.font, 38, Color.white, TextAnchor.MiddleCenter);
+            var line = Art.UiBits.Txt(canvas.transform, "Funeral monologue", tutorial.font, 34, Color.white, TextAnchor.MiddleCenter);
+            line.lineSpacing = 1.5f;
             line.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2, -2);
+            // 독백 상자 대신 글자에 상자색 테두리
+            var rim = line.gameObject.AddComponent<Outline>();
+            rim.effectColor = MonologueRim; rim.effectDistance = new Vector2(3, -3);
+            Art.RightHalfTint.Add(line);   // 모노클 쪽(화면 오른쪽 절반)에 걸친 글자만 분홍
             line.horizontalOverflow = HorizontalWrapMode.Wrap;
             line.rectTransform.anchorMin = new Vector2(.14f, .3f);
             line.rectTransform.anchorMax = new Vector2(.86f, .7f);
             line.rectTransform.offsetMin = line.rectTransform.offsetMax = Vector2.zero;
             line.text = message;
+            // 끈 묶기 회상: 첫 줄 [물건 이름]은 흰 바탕 파란 글자 키로 따로 보인다(자리는 그대로)
+            int nameEnd = message.IndexOf('\n');
+            if (recall && message.StartsWith("[") && nameEnd > 0)
+                Art.NameCap.Apply(line, message.Substring(0, nameEnd), message.Substring(nameEnd + 1));
             GameObject caption = line.gameObject;
             if (recall)
             {
-                var backing = Art.UiBits.Img(canvas.transform, "Recall backdrop", null, new Color(.045f, .05f, .09f, .96f));
-                backing.rectTransform.anchorMin = new Vector2(.14f, .5f);
-                backing.rectTransform.anchorMax = new Vector2(.86f, .5f);
+                var backing = Art.UiBits.Img(canvas.transform, "Recall backdrop", null, Color.clear);
+                backing.rectTransform.anchorMin = new Vector2(.14f, .135f);
+                backing.rectTransform.anchorMax = new Vector2(.86f, .135f);
                 backing.rectTransform.sizeDelta = Vector2.zero;
                 line.transform.SetParent(backing.transform, false);
                 var layout = backing.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -147,7 +157,7 @@ namespace Rainbow.Playtest
             if (stage == Stage.ObservingPlacement)
             {
                 PanPlacement();
-                if (surface.Amount > -1 || !Art.RbInput.Down(KeyCode.S)) return;
+                if (surface.Amount > -1 || !ReturnPressed) return;
                 surface.ReturnFacingCorpse();
                 stage = Stage.ReturningFromPlacement;
                 tutorial.Clear();
@@ -164,9 +174,9 @@ namespace Rainbow.Playtest
             }
             if (offerings.Count == 1)
             {
-                firstRecheck = true;
-                turns.active = false;
-                tutorial.ShowNow("고개를 숙여 방금 놓은 물건을 다시 보세요.", "W");
+                // 강제로 다시 보게 하지 않고 안내만 한다. W로 숙이거나 갈고리를 던지면 사라진다.
+                lookHint = true;
+                tutorial.ShowNow(LookDownHint, "W");
             }
         }
     }

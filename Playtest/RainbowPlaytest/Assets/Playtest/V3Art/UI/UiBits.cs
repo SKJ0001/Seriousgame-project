@@ -57,5 +57,52 @@ public static class UiBits
         int jong = (c - 0xAC00) % 28; return jong == 0 || jong == 8 ? "로" : "으로";
     }
     public static void SetAlpha(CanvasGroup g, float a) { if (g) { g.alpha = a; g.blocksRaycasts = a > 0.5f; } }
+
+    // ── 피그마 v2 UI 요소(튜토리얼 창·명명 패널·Space 힌트) ──
+    public static readonly Color Blue = new Color32(0x19, 0x2E, 0xB2, 0xFF);   // #192EB2
+
+    // 흰 테두리만 있는 9분할 스프라이트(가운데 투명). 두께 px = 기준 화면 1920x1080에서의 px
+    static readonly System.Collections.Generic.Dictionary<int, Sprite> frames = new();
+    public static Sprite Frame(int px)
+    {
+        if (frames.TryGetValue(px, out var cached) && cached) return cached;
+        int size = px * 2 + 2;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+        var pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+                pixels[y * size + x] = x < px || y < px || x >= size - px || y >= size - px ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+        tex.SetPixels32(pixels); tex.Apply();
+        var sprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, new Vector4(px, px, px, px));
+        sprite.hideFlags = HideFlags.DontSave;
+        return frames[px] = sprite;
+    }
+
+    // 채운 상자 + 흰 테두리(+ 피그마 drop-shadow 8,8 검정 35%). 레이아웃에서는 빠짐
+    public static (Image fill, Image frame) Box(RectTransform parent, Color fill, int border, bool shadow)
+    {
+        var bg = Img(parent, "Fill", null, fill); bg.transform.SetAsFirstSibling();
+        bg.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; Stretch(bg.rectTransform);
+        if (shadow) { var s = bg.gameObject.AddComponent<Shadow>(); s.effectDistance = new Vector2(8, -8); s.effectColor = new Color(0, 0, 0, 0.35f); }
+        Image frame = null;
+        if (border > 0)
+        {
+            frame = Img(parent, "Frame", Frame(border), Color.white); frame.transform.SetSiblingIndex(1);
+            frame.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; Stretch(frame.rectTransform);
+        }
+        return (bg, frame);
+    }
+
+    // 피그마 keycap: 채운 사각 + (선택) 흰 테두리 + 굵은 글자. 크기는 글자 + 여백
+    public static RectTransform Cap(Transform parent, Font f, string label, int size, Color fill, Color ink, int border, float padX, float padY, float height = -1)
+    {
+        var root = Rect("Key_" + label, parent);
+        Box(root, fill, border, false);
+        var t = Txt(root, "Label", f, size, ink, TextAnchor.MiddleCenter); t.fontStyle = FontStyle.Bold; Stretch(t.rectTransform); t.text = label;
+        float w = t.preferredWidth + padX * 2, h = height > 0 ? height : t.preferredHeight + padY * 2;
+        var le = root.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = w; le.preferredHeight = h;
+        root.sizeDelta = new Vector2(w, h);
+        return root;
+    }
 }
 }

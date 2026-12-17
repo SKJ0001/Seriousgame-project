@@ -1,4 +1,4 @@
-// 튜토리얼 창 — 피그마: 화면 위 가운데, 어두운 회색 둥근 상자 안에 조작 키(흰 테두리 둥근 사각) + 설명 한 줄
+// 튜토리얼 창 — 피그마 v2: 화면 위 가운데, 파란 상자(흰 테두리·그림자) 안에 조작 키(흰 바탕 파란 글자) + 설명 한 줄
 //   필요한 순간에 뜨고, 플레이어가 한 번 해 보면 Done()으로 사라짐. 사라지고 0.5초 뒤에 다음 창(줄 서 있으면)
 // 쓰는 법: Show(Step.A4) 또는 Show("설명", "키1", "키2") → 해냈을 때 Done()
 //   단계별 문장은 피그마 A/B 표를 따르되, 우리가 유지하기로 한 조작(← → 와 화면 끝 화살표, 갈고리 누르고 놓으면 자동 회수)에 맞춤
@@ -29,7 +29,7 @@ public class TutorialWindow : MonoBehaviour
         [Step.E2_CheckCorpse] = ("빈사람이 잘 장식되었는지 확인하세요.", new[] { "S" }),
     };
 
-    public Sprite box, keycap;
+    public Sprite box, keycap;                                     // v2부터 안 씀(상자·키는 UiBits.Box·Cap이 그림). 씬 연결 유지용
     public Font font;
     public int fontSize = 30;
     public float topMargin = 44, fadeTime = 0.25f, nextDelay = 0.5f;
@@ -43,17 +43,20 @@ public class TutorialWindow : MonoBehaviour
 
     void Awake() { Build(); UiBits.SetAlpha(group, 0); }
 
+    // 피그마 v2 「튜토리얼 창」: 파란 상자(#192EB2) · 흰 테두리 4 · 그림자 8,8 · 여백 28/16 · 간격 22
+    //   키 = 흰 바탕 파란 굵은 글자 28(여백 20/8), 문장 = 흰 글자 32
+    const int SentenceSize = 32, KeySize = 28;   // 피그마 36·32에서 한 단계 줄임
+
     void Build()
     {
         if (win) return;
         win = UiBits.Rect("TutorialWindow", transform);
         win.anchorMin = win.anchorMax = new Vector2(0.5f, 1); win.pivot = new Vector2(0.5f, 1); win.anchoredPosition = new Vector2(0, -topMargin);
         group = win.gameObject.AddComponent<CanvasGroup>(); group.interactable = false;
-        var bg = UiBits.Img(win, "Box", box, Color.white); bg.transform.SetAsFirstSibling();
-        var ign = bg.gameObject.AddComponent<LayoutElement>(); ign.ignoreLayout = true; UiBits.Stretch(bg.rectTransform);
-        UiBits.Row(win, fontSize * 0.6f, new RectOffset(fontSize, fontSize, (int)(fontSize * 0.6f), (int)(fontSize * 0.6f)));
-        keys = UiBits.Rect("Keys", win); UiBits.Row(keys, fontSize * 0.3f, new RectOffset());
-        text = UiBits.Txt(win, "Sentence", font, fontSize, Color.white);
+        UiBits.Box(win, UiBits.Blue, 4, true);
+        UiBits.Row(win, 22, new RectOffset(28, 28, 16, 16));
+        keys = UiBits.Rect("Keys", win); UiBits.Row(keys, 12, new RectOffset());
+        text = UiBits.Txt(win, "Sentence", font, SentenceSize, Color.white);
     }
 
     public void Show(Step s) { var v = Steps[s]; Show(v.sentence, v.keys); }
@@ -76,8 +79,8 @@ public class TutorialWindow : MonoBehaviour
             icon.uvRect = TurnArrows.Cell(1, left);
             icon.raycastTarget = false;
             var size = icon.gameObject.AddComponent<LayoutElement>();
-            size.preferredWidth = fontSize;
-            size.preferredHeight = fontSize * 1.5f;
+            size.preferredWidth = KeySize;
+            size.preferredHeight = KeySize * 1.5f;
         }
         LayoutRebuilder.ForceRebuildLayoutImmediate(win);
     }
@@ -85,11 +88,11 @@ public class TutorialWindow : MonoBehaviour
     void Fill(string sentence, string[] keyLabels)
     {
         for (int i = keys.childCount - 1; i >= 0; i--) DestroyNow(keys.GetChild(i).gameObject);
-        foreach (var k in keyLabels ?? new string[0]) UiBits.Key(keys, keycap, font, k, fontSize);
+        foreach (var k in keyLabels ?? new string[0]) UiBits.Cap(keys, font, k, KeySize, Color.white, UiBits.Blue, 0, 20, 8);
         keys.gameObject.SetActive(keyLabels != null && keyLabels.Length > 0);
         text.text = sentence;
         text.horizontalOverflow = HorizontalWrapMode.Overflow; text.lineSpacing = 1.2f; text.rectTransform.sizeDelta = new Vector2(10000, text.rectTransform.sizeDelta.y);
-        float full = text.preferredWidth, w = Mathf.Min(maxTextWidth, full * 0.5f + fontSize * 4);
+        float full = text.preferredWidth, w = Mathf.Min(maxTextWidth, full * 0.5f + SentenceSize * 4);
         if (full > maxTextWidth) { text.horizontalOverflow = HorizontalWrapMode.Wrap; text.rectTransform.sizeDelta = new Vector2(w, text.rectTransform.sizeDelta.y); }
         UiBits.Fit(text, full > maxTextWidth ? w : -1);
         LayoutRebuilder.ForceRebuildLayoutImmediate(keys); LayoutRebuilder.ForceRebuildLayoutImmediate(win);

@@ -180,13 +180,16 @@ namespace Rainbow.Playtest
                 if (hook.state == Art.HookThrow.State.Float && funeralItemIndex == 0 && !pullGuideShown)
                 {
                     pullGuideShown = true;
-                    tutorial.ShowNow("휠이나 트랙패드를 아래로 당겨 병을 건지세요.", "↓");
+                    tutorial.ShowNow("마우스 휠을 내려 물건을 건지세요.", "↓");
                 }
                 if (Mouse.current != null) ReelByHand(Mouse.current.scroll.ReadValue().y);
                 return;
             }
-            if (Art.RbInput.Down(KeyCode.W) && !turns.Turning)
+            // W는 숙이기/돌아오기 전환. 숙인 상태에서 W(또는 S)를 누르면 정면으로 돌아온다.
+            bool lookUp = surface.Down && Art.RbInput.Down(KeyCode.W);
+            if (!lookUp && Art.RbInput.Down(KeyCode.W) && !turns.Turning)
             {
+                if (lookHint) { lookHint = false; tutorial.Clear(); }
                 surface.SetDown(true);
                 if (firstRecheck)
                 {
@@ -195,7 +198,7 @@ namespace Rainbow.Playtest
                 }
             }
             if (surface.Down) PanPlacement();
-            if (Art.RbInput.Down(KeyCode.S) && surface.Down && (!firstRecheck || surface.Amount <= -1))
+            if ((lookUp || Art.RbInput.Down(KeyCode.S)) && surface.Down && (!firstRecheck || surface.Amount <= -1))
             {
                 surface.SetDown(false);
                 if (firstRecheck)
@@ -213,7 +216,7 @@ namespace Rainbow.Playtest
             if (rising && rise == 1)
             {
                 if (funeral.art.splash) PlayEffect(funeral.art.splash, item.position, 1);
-                if (funeralItemIndex == 0) tutorial.ShowNow("병을 클릭해 갈고리를 거세요.", "클릭");
+                if (funeralItemIndex == 0) tutorial.ShowNow("떠오른 물건을 클릭해 갈고리를 거세요.", "클릭");
             }
             if (firstRecheck || rise < 1 || surface.Leaning || turns.Turning || Mouse.current == null) return;
             Vector2 pointer = Mouse.current.position.ReadValue();
@@ -234,6 +237,7 @@ namespace Rainbow.Playtest
             queuedReel = 0;
             hook.Throw(item.position, item, true);
             tutorial.Clear();
+            lookHint = false;
         }
 
         bool lastMonocle;
