@@ -44,11 +44,10 @@ namespace Rainbow.Playtest
             ShowArt();
         }
 
-        void PreviewArt(string word)
+        void PickArt(int index, string word)
         {
             if (shots && inspect.MonocleWorn) shots.PreviewWord(word);
         }
-        void PickArt(int index, string word) => PreviewArt(word);
 
         // Only one world is visible. The host keeps its input, UI, audio and title scene.
         void ShowArt()
@@ -113,9 +112,7 @@ namespace Rainbow.Playtest
             // InspectView retains the drag threshold, candidate preview and confirm button.
             inspect.leftImage.enabled = inspect.rightImage.enabled = false;
             inspect.camReal.enabled = inspect.camText.enabled = false;
-            inspect.namePanel.Previewed -= PreviewArt;
             inspect.namePanel.Picked -= PickArt;
-            inspect.namePanel.Previewed += PreviewArt;
             inspect.namePanel.Picked += PickArt;
             shots.InspectItem(funeralItemIndex, InspectionRotation);
         }

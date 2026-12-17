@@ -124,7 +124,16 @@ namespace Rainbow.Playtest
                 else if (stage == Stage.Funeral) Guide(Art.TutorialWindow.Step.E2_CheckCorpse);
             };
             hook.onPulledIn += item => {
-                if (!item) return;
+                if (!item)
+                {
+                    if (funeralRunning)
+                    {
+                        turns.active = true;
+                        tutorial.Clear();
+                        if (funeralItemIndex == 0) tutorial.ShowNow(BottleCastGuide, "마우스");
+                    }
+                    return;
+                }
                 if (funeralRunning) { InspectRetrieved(item); return; }
                 if (item.name == "DrownedHead") inspect.LockRenaming();
                 Art.Highlight.Set(item.gameObject, false);
@@ -292,9 +301,14 @@ namespace Rainbow.Playtest
         }
         void BeginRise(Transform item)
         {
-            floating.Clear(); floating.Add(item); rise = 0;
             var forward = Vector3.ProjectOnPlane(real.transform.forward,Vector3.up).normalized;
-            item.position = real.transform.position + forward*FirstDistance + real.transform.right*FirstOffset;
+            BeginRise(item, real.transform.position + forward*FirstDistance + real.transform.right*FirstOffset);
+        }
+
+        void BeginRise(Transform item, Vector3 position)
+        {
+            floating.Clear(); floating.Add(item); rise = 0;
+            item.position = position;
             SetDepth(item,RiseDepth);
             item.gameObject.SetActive(true);
             Art.RiseFX.I.WatchItems(floating);

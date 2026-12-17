@@ -26,8 +26,8 @@ Unity `6000.6.8f1`에서 `Playtest/RainbowPlaytest` 프로젝트를 열고 `Asse
 
 | 확인할 부분 | 담당 코드와 데이터 |
 | --- | --- |
-| 물건을 띄우고 건지기 | 기존 `FirstPlay.Funeral.cs`와 `V3Art/Tutorial/HookThrow.cs`가 담당한다. 수면에 다 뜬 물건을 클릭해 던지고 휠이나 트랙패드를 아래로 당겨 회수한다. 기름막을 제외한 원래 물체의 판정 범위와 중심 보정을 유지한다. 아트 적용 모드에서 회수는 한 번에 최대 0.14m, 초당 최대 0.92m다. Inspector에서 Art Reel Step과 Art Reel Speed를 조정할 수 있다. |
-| 명명과 대사 | 기존 `InspectView`와 명명 패널이 후보를 고르고 확정한다. `Data/Funeral/choices.txt`의 선택 ID로 36개 이름과 독백을 연결한다. |
+| 물건을 띄우고 건지기 | 첫 병은 정면 튜토리얼 위치, 이후에는 직전 방향을 제외한 45° 간격의 일곱 방향 중 한 곳에 뜬다. 누른 채 조준하고 놓으면 던진다. 최종 아트의 기름막 중심을 겨눠 걸고 휠·트랙패드를 아래로 당긴다. FirstPlay의 Reel Metres Per Unit은 0.11m, Max Reel Metres Per Second는 연속 입력 시 0.78m/s다. |
+| 명명과 대사 | 기존 `InspectView`와 명명 패널이 호버한 행을 강조한다. 클릭·1·2·3으로 고른 단어는 모노클에 유지되고 명명하기 버튼으로 확정한다. `Data/Funeral/choices.txt`의 선택 ID로 36개 이름과 독백을 연결한다. |
 | 관찰과 배치 | `FinalArt/Resources/FinalArt68/SurfaceV2.prefab`과 `FinalArt/SurfaceV2/LayoutV2.json`을 사용한다. 배치된 몸은 건지기 화면에서도 뗏목에 남는다. 연출 중에는 기존 월드 카메라를 일시적으로 끈다. |
 | 태동과 회고 | 진주·물알·속알 모두 목깃 중앙에 놓인다. S로 복귀한 뒤 W로 확인한다. 손이 알을 양막째 가져가면 목에 남은 빈 탯줄 목걸이를 눌러 회고한다. 12개 대상을 원하는 순서로 클릭하면 고른 이름과 독백이 나온다. |
 | 발인과 복귀 | 수중 장례와 빈 뗏목은 v6.8이 재생한다. 이후 기존 로고와 클릭 복귀 절차로 이어진다. |

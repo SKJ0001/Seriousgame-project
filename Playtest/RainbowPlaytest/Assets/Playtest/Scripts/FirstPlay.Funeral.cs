@@ -11,18 +11,20 @@ namespace Rainbow.Playtest
         [SerializeField, Min(.01f)] float metresPerScrollUnit = .42f;
         [SerializeField, Min(.01f)] float minFloatingDiameter = .28f;
         [SerializeField, Range(.005f, .08f)] float clickRadiusScreenHeight = .028f;
-        // Limit both very large trackpad deltas and continuous wheel flicks.
-        [SerializeField, Min(.01f)] float artReelStep = .14f, artReelSpeed = .92f;
-        float queuedReel;
+        [SerializeField, Min(.01f)] float reelMetresPerUnit = .11f, maxReelMetresPerSecond = .78f;
+        float reelAllowance;
+        int previousSector;
+        const string BottleCastGuide = "누른 채 병을 겨눈 뒤 놓아 갈고리를 던지세요.";
 
         void ReelByHand(float scroll)
         {
             if (!shots) { hook.Reel(-scroll * metresPerScrollUnit); return; }
-            if (hook.state < Art.HookThrow.State.Float || scroll > 0) { queuedReel = 0; return; }
-            queuedReel = Mathf.Min(artReelStep, queuedReel + Mathf.Max(0, -scroll) * artReelStep);
-            float amount = Mathf.Min(queuedReel, artReelSpeed * Time.deltaTime);
-            queuedReel -= amount;
-            if (amount > 0) hook.Reel(amount);
+            // Refill the rate limit, never carry over unused input.
+            reelAllowance = Mathf.Min(reelMetresPerUnit, reelAllowance + maxReelMetresPerSecond * Time.deltaTime);
+            if (scroll >= 0) return;
+            float amount = Mathf.Min(reelAllowance, -scroll * reelMetresPerUnit);
+            reelAllowance -= amount;
+            hook.Reel(amount);
         }
         const float OfferSeconds = .85f, SinkSeconds = 1.4f;
         bool funeralRunning, monocleWorn, removedMonocle, pullGuideShown;
@@ -126,7 +128,17 @@ namespace Rainbow.Playtest
             float diameter = inspect.Find(id).radius * 2 * Mathf.Abs(item.lossyScale.x);
             if (diameter > 0 && diameter < minFloatingDiameter) item.localScale *= minFloatingDiameter / diameter;
             if (shots) CoatSalvage(item, funeralItemIndex);
-            BeginRise(item);
+            if (funeralItemIndex == 0)
+            {
+                previousSector = 0;
+                BeginRise(item, surface.eye + Vector3.forward * FirstDistance + Vector3.right * FirstOffset);
+            }
+            else
+            {
+                previousSector = (previousSector + Random.Range(1, 8)) % 8;
+                var heading = Quaternion.Euler(0, previousSector * turns.step, 0) * Vector3.forward;
+                BeginRise(item, surface.eye + heading * FirstDistance);
+            }
             stage = Stage.Collect;
             turns.active = true;
             tutorial.Clear();
@@ -175,17 +187,17 @@ namespace Rainbow.Playtest
             if (stage == Stage.Tying) UpdateTying();
             if (stage == Stage.Surface && !turns.Turning) BeginNextFuneralItem();
             if (stage != Stage.Collect) return;
-            if (hook.state != Art.HookThrow.State.Hold)
+            if (hook.state > Art.HookThrow.State.Aim)
             {
-                if (hook.state == Art.HookThrow.State.Float && funeralItemIndex == 0 && !pullGuideShown)
+                if (hook.state == Art.HookThrow.State.Float && funeralItemIndex == 0 && !pullGuideShown && hook.IsHauling(floating[0]))
                 {
                     pullGuideShown = true;
-                    tutorial.ShowNow("휠이나 트랙패드를 아래로 당겨 병을 건지세요.", "↓");
+                    tutorial.ShowNow("휠이나 트랙패드를 아래로 여러 번 당겨 병을 건지세요.", "↓");
                 }
-                if (Mouse.current != null) ReelByHand(Mouse.current.scroll.ReadValue().y);
+                if (hook.state >= Art.HookThrow.State.Float && Mouse.current != null) ReelByHand(Mouse.current.scroll.ReadValue().y);
                 return;
             }
-            if (Art.RbInput.Down(KeyCode.W) && !turns.Turning)
+            if (hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.W) && !turns.Turning)
             {
                 surface.SetDown(true);
                 if (firstRecheck)
@@ -213,14 +225,16 @@ namespace Rainbow.Playtest
             if (rising && rise == 1)
             {
                 if (funeral.art.splash) PlayEffect(funeral.art.splash, item.position, 1);
-                if (funeralItemIndex == 0) tutorial.ShowNow("병을 클릭해 갈고리를 거세요.", "클릭");
+                if (funeralItemIndex == 0) tutorial.ShowNow(BottleCastGuide, "마우스");
             }
             if (firstRecheck || rise < 1 || surface.Leaning || turns.Turning || Mouse.current == null) return;
             Vector2 pointer = Mouse.current.position.ReadValue();
             var ray = real.ScreenPointToRay(pointer);
             bool inBand = Art.TurnArrows.Band(pointer, new Vector2(Screen.width, Screen.height), turns.edgeBand, turns.bandMarginY) != 0;
-            var screen = real.WorldToScreenPoint(item.position);
-            bool over = !inBand && (AimTarget(ray, out _) ||
+            var center = oilShell ? oilShell.bounds.center : item.position;
+            var screen = real.WorldToScreenPoint(center);
+            bool hitBounds = oilShell ? oilShell.bounds.IntersectRay(ray) : AimTarget(ray, out _) != null;
+            bool over = !inBand && (hitBounds ||
                 (screen.z > 0 && Vector2.Distance(pointer, screen) <= clickRadiusScreenHeight * Screen.height));
             if (hover != (over ? item : null) || rising || lastMonocle != monocleWorn)
             {
@@ -228,11 +242,29 @@ namespace Rainbow.Playtest
                 lastMonocle = monocleWorn;
                 Art.Highlight.Set(item.gameObject, over || monocleWorn, over);
             }
-            if (!over || !Art.RbInput.Click) return;
-            turns.active = false;
+            bool onWater = water.Raycast(ray, out float distance);
+            var point = over ? center : ray.GetPoint(onWater ? distance : hook.maxDistance);
+            var button = Mouse.current.leftButton;
+            if (hook.state == Art.HookThrow.State.Hold)
+            {
+                if (!button.wasPressedThisFrame || inBand || !(over || onWater)) return;
+                turns.active = false;
+                hook.Aim(point);
+            }
+            if (button.isPressed) hook.Aim(point);
+            if (!button.wasReleasedThisFrame)
+            {
+                if (!button.isPressed) { hook.CancelAim(); turns.active = true; }
+                return;
+            }
             if (throwSound) audioSource.PlayOneShot(throwSound);
-            queuedReel = 0;
-            hook.Throw(item.position, item, true);
+            reelAllowance = reelMetresPerUnit;
+            hook.Throw(point, over ? item : null, over);
+            if (!over)
+            {
+                tutorial.ShowNow("휠이나 트랙패드를 아래로 당겨 갈고리를 회수하세요.", "↓");
+                return;
+            }
             tutorial.Clear();
         }
 
