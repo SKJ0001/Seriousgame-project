@@ -30,11 +30,40 @@ namespace Rainbow.Playtest
         bool funeralRunning, monocleWorn, removedMonocle, pullGuideShown;
         int funeralItemIndex = -1;
 
+        float titleFade;
+        float nextSwapGuide;
+        [SerializeField] AudioClip cutSound;
+
+        Art.ShadowWhale passingWhale;
+        float whaleWait = 12;
+        void UpdateWhale()
+        {
+            if (!passingWhale || passingWhale.Busy || !monocleWorn || surface.Leaning || turns.Turning) return;
+            whaleWait -= Time.deltaTime;
+            if (whaleWait > 0) return;
+            whaleWait = Random.Range(40f, 65f);
+            var across = real.transform.right;
+            var forward = Vector3.ProjectOnPlane(real.transform.forward, Vector3.up).normalized;
+            var middle = surface.eye + forward * 8 + across * 2;
+            middle.y = -2;
+            passingWhale.Pass(new Art.ShadowWhale.Path {
+                from = middle + across * 9, to = middle - across * 9,
+                lift = .8f, duration = 10
+            });
+        }
+
         void EnterFuneral()
         {
             funeralRunning = true;
+            passingWhale = FindAnyObjectByType<Art.ShadowWhale>();
+            if (passingWhale) passingWhale.transform.localScale *= .85f;
             stage = Stage.Opening;
             if (title) title.gameObject.SetActive(false);
+            bag.enabled = false;
+            bag.bag.gameObject.SetActive(false);
+            surface.hideNear = System.Array.FindAll(surface.hideNear, go => go != bag.bag.gameObject);
+            surface.hideDown = System.Array.FindAll(surface.hideDown, go => go != bag.bag.gameObject);
+            if (!cutSound) cutSound = Resources.Load<AudioClip>("KnifeScrape");
             audioSource.Play();
             words.funeralMonocle = true;
             words.lineLow = new Color32(255, 111, 168, 255);
@@ -49,9 +78,13 @@ namespace Rainbow.Playtest
 
         IEnumerator Opening()
         {
+            stage = Stage.Opening;
+            yield return Animate(.38f, t => titleFade = Mathf.SmoothStep(0, 1, t));
             EnterFuneral();
+            if (shots) shots.StartFromTitle(real);
             SetMonocle(false);
             if (shots) { yield return ArtOpening(); yield break; }
+            titleFade = 0;
 
             var body = Art.CorpseDress.I.transform;
             yield return Caption("일을 시작하자.", .6f, .8f);
@@ -77,7 +110,7 @@ namespace Rainbow.Playtest
             Destroy(hand.gameObject);
             stage = Stage.Swap;
             hint.Show(true);
-            tutorial.ShowNow("모노클을 벗어 맨눈으로 보세요.", "Space");
+            tutorial.ShowNow("모노클을 벗고 맨눈으로 보기", "Space");
         }
 
         static void PlayEffect(GameObject prefab, Vector3 position, float fallbackSeconds)
@@ -151,28 +184,32 @@ namespace Rainbow.Playtest
             if (showingArt)
             {
                 if (stage == Stage.ObservingPlacement || stage == Stage.ReturningFromPlacement) ArtObservation();
-                else if (stage == Stage.BabyCheck && Art.RbInput.Down(KeyCode.W)) StartCoroutine(TakeBaby(offerings["EggBaby"]));
+                else if (stage == Stage.BabyCheck && ReturnPressed) StartCoroutine(TakeBaby(offerings["EggBaby"]));
                 else if (stage == Stage.Tying) ArtTie();
                 return;
             }
             if (stage == Stage.Swap)
             {
-                if (!Art.RbInput.Down(KeyCode.Space)) return;
+                if (Time.time < nextSwapGuide || !Art.RbInput.Down(KeyCode.Space)) return;
                 ChangeWorldMonocle(!monocleWorn);
                 if (!removedMonocle)
                 {
                     removedMonocle = true;
-                    tutorial.ShowNow("모노클을 다시 끼세요.", "Space");
+                    tutorial.HideNow();
+                    nextSwapGuide = Time.time + .5f;
+                    StartCoroutine(NextSwapGuide(false));
                 }
                 else
                 {
                     stage = Stage.Turn;
-                    turns.active = true;
-                    tutorial.ShowTurnGuide(arrow);
+                    tutorial.HideNow();
+                    StartCoroutine(NextSwapGuide(true));
                 }
                 return;
             }
-            if (hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.Space))
+            bool canChangeLens = hook.state is Art.HookThrow.State.Hold or Art.HookThrow.State.Float
+                or Art.HookThrow.State.Pull or Art.HookThrow.State.Lift;
+            if (canChangeLens && Art.RbInput.Down(KeyCode.Space))
             {
                 ChangeWorldMonocle(!monocleWorn);
                 return;
@@ -182,45 +219,29 @@ namespace Rainbow.Playtest
                 UpdatePlacementObservation();
                 return;
             }
-            if (stage == Stage.BabyCheck && Art.RbInput.Down(KeyCode.W))
+            if (stage == Stage.BabyCheck && ReturnPressed)
                 StartCoroutine(TakeBaby(offerings["EggBaby"]));
             if (stage == Stage.Tying) UpdateTying();
             if (stage == Stage.Surface && !turns.Turning) BeginNextFuneralItem();
             if (stage != Stage.Collect) return;
+            UpdateWhale();
             if (hook.state > Art.HookThrow.State.Aim)
             {
                 if (hook.state == Art.HookThrow.State.Float && funeralItemIndex == 0 && !pullGuideShown && hook.IsHauling(floating[0]))
                 {
                     pullGuideShown = true;
-                    tutorial.ShowNow("마우스 휠을 내려가며 물건을 건지세요.", "↓");
+                    tutorial.ShowNow("아래로 스크롤해 물건을 당기세요.", "↓");
                 }
                 if (hook.state >= Art.HookThrow.State.Float && Mouse.current != null) ReelByHand(Mouse.current.scroll.ReadValue().y);
                 return;
             }
             // W는 숙이기/돌아오기 전환. 숙인 상태에서 W(또는 S)를 누르면 정면으로 돌아온다.
-            bool lookUp = surface.Down && Art.RbInput.Down(KeyCode.W);
-            if (!lookUp && hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.W) && !turns.Turning)
+            if (ReturnPressed && hook.state == Art.HookThrow.State.Hold && !turns.Turning)
             {
                 if (lookHint) { lookHint = false; tutorial.Clear(); }
-                surface.SetDown(true);
-                if (firstRecheck)
-                {
-                    if (!shots) Art.Highlight.Set(lastPlaced.model, true);
-                    tutorial.ShowNow("확인을 마치면 정면으로 돌아오세요.", "S");
-                }
+                surface.SetDown(!surface.Down);
             }
             if (surface.Down) PanPlacement();
-            if ((lookUp || Art.RbInput.Down(KeyCode.S)) && surface.Down && (!firstRecheck || surface.Amount <= -1))
-            {
-                surface.SetDown(false);
-                if (firstRecheck)
-                {
-                    if (!shots) Art.Highlight.Set(lastPlaced.model, false);
-                    firstRecheck = false;
-                    turns.active = true;
-                    tutorial.Clear();
-                }
-            }
             var item = floating[0];
             bool rising = rise < 1;
             rise = Mathf.MoveTowards(rise, 1, Time.deltaTime / riseSeconds);
@@ -230,7 +251,7 @@ namespace Rainbow.Playtest
                 if (funeral.art.splash) PlayEffect(funeral.art.splash, item.position, 1);
                 if (funeralItemIndex == 0) tutorial.ShowNow(BottleCastGuide, "마우스");
             }
-            if (firstRecheck || rise < 1 || surface.Leaning || turns.Turning || Mouse.current == null) return;
+            if (rise < 1 || surface.Leaning || turns.Turning || Mouse.current == null) return;
             Vector2 pointer = Mouse.current.position.ReadValue();
             var ray = real.ScreenPointToRay(pointer);
             bool inBand = Art.TurnArrows.Band(pointer, new Vector2(Screen.width, Screen.height), turns.edgeBand, turns.bandMarginY) != 0;
@@ -263,13 +284,19 @@ namespace Rainbow.Playtest
             if (throwSound) audioSource.PlayOneShot(throwSound);
             reelAllowance = reelMetresPerUnit;
             hook.Throw(point, over ? item : null, over);
-            if (!over)
-            {
-                tutorial.ShowNow("휠이나 트랙패드를 아래로 당겨 갈고리를 회수하세요.", "↓");
-                return;
-            }
             tutorial.Clear();
             lookHint = false;
+        }
+
+        IEnumerator NextSwapGuide(bool turn)
+        {
+            yield return new WaitForSeconds(.5f);
+            if (turn && stage == Stage.Turn)
+            {
+                turns.active = true;
+                tutorial.ShowTurnGuide(arrow);
+            }
+            else if (!turn && stage == Stage.Swap) tutorial.ShowNow("모노클을 다시 끼세요.", "Space");
         }
 
         bool lastMonocle;
@@ -277,7 +304,6 @@ namespace Rainbow.Playtest
         {
             stage = Stage.Check;
             tutorial.Clear();
-            if (catchSound) audioSource.PlayOneShot(catchSound);
             Art.Highlight.Set(item.gameObject, false);
             hover = null;
             floating.Clear();

@@ -14,6 +14,8 @@ namespace Rainbow.Playtest
         bool showingArt;
         Material seaOil, lensRim;
         MeshRenderer oilShell;
+        [SerializeField, Range(0, .25f)] float floatingFilmThickness = .045f;
+        Mesh floatingFilm;
         float lensProgress;
         readonly List<Renderer> hiddenWorld = new();
         readonly List<Light> hiddenLights = new();
@@ -149,7 +151,16 @@ namespace Rainbow.Playtest
             shell.transform.localPosition = size.center;
             shell.transform.localScale = Vector3.one * (size.radius * 1.02f);
             // Thin film that keeps the item's silhouette (art feedback 12/17 #3).
-            shell.GetComponent<MeshFilter>().sharedMesh = shots.OilMesh(index);
+            if (floatingFilm) Destroy(floatingFilm);
+            floatingFilm = OilCoat.Build(target, size.center, size.radius, floatingFilmThickness);
+            if (floatingFilm.vertexCount > 0)
+                shell.GetComponent<MeshFilter>().sharedMesh = floatingFilm;
+            else
+            {
+                Destroy(floatingFilm);
+                floatingFilm = OilCoat.Build(size.prefab.transform, size.center, size.radius, floatingFilmThickness);
+                shell.GetComponent<MeshFilter>().sharedMesh = floatingFilm.vertexCount > 0 ? floatingFilm : shots.OilMesh(index);
+            }
             oilShell = shell.GetComponent<MeshRenderer>();
             oilShell.sharedMaterial = seaOil;
             seaOil.SetFloat("_Seed", index * .73f);
@@ -171,14 +182,18 @@ namespace Rainbow.Playtest
 
         IEnumerator ArtOpening()
         {
-            while (shots.phase != Beat.Lens) yield return null;
+            yield return Animate(.55f, t => titleFade = 1 - Mathf.SmoothStep(0, 1, t));
+            yield return new WaitUntil(() => shots.phase == Beat.Offer && shots.OfferPoseTime >= 1.73f);
+            if (cutSound) audioSource.PlayOneShot(cutSound, .5f);
+            yield return new WaitUntil(() => shots.phase == Beat.Lens);
+            yield return new WaitForSeconds(.24f);
             shots.Space();
             if (lensSound) audioSource.PlayOneShot(lensSound);
-            yield return new WaitForSeconds(SinkSeconds);
+            yield return new WaitForSeconds(4.25f);
             HideArt(true);
             stage = Stage.Swap;
             hint.Show(true);
-            tutorial.ShowNow("모노클을 벗어 맨눈으로 보세요.", "Space");
+            tutorial.ShowNow("모노클을 벗고 맨눈으로 보기", "Space");
         }
 
         void RecordArtPlacement(PlacedOffering record)
@@ -194,6 +209,9 @@ namespace Rainbow.Playtest
             lastPlaced = record;
         }
 
+        bool firstPanPending;
+        float returnGuideAt;
+
         IEnumerator ArtPlacement(PlacedOffering record)
         {
             shots.WashChoice(record.choice.choiceId);
@@ -201,7 +219,8 @@ namespace Rainbow.Playtest
             yield return new WaitUntil(() => shots.phase == Beat.Down);
             RecordArtPlacement(record);
             hint.Show(true);
-            if (offerings.Count == 1) tutorial.ShowNow(ReturnHint, "W");
+            firstPanPending = offerings.Count == 1;
+            if (firstPanPending) tutorial.ShowNow("좌우로 살펴보기", "A", "D");
             stage = Stage.ObservingPlacement;
         }
 
@@ -211,11 +230,24 @@ namespace Rainbow.Playtest
             {
                 PanPlacement();
                 shots.ObservationPan = surface.observationPan;
+                if (firstPanPending)
+                {
+                    if (!Art.RbInput.Down(KeyCode.A) && !Art.RbInput.Down(KeyCode.D)) return;
+                    firstPanPending = false;
+                    tutorial.HideNow();
+                    returnGuideAt = Time.time + .45f;
+                    return;
+                }
+                if (returnGuideAt > 0)
+                {
+                    if (Time.time < returnGuideAt) return;
+                    returnGuideAt = 0;
+                    tutorial.ShowNow(ReturnHint, "W");
+                }
                 if (!ReturnPressed) return;
+                shots.ReturnToWorld(real, surface.observationPan);
                 surface.observationPan = 0;
-                shots.ObservationPan = 0;
                 tutorial.Clear();
-                shots.S();
                 stage = Stage.ReturningFromPlacement;
                 return;
             }
@@ -243,7 +275,7 @@ namespace Rainbow.Playtest
             baby.model = shots.Necklace;
             baby.clickArea.transform.position = shots.Anchor(11);
             babyComplete = true;
-            BeginTying();
+            StartCoroutine(PrepareTying());
         }
 
         IEnumerator ArtBaby()
@@ -255,6 +287,7 @@ namespace Rainbow.Playtest
 
         IEnumerator ArtRecall(PlacedOffering record)
         {
+            shots.recallPicking = false;
             stage = Stage.Recalling;
             tutorial.Clear();
             record.clickArea.enabled = false;
@@ -330,6 +363,16 @@ namespace Rainbow.Playtest
             else PromptBabyCheck();
         }
 
+        float firstPanelSeconds;
+        bool thoughtFinished;
+        void UpdateBottleThought()
+        {
+            bool visible = funeralItemIndex == 0 && shots.phase == Beat.Name && inspect.IsOpen && inspect.namePanel.IsOpen && !inspect.namePanel.Confirming;
+            if (visible && !thoughtFinished) firstPanelSeconds += Time.deltaTime;
+            if (firstPanelSeconds >= 7 || (!visible && firstPanelSeconds >= 5)) thoughtFinished = true;
+            shots.namingThought = visible && !thoughtFinished && firstPanelSeconds >= 5 ? "물건은 이름 불리는 대로 쓰이기도 하지..." : null;
+        }
+
         void UpdateArt()
         {
             if (seaOil) seaOil.SetFloat("_Seconds", Time.time);
@@ -359,6 +402,7 @@ namespace Rainbow.Playtest
             }
             if (shots.phase == Beat.Wash) WashInput();
             else if (Art.RbInput.Click && shots.phase == Beat.Memory) shots.SkipMemory();
+            UpdateBottleThought();
             shots.Tick(Time.deltaTime);
             if (shots.BackdropShown) RenderArtBackdrop();
             if (shots.phase == Beat.Last) hint.Show(false);

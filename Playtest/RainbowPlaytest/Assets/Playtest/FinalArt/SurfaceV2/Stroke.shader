@@ -1,7 +1,7 @@
 Shader "SurfaceV2/Stroke" {
- Properties{ _Color("Color",Color)=(1,1,1,1) _Id("Ink",Float)=0 _Fabric("Fabric",Float)=0 }
+ Properties{ _Color("Color",Color)=(1,1,1,1) _Id("Ink",Float)=0 _Fabric("Fabric",Float)=0 _DepthTest("Depth test",Float)=4 }
  SubShader { Tags{"RenderPipeline"="UniversalPipeline" "Queue"="Transparent"}
- Pass { Cull Off ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
+ Pass { Cull Off ZTest [_DepthTest] ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
  HLSLPROGRAM
  #pragma vertex vert
  #pragma fragment frag

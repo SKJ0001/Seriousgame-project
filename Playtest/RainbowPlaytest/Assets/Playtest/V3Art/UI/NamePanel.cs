@@ -142,6 +142,7 @@ public class NamePanel : MonoBehaviour
 
     void Update()
     {
+        if (RbInput.Modal) return;
         if (!IsOpen)
         {
             if (RbInput.Click && Contains(RbInput.Mouse))

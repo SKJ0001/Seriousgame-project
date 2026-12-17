@@ -9,10 +9,10 @@ using UnityEngine;
 // shell.localScale = scale, both in root space. uv0 stays zero, so OilSkin draws no drips.
 public static class OilCoat
 {
-    public static Mesh Build(Transform root, Vector3 center, float radius)
+    public static Mesh Build(Transform root, Vector3 center, float radius, float thicknessRatio = .25f)
     {
         float scale = radius * 1.02f;
-        float thickness = radius * .25f; // thick enough that the item is only half readable
+        float thickness = radius * thicknessRatio;
         var filters = new List<MeshFilter>();
         foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
         {

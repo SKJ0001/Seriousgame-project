@@ -9,9 +9,17 @@ namespace Rainbow.Playtest.V3Art
 {
 public static class RbInput
 {
+    static int closedFrame = -1;
+    static bool modal;
+    public static bool Modal => modal || Time.frameCount == closedFrame;
+    public static void SetModal(bool open)
+    {
+        modal = open;
+        if (!open) closedFrame = Time.frameCount;
+    }
     public static Vector2 Mouse => UnityEngine.InputSystem.Mouse.current != null ? UnityEngine.InputSystem.Mouse.current.position.ReadValue() : new Vector2(-1, -1);
-    public static bool Click => UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame;
-    public static bool Down(KeyCode k) { var key = ToKey(k); return key != Key.None && Keyboard.current != null && Keyboard.current[key].wasPressedThisFrame; }
+    public static bool Click => !Modal && UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame;
+    public static bool Down(KeyCode k) { var key = ToKey(k); return !Modal && key != Key.None && Keyboard.current != null && Keyboard.current[key].wasPressedThisFrame; }
     static Key ToKey(KeyCode k)
     {
         if (k >= KeyCode.A && k <= KeyCode.Z) return Key.A + (k - KeyCode.A);

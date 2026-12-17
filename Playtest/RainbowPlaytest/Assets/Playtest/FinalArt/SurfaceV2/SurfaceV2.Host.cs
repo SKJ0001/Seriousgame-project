@@ -13,6 +13,66 @@ public sealed partial class SurfaceV2
     Transform deckParent;
     Vector3 baseScale;
 
+    const float TitleBlendSeconds = 1.25f;
+    bool titleViewBlend;
+    Vector3 titleEye;
+    Quaternion titleRotation;
+    float titleFov;
+    public float TitleBlend => Mathf.SmoothStep(0, 1, elapsed / TitleBlendSeconds);
+
+    public void StartFromTitle(Camera camera)
+    {
+        titleViewBlend = true;
+        titleEye = camera.transform.position;
+        titleRotation = camera.transform.rotation;
+        titleFov = camera.fieldOfView;
+        Sample();
+    }
+
+    void BlendFromTitle()
+    {
+        var pose = stage.transform;
+        pose.SetPositionAndRotation(Vector3.Lerp(titleEye, pose.position, TitleBlend),
+            Quaternion.Slerp(titleRotation, pose.rotation, TitleBlend));
+        stage.fieldOfView = Mathf.Lerp(titleFov, stage.fieldOfView, TitleBlend);
+    }
+
+    Camera returnCamera;
+    float returnPan;
+    public void ReturnToWorld(Camera worldCamera, float pan)
+    {
+        returnCamera = worldCamera;
+        returnPan = pan;
+        S();
+    }
+
+    void MatchReturn(Transform pose, float amount)
+    {
+        pose.position += pose.right * returnPan * (1 - amount);
+        pose.SetPositionAndRotation(Vector3.Lerp(pose.position, returnCamera.transform.position, amount),
+            Quaternion.Slerp(pose.rotation, returnCamera.transform.rotation, amount));
+        stage.fieldOfView = Mathf.Lerp(stage.fieldOfView, returnCamera.fieldOfView, amount);
+    }
+
+    UnityEngine.UI.RawImage recallShade;
+    void CreateRecallShade()
+    {
+        var rect = UiBits.Rect("회고 하단 그라데이션",hud.transform);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = new Vector2(1,.36f);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        rect.SetSiblingIndex(monologue.transform.parent.GetSiblingIndex());
+        var gradient = Own(new Texture2D(1,64,TextureFormat.RGBA32,false));
+        gradient.wrapMode = TextureWrapMode.Clamp;
+        for (int y=0;y<64;y++)
+            gradient.SetPixel(0,y,new Color(.055f,.05f,.065f,.84f*(1-Mathf.SmoothStep(0,1,y/63f))));
+        gradient.Apply();
+        recallShade = rect.gameObject.AddComponent<UnityEngine.UI.RawImage>();
+        recallShade.texture = gradient;
+        recallShade.raycastTarget = false;
+        recallShade.enabled = false;
+    }
+
     public void Bind(FuneralContent content)
     {
         Hosted = true;

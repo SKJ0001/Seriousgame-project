@@ -22,7 +22,7 @@ namespace Rainbow.Playtest
 
         IEnumerator BabyWhisper()
         {
-            yield return Caption("방금, 무언가 꿈틀거렸다.", .7f, 1.1f);
+            yield return Caption("빈사람의 옷깃 안쪽에서 꿈틀거림이 느껴진다…", .7f, 1.1f);
             PromptBabyCheck();
         }
 
@@ -95,7 +95,7 @@ namespace Rainbow.Playtest
                 real.fieldOfView = Mathf.Lerp(babyCheckFov, overviewFov, t);
             });
             surface.enabled = true;
-            BeginTying();
+            yield return PrepareTying();
         }
 
         void LeaveShell(PlacedOffering baby)

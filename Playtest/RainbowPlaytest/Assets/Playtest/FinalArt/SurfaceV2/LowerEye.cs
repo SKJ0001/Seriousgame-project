@@ -72,6 +72,7 @@ public sealed partial class SurfaceV2 {
   if(id<=12){
    if(!itemInk.TryGetValue(id,out ink)){
     ink=EarthInk("",Mathf.Max(.007f,items[id-1].glyphSize*1.55f));
+    if(items[id-1].name=="WebbedHand") ink.SetFloat("_Cull",0);
     ink.SetFloat("_Seed",id);itemInk.Add(id,ink);
    }
   }else if(id!=21&&id!=18){
@@ -80,6 +81,7 @@ public sealed partial class SurfaceV2 {
    // 산호초(건물)·고래(기름 바지선)·고래뼈(유조선): 멀리 있으면 글자가 너무 작아 못 읽으므로 거리에 비례해 최소 크기를 둠(화면에서 약 20px 이상)
    if(id==16||id==23||id==26)size=Mathf.Max(size,.0214f*Vector3.Distance(transform.position,r.bounds.center));
    ink=EarthInk(key,size);
+   if(id==15) ink.SetFloat("_BodyRelief",1);
   }
   if(id!=18)lowerParts.Add((r,r.sharedMaterial,ink,id));
  }

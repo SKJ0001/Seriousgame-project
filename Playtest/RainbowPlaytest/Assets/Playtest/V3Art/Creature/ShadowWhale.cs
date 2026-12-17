@@ -64,14 +64,20 @@ public class ShadowWhale : MonoBehaviour
         Refresh();
     }
     // 루트 아래 메시·글자 재질 다시 맞춤(글자 쌍둥이를 붙인 뒤 한 번)
+    Renderer[] swimRenderers;
+    MaterialPropertyBlock swimProperties;
+    static readonly int Visibility = Shader.PropertyToID("_WhaleVisibility");
+
     public void Refresh()
     {
         if (!ready) { Init(); return; }
         foreach (var mf in GetComponentsInChildren<MeshFilter>(true)) if (mf.sharedMesh && byMesh.TryGetValue(mf.sharedMesh, out var p)) mf.sharedMesh = p.live;
-        foreach (var r in GetComponentsInChildren<Renderer>(true))
+        swimProperties ??= new MaterialPropertyBlock();
+        swimRenderers = GetComponentsInChildren<Renderer>(true);
+        foreach (var r in swimRenderers)
         {
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;   // 수면에 그림자가 지지 않게(맨눈엔 안 보여야 함)
-            var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); b.SetFloat(NoRise, 1); b.SetFloat(NoSnap, 1); r.SetPropertyBlock(b);
+            var b = new MaterialPropertyBlock(); r.GetPropertyBlock(b); b.SetFloat(NoRise, 1); b.SetFloat(NoSnap, 1); b.SetFloat("_WhaleVisibility", 1); r.SetPropertyBlock(b);
         }
     }
 
@@ -85,6 +91,13 @@ public class ShadowWhale : MonoBehaviour
         float pitch = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
         transform.SetPositionAndRotation(pos, Quaternion.Euler(pitch, yaw, 0) * baseRot);
         Tail(time);
+        float opacity = Mathf.SmoothStep(0, 1, Mathf.Min(u, 1-u) / .18f);
+        foreach (var r in swimRenderers)
+        {
+            r.GetPropertyBlock(swimProperties);
+            swimProperties.SetFloat(Visibility, opacity);
+            r.SetPropertyBlock(swimProperties);
+        }
     }
     // 꼬리 치기: 머리 쪽은 거의 안 움직이고 꼬리로 갈수록 크게, 물결이 머리→꼬리로 흐름
     public void Tail(float time)

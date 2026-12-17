@@ -25,18 +25,20 @@ namespace Rainbow.Playtest
         public IReadOnlyDictionary<string, PlacedOffering> Offerings => offerings;
         public event System.Action<PlacedOffering> BabyReturned;
         PlacedOffering lastPlaced;
-        bool firstRecheck, lookHint;
-        const string ReturnHint = "W키로 정면으로 돌아오세요.";
-        const string LookDownHint = "W키로 고개를 숙여 빈사람을 확인할 수 있습니다.";
+        bool lookHint;
+        const string ReturnHint = "고개를 들어 정면 보기";
+        const string LookDownHint = "고개를 숙여 빈사람 보기";
         // 배치를 내려다보는 중에는 W(안내 키)와 S 둘 다 정면으로 돌아온다.
         static bool ReturnPressed => Art.RbInput.Down(KeyCode.W) || Art.RbInput.Down(KeyCode.S);
 
         void UpdateNamingGuide()
         {
-            if (!inspect.MonocleWorn)
+            if (funeralItemIndex != 0) tutorial.Clear();
+            else if (!inspect.MonocleWorn)
                 tutorial.ShowNow("모노클을 끼고 물건을 살펴보세요.", "Space");
+            else if (inspect.ShowingKeyboardGuide) tutorial.ShowNow("키로도 돌려볼 수 있습니다.", "WASD");
             else if (inspect.WaitingForDrag)
-                tutorial.ShowNow("좌우로 드래그하며 물건을 살펴보세요.", "드래그");
+                tutorial.ShowNow(inspect.SawBareSide || inspect.SawMonocleSide ? "반대쪽으로도 돌려보세요." : "물건을 돌려보세요.", "드래그");
             else tutorial.Clear();
         }
 

@@ -172,7 +172,7 @@ public class InspectView : MonoBehaviour
         canSwap = true;
         funeralChoices = funeralContent.ChoicesFor(itemId);
         deferNaming = itemId == funeralContent.ItemIds[0];
-        bareDragAngle = monocleDragAngle = 0;
+        bareDragAngle = monocleDragAngle = keyboardGuideEnds = 0;
         dragging = false;
         Open(itemId);
     }
@@ -416,6 +416,8 @@ public class InspectView : MonoBehaviour
         return Quaternion.AngleAxis(ang * speed, axis) * rot;
     }
 
+    float keyboardGuideEnds;
+    public bool ShowingKeyboardGuide => keyboardGuideEnds > 0;
     bool dragging, dragOk; Vector2 lastMouse;
 
     void RecordBottleDrag(float fromX, float toX, float split, float angle)
@@ -428,15 +430,21 @@ public class InspectView : MonoBehaviour
         bareDragAngle += angle * FractionLeftOf(split - margin);
         monocleDragAngle += angle * (1 - FractionLeftOf(split + margin));
         if (hadBare == SawBareSide && hadMonocle == SawMonocleSide) return;
-        deferNaming = !(SawBareSide && SawMonocleSide);
-        NameStep();
+        if (SawBareSide && SawMonocleSide) keyboardGuideEnds = Time.time + 1.15f;
         DragGuideChanged?.Invoke();
     }
 
     void Update()
     {
-        if (!IsOpen) return;
+        if (!IsOpen || RbInput.Modal) return;
         if (funeralInspection && !NeedsName) return;
+        if (ShowingKeyboardGuide && MonocleWorn && Time.time >= keyboardGuideEnds)
+        {
+            keyboardGuideEnds = 0;
+            deferNaming = false;
+            NameStep();
+            DragGuideChanged?.Invoke();
+        }
         float yaw = 0, pitch = 0;
         var t = camReal.transform; var before = rot;
         if (Drag)

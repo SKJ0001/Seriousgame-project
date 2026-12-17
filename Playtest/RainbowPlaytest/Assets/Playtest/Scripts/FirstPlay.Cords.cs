@@ -12,11 +12,21 @@ namespace Rainbow.Playtest
         PlacedOffering cordHover;
         const float CordDiameter = .011f, CordLift = .047f;
 
+        IEnumerator PrepareTying()
+        {
+            stage = Stage.Recalling;
+            tutorial.Clear();
+            yield return Caption("이제 보내 줄 준비를 할까?", .95f, 1.1f);
+            BeginTying();
+        }
+
         void BeginTying()
         {
             if (!babyComplete || offerings.Count != funeral.ItemIds.Count) return;
+            if (shots) shots.recallPicking = true;
             stage = Stage.Tying;
-            tutorial.ShowNow($"물건을 눌러 끈을 묶으세요.  {tiedItems.Count}/{offerings.Count}", "클릭");
+            if (tiedItems.Count == 0) tutorial.ShowNow("물건을 눌러 끈을 묶으세요.  0/12", "클릭");
+            else tutorial.ShowNow($"묶은 물건  {tiedItems.Count}/{offerings.Count}");
         }
 
         void UpdateTying()

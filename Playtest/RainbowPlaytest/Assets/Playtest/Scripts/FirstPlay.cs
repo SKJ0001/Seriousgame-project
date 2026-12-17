@@ -50,6 +50,7 @@ namespace Rainbow.Playtest
         readonly Plane water = new Plane(Vector3.up, Vector3.zero);
         void Start()
         {
+            lastActivity = Time.unscaledTime;
             ResolveFinalArt();
             Application.targetFrameRate = 30;
             Shader.SetGlobalFloat("_EyeAscent", 0);
@@ -123,6 +124,10 @@ namespace Rainbow.Playtest
                 else if (stage == Stage.HandReview) FinishGroup();
                 else if (stage == Stage.Funeral) Guide(Art.TutorialWindow.Step.E2_CheckCorpse);
             };
+            hook.deckEdge = GameObject.Find("RaftDeck")?.GetComponent<Renderer>();
+            hook.onContact += () => {
+                if (funeralRunning && catchSound) audioSource.PlayOneShot(catchSound);
+            };
             hook.onPulledIn += item => {
                 if (!item)
                 {
@@ -130,7 +135,6 @@ namespace Rainbow.Playtest
                     {
                         turns.active = true;
                         tutorial.Clear();
-                        if (funeralItemIndex == 0) tutorial.ShowNow(BottleCastGuide, "마우스");
                     }
                     return;
                 }
@@ -482,6 +486,13 @@ namespace Rainbow.Playtest
         }
         void OnGUI()
         {
+            if (titleFade > 0)
+            {
+                var tint = GUI.color;
+                GUI.color = new Color(.07f, .075f, .12f, titleFade);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = tint;
+            }
             DrawCaption();
 
             if ((stage != Stage.Title && stage != Stage.Finished) || (stage == Stage.Finished && !endingClickReady))
@@ -497,6 +508,7 @@ namespace Rainbow.Playtest
         }
         void OnDestroy()
         {
+            if (floatingFilm) Destroy(floatingFilm);
             if (seaOil) Destroy(seaOil);
             if (lensRim) Destroy(lensRim);
             if (rightBackdrop)
@@ -506,7 +518,7 @@ namespace Rainbow.Playtest
             }
             ReleaseUpperCamera();
             Shader.SetGlobalFloat("_EyeAscent", 0);
-            if (returnPrompt) Time.timeScale = savedSpeed;
+            if (returnPrompt) { Time.timeScale = savedSpeed; Art.RbInput.SetModal(false); }
             foreach (var mesh in figureMeshes) if (mesh) Destroy(mesh);
             if (shellMesh) Destroy(shellMesh);
             if (silhouetteInk) Destroy(silhouetteInk);

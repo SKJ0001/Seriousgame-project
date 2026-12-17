@@ -59,6 +59,13 @@ public sealed partial class SurfaceV2
     void SetRibbonEye(bool ordinary)
     {
         fabricInk.SetFloat("_Id",ordinary?0:19);
+        bool tying = phase == Beat.Recall || phase == Beat.Memory;
+        var depth = tying ? UnityEngine.Rendering.CompareFunction.Always : UnityEngine.Rendering.CompareFunction.LessEqual;
+        foreach (var material in new[] { fabric, fabricInk })
+        {
+            material.SetFloat("_DepthTest", (float)depth);
+            material.renderQueue = tying ? 3100 : 3000;
+        }
     }
 
     void DrawRibbon(int i,int count)
