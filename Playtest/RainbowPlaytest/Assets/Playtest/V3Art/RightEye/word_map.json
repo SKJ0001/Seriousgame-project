@@ -1,7 +1,7 @@
 {
  "_설명": "alien = 윗말(윗눈, 기본 눈) / earth = 아랫말(아랫눈, 바꿔 끼운 눈) / candidates = 명명 3택1 후보(첫째가 기획 표의 윗말). alien이 빈칸이면 아직 이름 없음 = 기호 뒤섞임. 이름을 붙이면 alien을 고른 후보로 바꿈(RightEyeWords.Name). match는 물체 이름 앞부분 — 긴 이름을 먼저 둘 것 / 12/13 팀 노션 표로 바꿈: 후보 첫째가 정답(시체 꾸미기 — CorpseDress가 씀). MapPlate·Bottle은 이제 안 쓰지만 남겨 둠",
  "sea": {
-  "alien": "바다",
+  "alien": "무지개",
   "earth": "기름"
  },
  "entries": [
@@ -233,8 +233,8 @@
   },
   {
    "match": "Raft",
-   "alien": "뗏목",
-   "earth": "뗏목",
+   "alien": "등뼈",
+   "earth": "등뼈",
    "candidates": []
   },
   {
