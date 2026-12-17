@@ -75,12 +75,19 @@ namespace Rainbow.Playtest
             yield return new WaitForSeconds(trace ? EffectDuration(trace, glimpseSeconds) : glimpseSeconds);
             yield return Caption("무지개 아래에서 편히 잠들길...", .9f, 1.8f);
 
+            yield return ReturnToLogo(ending, trace, false);
+        }
+
+        IEnumerator ReturnToLogo(Art.EndingSequence ending, GameObject trace, bool alreadyBlack)
+        {
             stage = Stage.Ending;
+            surface.enabled = hook.enabled = bag.enabled = false;
             yield return new WaitWhile(() => cover.Playing);
             hint.Show(false);
             var leftShade = Shade("Left fade", 0);
             var rightShade = Shade("Right fade", .5f);
-            yield return Animate(.5f, t => { Darken(leftShade, t); Darken(rightShade, t); });
+            if (alreadyBlack) { Darken(leftShade, 1); Darken(rightShade, 1); }
+            else yield return Animate(.5f, t => { Darken(leftShade, t); Darken(rightShade, t); });
             if (trace) trace.SetActive(false);
             ending.seatedPlayer.gameObject.SetActive(false);
             foreach (var prop in ending.hideAtEnd) if (prop) prop.SetActive(false);

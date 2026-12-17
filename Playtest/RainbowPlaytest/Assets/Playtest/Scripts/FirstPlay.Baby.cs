@@ -16,6 +16,7 @@ namespace Rainbow.Playtest
         {
             if (babyStarted || baby.choice.itemId != "EggBaby") return;
             babyStarted = true;
+            if (shots) { PromptBabyCheck(); return; }
             StartCoroutine(BabyWhisper());
         }
 
@@ -44,6 +45,7 @@ namespace Rainbow.Playtest
         {
             stage = Stage.BabyCut;
             tutorial.Clear();
+            if (shots) { yield return ArtBaby(); yield break; }
             surface.SetDown(true);
             yield return new WaitUntil(() => surface.Amount <= -1);
             surface.enabled = false;

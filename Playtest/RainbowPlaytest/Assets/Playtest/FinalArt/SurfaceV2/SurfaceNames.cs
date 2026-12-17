@@ -1,0 +1,107 @@
+using System;
+using UnityEngine;
+using Rainbow.Playtest.V3Art;
+using UnityEngine.UI;
+
+public class SurfaceNames : MonoBehaviour
+{
+    public Sprite panel, buttonFrame;
+    public Font font;
+    public int fontSize = 34;
+    public float width = 560, rightMargin = 70, pressShow = 0.25f;
+    public string header = "--- 이름을 고르시오. ---", storeLabel = "[ 명명하기 ]";
+    public Color blue = new(0.098f, 0.180f, 0.698f), disabled = new(1, 1, 1, 0.35f);
+    public event Action<int, string> Picked;
+    public event Action<string> Stored;
+
+    RectTransform root; CanvasGroup group; Image[] rowBg = new Image[3]; Text[] rowText = new Text[3]; Image btnBg, btnFrame; Text btnText;
+    string[] cands = new string[0]; int sel = -1; float pressT = -1;
+    public bool IsOpen { get; private set; }
+    public int Selected => sel;
+
+    void Awake() { Build(); UiBits.SetAlpha(group, 0); }
+
+    void Build()
+    {
+        if (root) return;
+        // 오른쪽 반(오른눈 화면)의 오른편, 세로 가운데
+        root = UiBits.Rect("NamePanel", transform);
+        root.anchorMin = root.anchorMax = new Vector2(1, 0.5f); root.pivot = new Vector2(1, 0.5f); root.anchoredPosition = new Vector2(-rightMargin, 0);
+        group = root.gameObject.AddComponent<CanvasGroup>();
+        var bg = UiBits.Img(root, "Panel", panel, Color.white); bg.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; UiBits.Stretch(bg.rectTransform);
+        var v = root.gameObject.AddComponent<VerticalLayoutGroup>(); int p = (int)(fontSize * 0.8f);
+        v.padding = new RectOffset(p, p, p, p); v.spacing = fontSize * 0.35f; v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+        var fit = root.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        root.sizeDelta = new Vector2(width, 0);
+        Line(UiBits.Txt(root, "Header", font, fontSize, Color.white, TextAnchor.MiddleCenter)).text = header;
+        for (int i = 0; i < 3; i++)
+        {
+            var row = UiBits.Rect("Row" + (i + 1), root); row.gameObject.AddComponent<LayoutElement>().preferredHeight = fontSize * 1.5f;
+            rowBg[i] = UiBits.Img(row, "Bg", null, Color.white); UiBits.Stretch(rowBg[i].rectTransform); rowBg[i].raycastTarget = true;
+            rowText[i] = UiBits.Txt(row, "Text", font, fontSize, Color.white); UiBits.Stretch(rowText[i].rectTransform, 0); rowText[i].rectTransform.offsetMin = new Vector2(fontSize * 0.5f, 0);
+        }
+        var gap = UiBits.Rect("Gap", root); gap.gameObject.AddComponent<LayoutElement>().preferredHeight = fontSize * 0.3f;
+        var btn = UiBits.Rect("StoreButton", root); var ble = btn.gameObject.AddComponent<LayoutElement>(); ble.preferredHeight = fontSize * 1.6f;
+        var hold = UiBits.Rect("Center", btn); hold.anchorMin = new Vector2(0.5f, 0); hold.anchorMax = new Vector2(0.5f, 1); hold.sizeDelta = new Vector2(fontSize * 7.2f, 0);
+        btnBg = UiBits.Img(hold, "Bg", null, Color.white); UiBits.Stretch(btnBg.rectTransform); btnBg.raycastTarget = true;
+        btnFrame = UiBits.Img(hold, "Frame", buttonFrame, Color.white); UiBits.Stretch(btnFrame.rectTransform);
+        btnText = UiBits.Txt(hold, "Text", font, fontSize, Color.white, TextAnchor.MiddleCenter); UiBits.Stretch(btnText.rectTransform); btnText.text = storeLabel;
+    }
+    static Text Line(Text t) { t.gameObject.AddComponent<LayoutElement>().preferredHeight = t.fontSize * 1.4f; return t; }
+
+    public void Open(string[] candidates)
+    {
+        Build(); cands = candidates ?? new string[0]; sel = -1; pressT = -1; IsOpen = true;
+        for (int i = 0; i < 3; i++) { rowText[i].text = i < cands.Length ? $"{i + 1}. {cands[i]}" : ""; rowBg[i].gameObject.SetActive(i < cands.Length); }
+        Refresh(); UiBits.SetAlpha(group, 1);
+    }
+    public void Close() { IsOpen = false; UiBits.SetAlpha(group, 0); }
+    // 화면의 이 점이 패널 위인가(열려 있을 때만) — 살펴보기에서 패널을 누를 때 물건이 돌지 않게
+    public bool Contains(Vector2 screen)
+    {
+        if (!IsOpen || !root) return false;
+        var cv = GetComponentInParent<Canvas>(); var cam = cv && cv.renderMode != RenderMode.ScreenSpaceOverlay ? cv.worldCamera : null;
+        return RectTransformUtility.RectangleContainsScreenPoint(root, screen, cam);
+    }
+    public void Select(int i)
+    {
+        if (!IsOpen || i < 0 || i >= cands.Length || pressT >= 0) return;
+        sel = i; Refresh(); Picked?.Invoke(i, cands[i]);
+    }
+    public void Store() { if (!IsOpen || sel < 0 || pressT >= 0) return; pressT = 0; Refresh(); }
+
+    void Refresh()
+    {
+        for (int i = 0; i < 3; i++) { bool on = i == sel; rowBg[i].color = on ? Color.white : new Color(1, 1, 1, 0); rowText[i].color = on ? blue : Color.white; }
+        bool can = sel >= 0, pressed = pressT >= 0;
+        btnBg.color = pressed ? Color.white : new Color(1, 1, 1, 0);
+        btnFrame.color = can ? Color.white : disabled; btnText.color = pressed ? blue : can ? Color.white : disabled;
+    }
+
+    public void Hover(bool on){if(sel<0)return;btnBg.color=on?Color.white:Color.clear;btnText.color=on?blue:Color.white;}
+    void Update()
+    {
+        if (!IsOpen) return;
+        if (pressT >= 0)
+        {
+            pressT += Time.deltaTime;
+            if (pressT >= pressShow) { var w = cands[sel]; Close(); Stored?.Invoke(w); }
+            return;
+        }
+        for (int i = 0; i < 3; i++) if (RbInput.Down(KeyCode.Alpha1 + i) || RbInput.Down(KeyCode.Keypad1 + i)) Select(i);
+        Hover(sel>=0 && RectTransformUtility.RectangleContainsScreenPoint(btnBg.rectTransform,RbInput.Mouse,GetComponentInParent<Canvas>().worldCamera));
+        if (RbInput.Click)
+        {
+            var cam = GetComponentInParent<Canvas>()?.renderMode == RenderMode.ScreenSpaceOverlay ? null : GetComponentInParent<Canvas>()?.worldCamera;
+            for (int i = 0; i < 3; i++) if (rowBg[i].gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(rowBg[i].rectTransform, RbInput.Mouse, cam)) Select(i);
+            if (RectTransformUtility.RectangleContainsScreenPoint(btnBg.rectTransform, RbInput.Mouse, cam)) Store();
+        }
+    }
+
+    // 에디터 미리보기용: 상태 바로 보이기 (sel -1 = 고르기 전, pressed = 보관하기 누름)
+    public void PreviewState(string[] candidates, int selected, bool pressed)
+    {
+        Open(candidates); sel = selected; pressT = pressed ? 0 : -1; Refresh();
+    }
+}
+

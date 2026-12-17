@@ -1,0 +1,5 @@
+피그마 와이어프레임 지정 글꼴 (2026-12-07 공식 배포처에서 받음)
+- UI·윗눈: 엘리스 디지털코딩체 Regular/Bold — https://font.elice.io/static/downloads/EliceDigitalCoding_TTF.zip
+- 아랫눈: Mona10x12 Regular/Bold (10x12 픽셀 글꼴, 12의 배수 크기로 쓰면 또렷함) — https://github.com/MonadABXY/mona-font/releases/latest/download/MonaFont-ttf.zip
+두 글꼴 모두 SIL Open Font License 1.1. 라이선스 파일을 글꼴과 함께 두어야 함
+오른눈 글자판(RightEye/hangul_atlas.png)은 윗눈 글자·기호 = 엘리스 디지털코딩체 Bold, 아랫눈 글자 = Mona10x12 로 그림

@@ -410,6 +410,7 @@ namespace Rainbow.Playtest
                 item.GetComponentsInChildren(false, aimRenderers);
                 foreach (var r in aimRenderers)
                 {
+                    if (r == oilShell) continue; // Keep the original aiming bounds under the oil.
                     if (r.gameObject.layer == 31 || !r.bounds.IntersectRay(ray,out float distance) || distance >= closest) continue;
                     aimed = item; closest = distance;
                 }
@@ -458,6 +459,7 @@ namespace Rainbow.Playtest
 
         void LateUpdate()
         {
+            UpdateArt();
             if (joinedEyes || (stage < Stage.Ending && text && surface)) MatchWorldCameras();
             if (title && title.gameObject.activeSelf) PoseTitle();
             if (text && words && text.transform.position.y > .1f)
@@ -480,6 +482,8 @@ namespace Rainbow.Playtest
         }
         void OnDestroy()
         {
+            if (seaOil) Destroy(seaOil);
+            if (lensRim) Destroy(lensRim);
             ReleaseUpperCamera();
             Shader.SetGlobalFloat("_EyeAscent", 0);
             if (returnPrompt) Time.timeScale = savedSpeed;

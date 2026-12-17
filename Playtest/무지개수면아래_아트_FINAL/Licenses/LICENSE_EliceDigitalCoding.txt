@@ -1,0 +1,5 @@
+엘리스 디지털코딩체 (Elice Digital Coding) — (주)엘리스
+SIL Open Font License 1.1 (https://openfontlicense.org)
+- 사용·수정·재배포 가능, 폰트 파일 단독 판매 금지, 수정한 폰트는 원래 이름을 쓸 수 없음
+- 받은 곳(공식 배포처): https://elice.io/ko/resources/brand  → https://font.elice.io/static/downloads/EliceDigitalCoding_TTF.zip (2026-12-07)
+- 배포 압축 파일에는 라이선스 문서가 따로 들어 있지 않아, 배포처·눈누(noonnu.cc/font_page/920)에 적힌 라이선스(OFL)를 옮겨 적음

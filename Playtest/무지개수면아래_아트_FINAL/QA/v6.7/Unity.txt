@@ -1,0 +1,7 @@
+cord / main star min centre distance 0.08984 · leads 12
+run 1 · 진주 · recalls 12 · Black
+cord / main star min centre distance 0.08984 · leads 12
+run 2 · 물알 · recalls 12 · Black
+cord / main star min centre distance 0.08984 · leads 12
+run 3 · 속알 · recalls 12 · Black
+pairs=594 overlap=0 minGap=0.003439367 click=324/324 fail=0
