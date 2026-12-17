@@ -14,6 +14,8 @@ namespace Rainbow.Playtest
         bool showingArt;
         Material seaOil, lensRim;
         MeshRenderer oilShell;
+        [SerializeField, Range(0, .25f)] float floatingFilmThickness = .045f;
+        Mesh floatingFilm;
         float lensProgress;
         readonly List<Renderer> hiddenWorld = new();
         readonly List<Light> hiddenLights = new();
@@ -149,7 +151,16 @@ namespace Rainbow.Playtest
             shell.transform.localPosition = size.center;
             shell.transform.localScale = Vector3.one * (size.radius * 1.02f);
             // Thin film that keeps the item's silhouette (art feedback 12/17 #3).
-            shell.GetComponent<MeshFilter>().sharedMesh = shots.OilMesh(index);
+            if (floatingFilm) Destroy(floatingFilm);
+            floatingFilm = OilCoat.Build(target, size.center, size.radius, floatingFilmThickness);
+            if (floatingFilm.vertexCount > 0)
+                shell.GetComponent<MeshFilter>().sharedMesh = floatingFilm;
+            else
+            {
+                Destroy(floatingFilm);
+                floatingFilm = OilCoat.Build(size.prefab.transform, size.center, size.radius, floatingFilmThickness);
+                shell.GetComponent<MeshFilter>().sharedMesh = floatingFilm.vertexCount > 0 ? floatingFilm : shots.OilMesh(index);
+            }
             oilShell = shell.GetComponent<MeshRenderer>();
             oilShell.sharedMaterial = seaOil;
             seaOil.SetFloat("_Seed", index * .73f);
@@ -171,14 +182,21 @@ namespace Rainbow.Playtest
 
         IEnumerator ArtOpening()
         {
-            while (shots.phase != Beat.Lens) yield return null;
+            yield return new WaitUntil(() => shots.TitleBlend >= 1);
+            titleFrame.Release();
+            Destroy(titleFrame);
+            titleFrame = null;
+            yield return new WaitUntil(() => shots.phase == Beat.Offer && shots.OfferPoseTime >= 1.73f);
+            if (cutSound) audioSource.PlayOneShot(cutSound, .5f);
+            yield return new WaitUntil(() => shots.phase == Beat.Lens);
+            yield return new WaitForSeconds(.65f);
             shots.Space();
             if (lensSound) audioSource.PlayOneShot(lensSound);
-            yield return new WaitForSeconds(SinkSeconds);
+            yield return new WaitForSeconds(4.25f);
             HideArt(true);
             stage = Stage.Swap;
             hint.Show(true);
-            tutorial.ShowNow("모노클을 벗어 맨눈으로 보세요.", "Space");
+            tutorial.ShowNow("모노클을 벗고 맨눈으로 보기", "Space");
         }
 
         void RecordArtPlacement(PlacedOffering record)
@@ -243,7 +261,7 @@ namespace Rainbow.Playtest
             baby.model = shots.Necklace;
             baby.clickArea.transform.position = shots.Anchor(11);
             babyComplete = true;
-            BeginTying();
+            StartCoroutine(PrepareTying());
         }
 
         IEnumerator ArtBaby()
@@ -255,6 +273,7 @@ namespace Rainbow.Playtest
 
         IEnumerator ArtRecall(PlacedOffering record)
         {
+            shots.recallPicking = false;
             stage = Stage.Recalling;
             tutorial.Clear();
             record.clickArea.enabled = false;

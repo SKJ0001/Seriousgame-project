@@ -72,6 +72,7 @@ public sealed partial class SurfaceV2 {
   if(id<=12){
    if(!itemInk.TryGetValue(id,out ink)){
     ink=EarthInk("",Mathf.Max(.007f,items[id-1].glyphSize*1.55f));
+    if(items[id-1].name=="WebbedHand") ink.SetFloat("_Cull",0);
     ink.SetFloat("_Seed",id);itemInk.Add(id,ink);
    }
   }else if(id!=21&&id!=18){

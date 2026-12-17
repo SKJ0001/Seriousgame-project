@@ -31,10 +31,15 @@ public class HookThrow : MonoBehaviour
     public float maxDistance = 10f;                          // 던지는 거리 한도(m, 발에서 수평). 수평선 근처를 겨누면 너무 멀리 가서 당기는 데 오래 걸리던 것(Play 확인 12/5) → 이 안으로 줄임
     public float pullStopDistance = 2.4f;                    // 발 앞 이 거리(m)까지 끌려오면 들어 올림 (시야 카메라는 발밑 약 2.3m 안쪽이 안 보임)
     public Action<Transform> onPulledIn;
+    public Action onContact;
+    public Renderer deckEdge;
+    [Min(.1f)] public float handLiftSeconds = 1.2f;
+    const float EmptyReturnSeconds = .55f;
+    Vector3 waterDirection;
     [HideInInspector] public bool manualTime;
     public static HookThrow I;
 
-    public enum State { Hold, Aim, Fly, Float, Pull, Lift }
+    public enum State { Hold, Aim, Fly, Float, Pull, Lift, EmptyReturn }
     public State state { get; private set; }
 
     LineRenderer arcR, arcT, ropeR, ropeT;
@@ -76,7 +81,7 @@ public class HookThrow : MonoBehaviour
     Vector3 Hand => cam.transform.TransformPoint(handPos);
     Quaternion HandRot => cam.transform.rotation * Quaternion.Euler(handEuler);
     Vector3 Tie => hook.TransformPoint(0, -halfLen * 0.9f, 0);      // 밧줄 묶은 곳 = 자루 끝
-    Vector3 Tip => hook.TransformPoint(0, halfLen * 0.85f, 0);      // 갈고리 끝
+    Vector3 Tip => hook.TransformPoint(-halfLen * .06f, halfLen * .90f, 0);      // 갈고리 끝
     Vector3 RopeStart => cam.transform.TransformPoint(handPos + new Vector3(-0.02f, -0.05f, 0));
     static Vector3 Arc(Vector3 a, Vector3 b, float h, float s) => Vector3.Lerp(a, b, s) + Vector3.up * (h * 4 * s * (1 - s));
 
@@ -104,16 +109,24 @@ public class HookThrow : MonoBehaviour
     public void Throw(Vector3 target, Transform item = null, bool directContact = false)
     {
         if (state != State.Hold && state != State.Aim) return;
-        StopAim(); contactOnMesh = directContact && (Clamp(target)-target).sqrMagnitude < .0001f; target = Clamp(target); to = new Vector3(target.x, seaLevel + 0.03f, target.z); from = hook.position; t0 = now; state = State.Fly;
+        StopAim();
+        to = Clamp(target);
+        contactOnMesh = directContact && (to - target).sqrMagnitude < .0001f;
+        if (!contactOnMesh) to.y = seaLevel + .03f;
+        from = Tip;
+        t0 = now;
+        state = State.Fly;
         manualReel = false;
-        reelDistance = liftProgress = 0;
+        reelDistance = 0;
+        waterDirection = Vector3.ProjectOnPlane(to - cam.transform.position, Vector3.up).normalized;
+        if (waterDirection.sqrMagnitude < .001f) waterDirection = Vector3.forward;
         caught = item;
     }
-    float reelDistance, liftProgress;
+    float reelDistance;
     bool manualReel;
     public void Reel(float distance)
     {
-        if (distance <= 0 || state < State.Float) return;
+        if (distance <= 0 || (state != State.Float && state != State.Pull)) return;
         manualReel = true;
         reelDistance += distance;
         Pull();
@@ -143,6 +156,7 @@ public class HookThrow : MonoBehaviour
                 float s = Mathf.Clamp01((t - t0) / flyTime);
                 var p = Arc(from, to, arcHeight, s); var v = Arc(from, to, arcHeight, Mathf.Min(1, s + 0.02f)) - Arc(from, to, arcHeight, Mathf.Max(0, s - 0.02f));
                 hook.SetPositionAndRotation(p, Quaternion.FromToRotation(Vector3.up, v.sqrMagnitude > 1e-6f ? v.normalized : flatFwd));   // 갈고리 끝이 앞서 날아감
+                hook.position += p - Tip;
                 DrawRope(1 - s);
                 if (s >= 1)
                 {
@@ -152,36 +166,59 @@ public class HookThrow : MonoBehaviour
                     if (caught)
                     {
                         if (RiseFX.I) RiseFX.I.Play(catchTex, caught.position + Vector3.up * 0.1f, 0.8f, false, 0.6f, false, true, true, 1, 0.5f);
-                        caughtOffset = caught.position - to; caughtOffset.y = caught.position.y - seaLevel;
+                        caughtOffset = caught.position - Tip;
+                        onContact?.Invoke();
+                    }
+                    else
+                    {
+                        state = State.EmptyReturn;
+                        liftFrom = hook.position;
+                        liftRot = hook.rotation;
                     }
                 }
                 break;
             }
             case State.Float:
-                LieOnWater(flatFwd, t);
+                LieOnWater(t);
                 DrawRope(0.15f);
                 break;
             case State.Pull:
             {
-                var home = cam.transform.position + flatFwd * pullStopDistance; home.y = seaLevel + 0.03f;
+                // Stop when the rope end reaches the near edge of the raft.
+                float tipDistance = pullStopDistance;
+                if (deckEdge)
+                {
+                    var bounds = deckEdge.bounds;
+                    var eye = cam.transform.position;
+                    eye.y = bounds.center.y;
+                    var outside = eye + waterDirection * (bounds.size.magnitude + Vector3.Distance(eye, bounds.center));
+                    if (bounds.IntersectRay(new Ray(outside, -waterDirection), out float enter))
+                        tipDistance = Vector3.Distance(eye, outside - waterDirection * enter)
+                            + Vector3.Dot(Tip - Tie, waterDirection);
+                }
+                var home = cam.transform.position + waterDirection * tipDistance;
+                home.y = to.y;
+                if (Vector3.Dot(to - home, waterDirection) < 0) home = to;
                 var p = Vector3.MoveTowards(to, home, manualReel ? reelDistance : pullSpeed * dt);
                 reelDistance = Mathf.Max(0, reelDistance - Vector3.Distance(to, p));
                 to = p;   // to = 물 위 갈고리 자리
-                LieOnWater(flatFwd, t);
+                LieOnWater(t);
                 DrawRope(0);
                 if ((p - home).sqrMagnitude < 0.0004f) { state = State.Lift; t0 = t; liftFrom = hook.position; liftRot = hook.rotation; }
                 break;
             }
+            case State.EmptyReturn:
             case State.Lift:
             {
-                if (manualReel)
-                {
-                    liftProgress += reelDistance / Mathf.Max(.1f, Vector3.Distance(liftFrom, Hand));
-                    reelDistance = 0;
-                }
-                float s = Mathf.SmoothStep(0, 1, manualReel ? liftProgress : (t - t0) / liftTime);
-                hook.SetPositionAndRotation(Vector3.Lerp(liftFrom, Hand, s) + Vector3.up * (0.25f * Mathf.Sin(s * Mathf.PI)), Quaternion.Slerp(liftRot, HandRot, s));
-                if (caught) caught.position = Tip + Vector3.down * 0.06f;
+                bool empty = state == State.EmptyReturn;
+                float duration = empty ? EmptyReturnSeconds : manualReel ? handLiftSeconds : liftTime;
+                float s = Mathf.SmoothStep(0, 1, (t - t0) / duration);
+                var rotation = Quaternion.Slerp(liftRot, HandRot, s);
+                // Rotate about the grip as the hand takes the weight.
+                var tieOffset = Vector3.Scale(new Vector3(0, -halfLen * .9f, 0), hook.lossyScale);
+                var grip = Vector3.Lerp(liftFrom + liftRot * tieOffset, Hand + HandRot * tieOffset, s);
+                hook.SetPositionAndRotation(grip - rotation * tieOffset + Vector3.up * (.12f * Mathf.Sin(s * Mathf.PI)), rotation);
+                if (caught) caught.position = Tip + caughtOffset;
                 DrawRope(0);
                 if (s >= 1) { state = State.Hold; ropeR.positionCount = ropeT.positionCount = 0; var c = caught; caught = null; onPulledIn?.Invoke(c); }
                 break;
@@ -191,12 +228,12 @@ public class HookThrow : MonoBehaviour
     }
 
     // 물 위에 비스듬히 누운 갈고리(끝이 바깥쪽), 걸린 물건은 끝에 매달려 같이 움직임
-    void LieOnWater(Vector3 flatFwd, float t)
+    void LieOnWater(float t)
     {
-        var dir = Quaternion.AngleAxis(8 * Mathf.Sin(t * 1.7f), Vector3.up) * flatFwd;
-        hook.rotation = Quaternion.FromToRotation(Vector3.up, (dir + Vector3.up * 0.12f).normalized);
-        var p = to; p.y = seaLevel + 0.03f + 0.02f * Mathf.Sin(t * 2.3f); hook.position = p + dir * halfLen * 0.3f;
-        if (caught) { var c = contactOnMesh ? to + caughtOffset : Tip; c.y = caught.position.y; caught.position = c; }
+        hook.rotation = Quaternion.FromToRotation(Vector3.up, (waterDirection + Vector3.up * .12f).normalized);
+        var point = to + Vector3.up * (.02f * Mathf.Sin((t - t0) * 2.3f));
+        hook.position += point - Tip;
+        if (caught) caught.position = Tip + caughtOffset;
     }
 
     // 점선 곡선 (손 → 떨어질 자리)

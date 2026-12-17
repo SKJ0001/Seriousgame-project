@@ -94,3 +94,5 @@
 - V3의 `WebbedHandGrown`은 다섯 손톱을 연장했고, `DrownedHead`는 왼눈 앞의 끈과 눈·목 단면 텍스처를 수정했다. `PlayerBodyDrag`에는 오른손으로 눈을 짚은 채 왼팔을 바닥에 대는 `CrawlBrace` 변형을 추가했다.
 
 - 12월 16일 후속 수정에서 `PlayerBodyDrag.fbx`의 전신 변형 `CrawlBrace`와 `CrawlReach`를 만들었다. `SubmergedCity.shader`는 입수 장면에서 건물 텍스처의 대비·채도·선명도를 거리에 따라 낮춘다.
+
+- `Resources/KnifeScrape.wav`는 손을 자르는 순간에 작게 재생하는 0.54초 합성 마찰음이다. FirstPlay의 Cut Sound 슬롯에서 교체할 수 있다.

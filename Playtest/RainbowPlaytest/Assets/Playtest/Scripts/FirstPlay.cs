@@ -123,6 +123,10 @@ namespace Rainbow.Playtest
                 else if (stage == Stage.HandReview) FinishGroup();
                 else if (stage == Stage.Funeral) Guide(Art.TutorialWindow.Step.E2_CheckCorpse);
             };
+            hook.deckEdge = GameObject.Find("RaftDeck")?.GetComponent<Renderer>();
+            hook.onContact += () => {
+                if (funeralRunning && catchSound) audioSource.PlayOneShot(catchSound);
+            };
             hook.onPulledIn += item => {
                 if (!item)
                 {
@@ -130,7 +134,6 @@ namespace Rainbow.Playtest
                     {
                         turns.active = true;
                         tutorial.Clear();
-                        if (funeralItemIndex == 0) tutorial.ShowNow(BottleCastGuide, "마우스");
                     }
                     return;
                 }
@@ -482,6 +485,13 @@ namespace Rainbow.Playtest
         }
         void OnGUI()
         {
+            if (titleFrame && shots)
+            {
+                var tint = GUI.color;
+                GUI.color = new Color(1, 1, 1, 1 - shots.TitleBlend);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), titleFrame);
+                GUI.color = tint;
+            }
             DrawCaption();
 
             if ((stage != Stage.Title && stage != Stage.Finished) || (stage == Stage.Finished && !endingClickReady))
@@ -497,6 +507,8 @@ namespace Rainbow.Playtest
         }
         void OnDestroy()
         {
+            if (titleFrame) { titleFrame.Release(); Destroy(titleFrame); }
+            if (floatingFilm) Destroy(floatingFilm);
             if (seaOil) Destroy(seaOil);
             if (lensRim) Destroy(lensRim);
             if (rightBackdrop)

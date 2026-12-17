@@ -13,6 +13,48 @@ public sealed partial class SurfaceV2
     Transform deckParent;
     Vector3 baseScale;
 
+    const float TitleBlendSeconds = 1.25f;
+    bool titleViewBlend;
+    Vector3 titleEye;
+    Quaternion titleRotation;
+    float titleFov;
+    public float TitleBlend => Mathf.SmoothStep(0, 1, elapsed / TitleBlendSeconds);
+
+    public void StartFromTitle(Camera camera)
+    {
+        titleViewBlend = true;
+        titleEye = camera.transform.position;
+        titleRotation = camera.transform.rotation;
+        titleFov = camera.fieldOfView;
+        Sample();
+    }
+
+    void BlendFromTitle()
+    {
+        var pose = stage.transform;
+        pose.SetPositionAndRotation(Vector3.Lerp(titleEye, pose.position, TitleBlend),
+            Quaternion.Slerp(titleRotation, pose.rotation, TitleBlend));
+        stage.fieldOfView = Mathf.Lerp(titleFov, stage.fieldOfView, TitleBlend);
+    }
+
+    void SetRecallHover(int index)
+    {
+        if (hoverMark == index) return;
+        void Mark(int i, bool on)
+        {
+            if (i < 0) return;
+            if (i == 11)
+            {
+                if (neck) Highlight.Set(neck.gameObject, on);
+                echoes[cord].widthMultiplier = cord.widthMultiplier * (on ? 2.5f : 1.13f);
+            }
+            else Highlight.Set(Pose(picked[i]).gameObject, on);
+        }
+        Mark(hoverMark, false);
+        hoverMark = index;
+        Mark(hoverMark, true);
+    }
+
     public void Bind(FuneralContent content)
     {
         Hosted = true;

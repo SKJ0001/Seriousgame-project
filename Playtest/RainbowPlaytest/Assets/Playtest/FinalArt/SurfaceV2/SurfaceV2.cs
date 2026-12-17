@@ -36,6 +36,11 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
  public int candidate=-1;
  public int[] picked=Enumerable.Repeat(-1,12).ToArray();
  public bool[] remembered=new bool[12];
+ // Slow the original cut and toss independently, with a pause once the camera is upright.
+ public float OfferPoseTime => elapsed < 4.8f ? elapsed * .625f :
+     elapsed < 5.45f ? 3f : 3f + (elapsed - 5.45f) * .58f;
+ public bool recallPicking;
+ int hoverMark = -1;
  public event Action<Choice,string> Named,Recalled;
  public event Action<Choice> Placed;
  public event Action<Beat> Changed;
@@ -185,6 +190,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   BindCords();
  }
  void Set(Beat b){
+  SetRecallHover(-1);
   elapsed=0;phase=b;
   if(b==Beat.Rise)Spawn();
   if(b==Beat.Name){slide=turn=tilt=0;candidate=-1;if(!Hosted)UpdateNames();}
@@ -276,8 +282,9 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   }
  }
  public void W(){
+  if(phase==Beat.Down){S();return;}
   if(phase==Beat.Twitch)Set(Beat.Kick);
-  else if(phase==Beat.Rise||phase==Beat.Lens){sweep=1;if(item==1)practiced=true;}
+  else if(phase==Beat.Rise||phase==Beat.Lens){sweep=1-sweep;if(item==1)practiced=true;}
  }
  public void S(){
   if(phase==Beat.Down)Set(Beat.Return);
@@ -290,7 +297,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   Sample();
   switch(phase){
    case Beat.Start:if(elapsed>=2.6f)Set(Beat.Offer);break;
-   case Beat.Offer:if(elapsed>=4.9f)Set(Beat.Lens);break;
+   case Beat.Offer:if(OfferPoseTime>=4.9f)Set(Beat.Lens);break;
    case Beat.Lens:if(lens&&turned&&lensClock>=2.8f&&bow==0)Set(Beat.Rise);break;
    case Beat.Hook:if(elapsed>=1.6f)Set(Beat.Name);break;
    case Beat.Wash:if(elapsed>=reading&&!Hosted)Set(Beat.Land);break; // FirstPlay는 [ 장식하기 ]로 넘긴다
@@ -387,7 +394,7 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   if(b==Beat.Carry||b==Beat.Sink)Carry64(b,e);
  }
  public void Sample(){
-  var b=phase;float e=elapsed;
+  var b=phase;float e=b==Beat.Offer?OfferPoseTime:elapsed;
   Hide(glint);Hide(ripple);Hide(drop);Hide(hook);foreach(var l in spray)Hide(l);
   foreach(var t in arms)t.gameObject.SetActive(false);
   for(int i=1;i<=12;i++)info[i].z=0;
@@ -401,10 +408,10 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   gift.gameObject.SetActive(b<=Beat.Lens);
   if(b<=Beat.Lens)Offer66(e);
   Ritual(e);
-  float top=b switch{Beat.Offer=>E(e/1.1f)*(1-E((e-2.45f)/1.28f)),Beat.Land=>E(e/.92f),Beat.Down=>1,Beat.Return=>1-E(e/.85f),Beat.Kick=>E(e/.85f),Beat.Take=>1,Beat.Recall=>1,Beat.Memory=>1,Beat.Carry=>1-E(e/2),_=>E(bow)};
+  float top=b switch{Beat.Offer=>E(e/1.1f)*(1-E((e-2.22f)/.77f)),Beat.Land=>E(e/.92f),Beat.Down=>1,Beat.Return=>1-E(e/.85f),Beat.Kick=>E(e/.85f),Beat.Take=>1,Beat.Recall=>1,Beat.Memory=>1,Beat.Carry=>1-E(e/2),_=>E(bow)};
   float close=b==Beat.Kick?E((e-.08f)/1.06f):b==Beat.Take?1-E(e/1.31f):0;
   cord.widthMultiplier=.0032f;
-  echoes[cord].widthMultiplier=cord.widthMultiplier*1.13f;
+  echoes[cord].widthMultiplier=cord.widthMultiplier*(hoverMark==11?2.5f:1.13f);
   float follow=b==Beat.Sink?E(e/4.2f):b==Beat.Last?1-E(e/1.4f):0;
   float carry=b==Beat.Carry?E(e/2.35f):b==Beat.Sink?1:b==Beat.Last?1-E(e/1.5f):0;
   float sink=b==Beat.Sink?E((e-4.1f)/7.9f):b==Beat.Last?1-E(e/1.54f):0;
@@ -419,6 +426,14 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   stage.fieldOfView=Lerp(56,14.8f,top);
   Dolly64(b,e,close);
   if(b==Beat.Land)TrackPlacement(e);
+  if(b==Beat.Offer || b==Beat.Lens){
+   float waterFocus=b==Beat.Offer?E((e-3.58f)/.92f):1-E((lensClock-2.8f)/1.35f);
+   Vector3 water=V(.54f,-.103f,2.01f);
+   var aim=Quaternion.LookRotation(water-tr.position);
+   tr.rotation=Quaternion.Slerp(tr.rotation,aim,waterFocus*.8f);
+   stage.fieldOfView=Lerp(stage.fieldOfView,43f,waterFocus);
+  }
+  if(b==Beat.Start && titleViewBlend) BlendFromTitle();
   if(Hosted&&(b==Beat.Down||b==Beat.Recall))tr.position+=tr.right*ObservationPan;
   if(b==Beat.Sink||b==Beat.Last){
    float followBody=b==Beat.Last?1-E(e/1.4f):E((e-2.4f)/3.1f);
@@ -433,9 +448,9 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   grid.SetFloat("_Layered",b==Beat.Kick||b==Beat.Take?1:0);
   if(b>=Beat.Rise&&b<=Beat.Hook)echoes[glint].enabled=false;
   if(b>=Beat.Rise&&b<=Beat.Land)Catch(e);
-  if(b==Beat.Recall&&Application.isPlaying){
+  if(b==Beat.Recall&&(!Hosted||recallPicking)&&Application.isPlaying){
    int mark=Pick(stage.ScreenToViewportPoint(RbInput.Mouse));
-   if(mark>=0&&!remembered[mark])info[mark+1].z=1;
+   SetRecallHover(mark>=0&&!remembered[mark]?mark:-1);
   }
   var focus=b==Beat.Lens?gift.position:b==Beat.Rise?Target:Vector3.zero;
   var point=stage.WorldToViewportPoint(focus);
@@ -458,14 +473,14 @@ public sealed partial class SurfaceV2 : MonoBehaviour {
   if(b==Beat.Lens)tip=!lens?"Space   렌즈를 끼세요.":!turned?"A / D   좌우를 둘러보세요.":"";
   if(item==0&&b==Beat.Rise)tip=stage.WorldToViewportPoint(Target).z<=0||Abs(stage.WorldToViewportPoint(Target).x-.5f)>.48f?"A / D   물건이 떠오른 곳으로 돌아오세요.":e>1.96f?"클릭   떠오른 물건을 건지세요.":"";
   if(item==0&&b==Beat.Name)tip=!lens?"렌즈를 껴야 이름을 붙일 수 있습니다.":!crossed?"드래그   물건을 양쪽 눈 사이로 옮겨 보세요.":candidate<0?"1 / 2 / 3   이름을 고르세요.":"[ 명명하기 ] 를 눌러 주세요.";
-  if(b==Beat.Down&&item==0)tip="S   고개를 드세요.";
-  if(b==Beat.Rise&&item==1)tip=!practiced?"W   빈사람을 내려다보세요.":sweep>0?"S   고개를 드세요.":"";
+  if(b==Beat.Down&&item==0)tip="W   고개를 드세요.";
+  if(b==Beat.Rise&&item==1)tip=!practiced?"W   빈사람을 내려다보세요.":sweep>0?"W   고개를 드세요.":"";
   
   
   
-  if(item==0&&sweep==1&&b==Beat.Rise)tip="S   고개를 드세요.";
+  if(item==0&&sweep==1&&b==Beat.Rise)tip="W   고개를 드세요.";
   tutor.transform.parent.gameObject.SetActive(!Hosted&&tip!="");tutor.text=tip;
-  string story=b switch{Beat.Start=>"일을 시작하자.",Beat.Recall=>memories==0&&e<1.45f?completionLine:"",Beat.Wash=>Story(picked[item]),Beat.Twitch=>"시체가 꿈틀거린다.",Beat.Memory=>"["+Row(picked[memory]).word+"]\n"+Story(picked[memory]),Beat.Last=>e>1.18f&&e<3.96f?"무지개 아래에서 편히 잠들길...":"",_=>""};
+  string story=b switch{Beat.Start=>"일을 시작하자.",Beat.Recall=>!Hosted&&memories==0&&e<1.45f?completionLine:"",Beat.Wash=>Story(picked[item]),Beat.Twitch=>"빈사람의 옷깃 안쪽에서 꿈틀거림이 느껴진다…",Beat.Memory=>"["+Row(picked[memory]).word+"]\n"+Story(picked[memory]),Beat.Last=>e>1.18f&&e<3.96f?"무지개 아래에서 편히 잠들길...":"",_=>""};
 
   if(b==Beat.Name&&panel.IsOpen){
    var group=panel.transform.Find("NamePanel").GetComponent<CanvasGroup>();
