@@ -95,7 +95,7 @@ namespace Rainbow.Playtest
                 if (prop.name.StartsWith("Village") || prop.name.StartsWith("Oil") || prop.name.StartsWith("Building") || prop.name == "Tanker")
                     prop.gameObject.SetActive(false);
             right.enabled = true;
-            yield return RaftLogo(ending, Vector3.zero, false, leftShade, rightShade, FindAnyObjectByType<Art.EyeFX>());
+            yield return RaftLogo(ending, Vector3.zero, false, leftShade, rightShade, FindAnyObjectByType<Art.EyeFX>(), swimPast: true);
             stage = Stage.Finished;
             yield return new WaitForSeconds(1);
             endingClickReady = true;
