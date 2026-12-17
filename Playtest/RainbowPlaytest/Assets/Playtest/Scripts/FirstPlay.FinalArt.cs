@@ -13,6 +13,7 @@ namespace Rainbow.Playtest
         SurfaceV2 shots;
         bool showingArt;
         Material seaOil, lensRim;
+        MeshRenderer oilShell;
         float lensProgress;
         readonly List<Renderer> hiddenWorld = new();
         readonly List<Light> hiddenLights = new();
@@ -88,7 +89,8 @@ namespace Rainbow.Playtest
             shell.transform.localPosition = size.center;
             shell.transform.localScale = Vector3.one * (size.radius * 1.02f);
             shell.GetComponent<MeshFilter>().sharedMesh = shots.skins[index];
-            shell.GetComponent<MeshRenderer>().sharedMaterial = seaOil;
+            oilShell = shell.GetComponent<MeshRenderer>();
+            oilShell.sharedMaterial = seaOil;
             seaOil.SetFloat("_Seed", index * .73f);
             seaOil.SetFloat("_Wash", 0);
         }
