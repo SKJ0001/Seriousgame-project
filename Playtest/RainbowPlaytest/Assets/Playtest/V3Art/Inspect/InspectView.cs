@@ -153,6 +153,18 @@ public class InspectView : MonoBehaviour
         return order;
     }
 
+    bool funeralInspection;
+    public bool MonocleWorn { get; private set; }
+
+    public void OpenFuneral(string itemId, bool monocleWorn)
+    {
+        funeralInspection = true;
+        MonocleWorn = monocleWorn;
+        canSwap = true;
+        deferNaming = true; // 장례 3에서 선택 번호를 확정할 때까지 기존 도감 입력을 잠근다.
+        Open(itemId);
+    }
+
     public void Open(string name) => Open(name, null);
 
     public void Open(string name, Camera worldCamera)
@@ -176,6 +188,14 @@ public class InspectView : MonoBehaviour
         if (!IsOpen) return;
         dragging = false;
         IsOpen = AnyOpen = false;
+        if (funeralInspection)
+        {
+            leftImage.rectTransform.anchorMax = new Vector2(.5f, 1);
+            leftImage.uvRect = new Rect(0, 0, .5f, 1);
+            rightImage.enabled = true;
+            deferNaming = false;
+            funeralInspection = false;
+        }
         if (namePanel) { namePanel.Close(); namePanel.ShowRename(false); }
         Show(false);
         if (reviewCamera)
@@ -242,17 +262,32 @@ public class InspectView : MonoBehaviour
     public void ApplyEye()
     {
         var w = W;
-        if (w) w.SetEye(earthEye);   // 단어표·색(세상 화면과 같은 값)
+        if (funeralInspection)
+        {
+            earthEye = false; // 장례 모노클은 윗눈 하나다.
+            float width = MonocleWorn ? .5f : 1f;
+            leftImage.rectTransform.anchorMax = new Vector2(width, 1);
+            leftImage.uvRect = new Rect(0, 0, width, 1);
+            rightImage.enabled = camText.enabled = MonocleWorn;
+        }
+        if (w) w.SetEye(funeralInspection || earthEye);
         if (reviewCamera) return;
         Shader.SetGlobalFloat("_TxSeaOn", 0);   // 살펴보기에는 바다가 없음
         Shader.SetGlobalFloat("_TxSeaVeil", 0);
         Shader.SetGlobalFloat("_TxUnknownFill", unknownFill); Shader.SetGlobalFloat("_TxUnknownLine", unknownLine);
-        if (bgQuad) bgQuad.material.SetTexture("_MainTex", earthEye ? bgAEarth : bgA);
+        if (bgQuad) bgQuad.material.SetTexture("_MainTex", funeralInspection || earthEye ? bgAEarth : bgA);
     }
 
     // 눈 바꿔 끼우기: 렌즈 연출이 있으면 가장 흐릿한 순간에 바꿈. 바꾸는 중에는 다시 누르지 못함
     public void SwapEye()
     {
+        if (funeralInspection)
+        {
+            MonocleWorn = !MonocleWorn;
+            ApplyEye();
+            EyeChanged?.Invoke();
+            return;
+        }
         var effect = reviewCamera ? reviewLens : lens;
         if (effect && effect.Busy) return;
         if (namePanel) { namePanel.Close(); namePanel.ShowRename(false); }
@@ -364,7 +399,7 @@ public class InspectView : MonoBehaviour
         if (!turnedSent && (turned += Quaternion.Angle(before, rot)) > turnedAngle) { turnedSent = true; Turned?.Invoke(Current); NameStep(); }
         // 후보가 없는 물건만 패널 없이 보관한다.
         bool panel = namePanel && namePanel.IsOpen;
-        if (!NotebookView.AnyOpen && !earthEye && !panel && !NeedsName && (RbInput.Down(KeyCode.Return) || RbInput.Down(KeyCode.KeypadEnter) || RbInput.Down(KeyCode.Escape)))
+        if (!funeralInspection && !NotebookView.AnyOpen && !earthEye && !panel && !NeedsName && (RbInput.Down(KeyCode.Return) || RbInput.Down(KeyCode.KeypadEnter) || RbInput.Down(KeyCode.Escape)))
             Finish(W ? W.Word(Current, false) : "");
     }
 }

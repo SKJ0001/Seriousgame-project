@@ -65,6 +65,23 @@ public class TutorialWindow : MonoBehaviour
     public void Done() { if (!showing) return; target = 0; }
     public void Clear() { queue.Clear(); target = 0; }
 
+    public void ShowTurnGuide(Texture2D arrows)
+    {
+        ShowNow("키를 누르거나 화면 끝 화살표를 클릭해 양쪽을 둘러보세요.", "A", "D");
+        foreach (bool left in new[] { true, false })
+        {
+            var icon = new GameObject("Turn arrow", typeof(RectTransform)).AddComponent<RawImage>();
+            icon.transform.SetParent(keys, false);
+            icon.texture = arrows;
+            icon.uvRect = TurnArrows.Cell(1, left);
+            icon.raycastTarget = false;
+            var size = icon.gameObject.AddComponent<LayoutElement>();
+            size.preferredWidth = fontSize;
+            size.preferredHeight = fontSize * 1.5f;
+        }
+        LayoutRebuilder.ForceRebuildLayoutImmediate(win);
+    }
+
     void Fill(string sentence, string[] keyLabels)
     {
         for (int i = keys.childCount - 1; i >= 0; i--) DestroyNow(keys.GetChild(i).gameObject);

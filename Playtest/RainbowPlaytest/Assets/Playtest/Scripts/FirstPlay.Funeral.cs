@@ -1,0 +1,190 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using Art = Rainbow.Playtest.V3Art;
+
+namespace Rainbow.Playtest
+{
+    public partial class FirstPlay
+    {
+        [Header("장례 · 건지기")]
+        [SerializeField, Min(.01f)] float metresPerScrollUnit = .42f;
+        [SerializeField, Min(.01f)] float minFloatingDiameter = .28f;
+        [SerializeField, Range(.005f, .08f)] float clickRadiusScreenHeight = .028f;
+        const float OfferSeconds = .85f, SinkSeconds = 1.4f;
+        bool funeralRunning, monocleWorn, removedMonocle, pullGuideShown;
+        int funeralItemIndex = -1;
+
+        IEnumerator Opening()
+        {
+            funeralRunning = true;
+            stage = Stage.Opening;
+            if (title) title.gameObject.SetActive(false);
+            audioSource.Play();
+            words.funeralMonocle = true;
+            words.lineLow = new Color32(255, 111, 168, 255);
+            words.SetEye(true);
+            SetMonocle(false);
+
+            var body = Art.CorpseDress.I.transform;
+            if (funeral.art.shroudedBody)
+            {
+                var shroud = Instantiate(funeral.art.shroudedBody, body, false);
+                MakeTextCopy(shroud.transform, false);
+            }
+            yield return Caption("일을 시작하자.", .6f, .8f);
+            surface.SetDown(true);
+            yield return new WaitForSeconds(surface.moveTime);
+            var handPrefab = funeral.art.offeredHand ? funeral.art.offeredHand : funeral.art.Find("WebbedHand").existingModel;
+            var hand = Instantiate(handPrefab).transform;
+            hand.name = "HandPlayer";
+            MakeTextCopy(hand, false);
+            var sleeve = body.TransformPoint(funeral.placements.rightSleeve);
+            var waterPoint = surface.eye + Quaternion.Euler(0, surface.downYaw, 0) *
+                new Vector3(FirstOffset * 2, 0, FirstDistance);
+            waterPoint.y = FloatingHeight;
+            yield return Animate(OfferSeconds, t => hand.position = Vector3.Lerp(sleeve, waterPoint, t)
+                + Vector3.up * (.55f * Mathf.Sin(t * Mathf.PI)));
+            if (funeral.art.ripple) PlayEffect(funeral.art.ripple, waterPoint, SinkSeconds);
+            else Art.RiseFX.I.Splash(waterPoint, .8f);
+            surface.SetDown(false);
+            yield return new WaitForSeconds(surface.moveTime);
+            ChangeWorldMonocle(true);
+            yield return new WaitWhile(() => cover.Playing);
+            yield return Animate(SinkSeconds, t => SetDepth(hand, Mathf.Lerp(FloatingHeight, RiseDepth, t)));
+            Destroy(hand.gameObject);
+            stage = Stage.Swap;
+            hint.Show(true);
+            tutorial.ShowNow("모노클을 벗어 맨눈으로 보세요.", "Space");
+        }
+
+        static void PlayEffect(GameObject prefab, Vector3 position, float fallbackSeconds)
+        {
+            var effect = Instantiate(prefab, position, prefab.transform.rotation);
+            var animator = effect.GetComponentInChildren<Animator>();
+            var clips = animator && animator.runtimeAnimatorController ? animator.runtimeAnimatorController.animationClips : null;
+            float duration = fallbackSeconds;
+            if (clips != null) foreach (var clip in clips) duration = Mathf.Max(duration, clip.length);
+            Destroy(effect, duration);
+        }
+
+        void SetMonocle(bool worn)
+        {
+            monocleWorn = worn;
+            right.enabled = worn;
+            turns.textTintLow = worn ? words.lineLow : turns.realTint;
+            hint.SetMonocle(worn);
+        }
+
+        void ChangeWorldMonocle(bool worn)
+        {
+            if (lensSound) audioSource.PlayOneShot(lensSound);
+            if (funeral.art.lensMotion) PlayEffect(funeral.art.lensMotion, real.transform.position, cover.duration);
+            if (cover.hand && cover.cam) cover.Play(() => SetMonocle(worn));
+            else SetMonocle(worn);
+        }
+
+        // 장례 3: 배치 후 S로 복귀가 끝나면 한 번 호출한다.
+        bool BeginNextFuneralItem()
+        {
+            if (floating.Count != 0 || inspect.IsOpen || funeralItemIndex + 1 >= funeral.ItemIds.Count) return false;
+            string id = funeral.ItemIds[++funeralItemIndex];
+            Transform item = props.Find(id);
+            if (!item)
+            {
+                item = Instantiate(funeral.art.Find(id).existingModel, props).transform;
+                item.name = id;
+                MakeTextCopy(item, false);
+            }
+            float diameter = inspect.Find(id).radius * 2 * Mathf.Abs(item.lossyScale.x);
+            if (diameter > 0 && diameter < minFloatingDiameter) item.localScale *= minFloatingDiameter / diameter;
+            BeginRise(item);
+            stage = Stage.Collect;
+            turns.active = true;
+            tutorial.Clear();
+            return true;
+        }
+
+        void UpdateFuneralWorld()
+        {
+            if (stage == Stage.Opening || inspect.IsOpen || cover.Playing) return;
+            if (stage == Stage.Swap)
+            {
+                if (!Art.RbInput.Down(KeyCode.Space)) return;
+                ChangeWorldMonocle(!monocleWorn);
+                if (!removedMonocle)
+                {
+                    removedMonocle = true;
+                    tutorial.ShowNow("모노클을 다시 끼세요.", "Space");
+                }
+                else
+                {
+                    stage = Stage.Turn;
+                    turns.active = true;
+                    tutorial.ShowTurnGuide(arrow);
+                }
+                return;
+            }
+            if (hook.state == Art.HookThrow.State.Hold && Art.RbInput.Down(KeyCode.Space))
+            {
+                ChangeWorldMonocle(!monocleWorn);
+                return;
+            }
+            if (stage == Stage.Surface && !turns.Turning) BeginNextFuneralItem();
+            if (stage != Stage.Collect) return;
+            if (hook.state != Art.HookThrow.State.Hold)
+            {
+                if (hook.state == Art.HookThrow.State.Float && funeralItemIndex == 0 && !pullGuideShown)
+                {
+                    pullGuideShown = true;
+                    tutorial.ShowNow("휠이나 트랙패드를 아래로 당겨 병을 건지세요.", "↓");
+                }
+                if (Mouse.current != null) hook.Reel(-Mouse.current.scroll.ReadValue().y * metresPerScrollUnit);
+                return;
+            }
+            if (Art.RbInput.Down(KeyCode.W) && !turns.Turning) surface.SetDown(true);
+            if (Art.RbInput.Down(KeyCode.S)) surface.SetDown(false);
+            var item = floating[0];
+            bool rising = rise < 1;
+            rise = Mathf.MoveTowards(rise, 1, Time.deltaTime / riseSeconds);
+            SetDepth(item, Mathf.Lerp(RiseDepth, FloatingHeight + Art.RiseFX.I.WaterHeightAt(item.position), rise));
+            if (rising && rise == 1)
+            {
+                if (funeral.art.splash) PlayEffect(funeral.art.splash, item.position, 1);
+                if (funeralItemIndex == 0) tutorial.ShowNow("병을 클릭해 갈고리를 거세요.", "클릭");
+            }
+            if (rise < 1 || surface.Leaning || turns.Turning || Mouse.current == null) return;
+            Vector2 pointer = Mouse.current.position.ReadValue();
+            var ray = real.ScreenPointToRay(pointer);
+            bool inBand = Art.TurnArrows.Band(pointer, new Vector2(Screen.width, Screen.height), turns.edgeBand, turns.bandMarginY) != 0;
+            var screen = real.WorldToScreenPoint(item.position);
+            bool over = !inBand && (AimTarget(ray, out _) ||
+                (screen.z > 0 && Vector2.Distance(pointer, screen) <= clickRadiusScreenHeight * Screen.height));
+            if (hover != (over ? item : null) || rising || lastMonocle != monocleWorn)
+            {
+                hover = over ? item : null;
+                lastMonocle = monocleWorn;
+                Art.Highlight.Set(item.gameObject, over || monocleWorn, over);
+            }
+            if (!over || !Art.RbInput.Click) return;
+            turns.active = false;
+            if (throwSound) audioSource.PlayOneShot(throwSound);
+            hook.Throw(item.position, item, true);
+            tutorial.Clear();
+        }
+
+        bool lastMonocle;
+        void InspectRetrieved(Transform item)
+        {
+            stage = Stage.Check;
+            tutorial.Clear();
+            if (catchSound) audioSource.PlayOneShot(catchSound);
+            Art.Highlight.Set(item.gameObject, false);
+            hover = null;
+            floating.Clear();
+            item.gameObject.SetActive(false);
+            surface.ReturnToDefault();
+            inspect.OpenFuneral(item.name, monocleWorn);
+        }
+    }
+}

@@ -41,7 +41,7 @@ namespace Rainbow.Playtest
         Art.BagView bag;
         RawImage right;
         RenderTexture target;
-        Transform lens, bottle;
+        Transform props, lens, bottle;
         readonly List<Transform> floating = new();
         readonly List<MeshRenderer> aimRenderers = new();
         float rise;
@@ -64,7 +64,7 @@ namespace Rainbow.Playtest
             hook = FindAnyObjectByType<Art.HookThrow>();
             bag = FindAnyObjectByType<Art.BagView>();
             cover = FindAnyObjectByType<Art.HandCover>();
-            var props = GameObject.Find("Props").transform;
+            props = GameObject.Find("Props").transform;
             lens = props.Find("Lens"); bottle = props.Find("BottleOld");
             foreach (Transform prop in props)
             {
@@ -92,10 +92,11 @@ namespace Rainbow.Playtest
             inspect.Turned += _ => {
                 if (stage == Stage.Lens) Guide(Art.TutorialWindow.Step.A8_Name);
             };
-            words.Changed += () => { if (stage >= Stage.Swap) hint.Set(words.lowerEye, lensName); };
-            inspect.Opened += _ => { if (stage == Stage.Bottle) BottleGuide(); };
+            words.Changed += () => { if (!funeralRunning && stage >= Stage.Swap) hint.Set(words.lowerEye, lensName); };
+            inspect.Opened += _ => { if (!funeralRunning && stage == Stage.Bottle) BottleGuide(); };
             inspect.EyeChanged += () => {
-                audioSource.PlayOneShot(lensSound);
+                if (lensSound) audioSource.PlayOneShot(lensSound);
+                if (funeralRunning) { SetMonocle(inspect.MonocleWorn); return; }
                 if (stage == Stage.Bottle) BottleGuide();
             };
             inspect.Stored += Stored;
@@ -118,6 +119,7 @@ namespace Rainbow.Playtest
             };
             hook.onPulledIn += item => {
                 if (!item) return;
+                if (funeralRunning) { InspectRetrieved(item); return; }
                 if (item.name == "DrownedHead") inspect.LockRenaming();
                 Art.Highlight.Set(item.gameObject, false);
                 if (hover == item) hover = null;
@@ -197,7 +199,7 @@ namespace Rainbow.Playtest
                 leftTurn |= direction < 0; rightTurn |= direction > 0;
                 if (leftTurn && rightTurn) {
                     stage = Stage.Surface;
-                    Guide(Art.TutorialWindow.Step.A4b_Surface);
+                    if (!funeralRunning) Guide(Art.TutorialWindow.Step.A4b_Surface);
                 }
             };
         }
@@ -213,7 +215,7 @@ namespace Rainbow.Playtest
 
         void ToggleBook()
         {
-            if (Art.StarReveal.I.Playing || stage < Stage.Journal || stage > Stage.Funeral || surface.Leaning ||
+            if (funeralRunning || Art.StarReveal.I.Playing || stage < Stage.Journal || stage > Stage.Funeral || surface.Leaning ||
                 hook.state != Art.HookThrow.State.Hold || cover.Playing || worldLens.Busy) return;
             if (book.IsOpen) { book.Close(); return; }
             if (inspect.IsOpen) return;
@@ -282,20 +284,6 @@ namespace Rainbow.Playtest
             var img = new GameObject("Turn arrow",typeof(RectTransform)).AddComponent<RawImage>();
             img.transform.SetParent(parent,false); img.raycastTarget = false; return img;
         }
-        IEnumerator Opening()
-        {
-            if (title) title.gameObject.SetActive(false);
-            stage = Stage.Opening; audioSource.Play();
-            yield return Caption("도시가 잠긴 뒤, 우리는 무지개빛 바다 위에 살아간다.\n나는 건짐꾼. 오늘도 물 아래에서 잊힌 것을 건져 올린다.", 2.3f, 3.2f);
-            audioSource.PlayOneShot(lensSound);
-            cover.Play(()=> { words.SetEye(false); right.enabled = true; });
-            yield return new WaitWhile(()=>cover.Playing);
-            var whale = FindAnyObjectByType<Art.ShadowWhale>();
-            if (whale) { whale.Refresh(); whale.PassA3(); whale.wander = true; }
-            yield return new WaitForSeconds(3);
-            stage = Stage.Turn; turns.active = true;
-            tutorial.Show(Art.TutorialWindow.Step.A4_Look);
-        }
         void BeginRise(Transform item)
         {
             floating.Clear(); floating.Add(item); rise = 0;
@@ -308,6 +296,7 @@ namespace Rainbow.Playtest
         static void SetDepth(Transform item,float y) { var p = item.position; p.y = y; item.position = p; }
         void Stored(string item,string name)
         {
+            if (funeralRunning) return;
             audioSource.PlayOneShot(paperSound);
             Art.CorpseDress.I.Dress(item, name);
             if (book.IsOpen)
@@ -331,6 +320,7 @@ namespace Rainbow.Playtest
         void Update()
         {
             if (HandleReturnPrompt() || ReadPracticeShortcut()) return;
+            if (funeralRunning && stage < Stage.Ending) { UpdateFuneralWorld(); return; }
             if (stage == Stage.Title) {
                 if (Art.RbInput.Click) StartCoroutine(Opening());
                 return;

@@ -17,6 +17,7 @@ public class RightEyeWords : MonoBehaviour
 {
     public TextAsset wordMap, atlasChars;
     public Texture2D atlas;
+    [NonSerialized] public bool funeralMonocle;
     public bool lowerEye;   // true = 아랫눈
     // 색(피그마 와이어프레임 기준): 윗눈 바탕 #F3EEE3 · 글자 #D6477A(분홍) · 모르는 기호도 같은 분홍 / 아랫눈 바탕 #1F2040 · 글자 흰색 · 모르는 기호 민트
     public Color paper = new(0.953f, 0.933f, 0.890f), ink = new(0.839f, 0.278f, 0.478f), accent = new(0.839f, 0.278f, 0.478f);
@@ -83,7 +84,7 @@ public class RightEyeWords : MonoBehaviour
     {
         Shader.SetGlobalTexture("_TxAtlas", atlas);
         Shader.SetGlobalFloat("_TxPoolStart", poolStart); Shader.SetGlobalFloat("_TxPoolCount", poolCount);
-        Shader.SetGlobalTexture("_TxWords", lower ? tLower : tUpper);
+        Shader.SetGlobalTexture("_TxWords", lower && !funeralMonocle ? tLower : tUpper);
         Shader.SetGlobalVector("_TxPaper", Lin(lower ? paperLow : paper));
         Shader.SetGlobalVector("_TxInk", Lin(lower ? inkLow : ink));
         Shader.SetGlobalVector("_TxAccent", Lin(lower ? accentLow : accent));
