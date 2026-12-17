@@ -4,7 +4,7 @@ Shader "RainbowPickup06/Oil" {
   Tags{"RenderPipeline"="UniversalPipeline" "Queue"="Geometry+5"}
   Pass{
    Tags{"LightMode"="SRPDefaultUnlit"}
-   Cull Front ZWrite On
+   Cull Off ZWrite On
    HLSLPROGRAM
    #pragma vertex vert
    #pragma fragment frag
@@ -14,26 +14,16 @@ Shader "RainbowPickup06/Oil" {
    CBUFFER_END
    struct Attr{float4 vertex:POSITION;float3 normal:NORMAL;float4 anchor:TEXCOORD0;};
    struct Inter{float4 pos:SV_POSITION;float3 p:TEXCOORD0;float3 normal:TEXCOORD1;float drop:TEXCOORD2;float3 w:TEXCOORD3;};
+   // 12/17 feedback: no drips and no wobble. The coat now follows the item (OilCoat.cs),
+   // so the vertices are drawn where they are. anchor/drop are kept only for old meshes.
    Inter vert(Attr v){
     Inter o;
     float3 p=v.vertex.xyz;
-    o.drop=step(.1,v.anchor.w);
-    if(o.drop>.5){
-     float3 root=v.anchor.xyz;
-     float u=saturate(v.anchor.w-1);
-     float pulse=sin(_Seconds*1.38+root.x*11+_Seed);
-     float3 grav=TransformWorldToObjectDir(float3(0,-1,0));
-     float3 d=p-root;
-     float flow=smoothstep(-.35,.65,-grav.z);
-     float3 offset=d+(-d.z)*u*(.49*grav+float3(.03*pulse,0,.49-.14*pulse));
-     offset.z+=max(0,-offset.z)*.87*smoothstep(.06,.72,_Wash);
-     p=root+offset*flow+float3(0,0,.03*(1-flow));
-    }
+    o.drop=0;
     o.p=p;
-    float3 vertexPos=p*(1+.012*sin(_Seconds*2.8+p.z*5+_Seed));
-    o.pos=TransformObjectToHClip(vertexPos);
+    o.pos=TransformObjectToHClip(p);
     o.normal=TransformWorldToViewDir(TransformObjectToWorldNormal(v.normal));
-    o.w=TransformWorldToView(TransformObjectToWorld(vertexPos));return o;
+    o.w=TransformWorldToView(TransformObjectToWorld(p));return o;
    }
    float hash3(float3 p){
     p=frac(p*.1031);p+=dot(p,p.zyx+31.32);return frac((p.x+p.y)*p.z);
@@ -46,8 +36,10 @@ Shader "RainbowPickup06/Oil" {
     q=lerp(q,h,b.z);return lerp(lerp(q.x,q.y,b.x),lerp(q.z,q.w,b.x),b.y);
    }
    half4 frag(Inter i):SV_Target{
-    float3 p=i.p;
-    float time=_Seconds*.115;
+    // Blocky like the rest of the PS1 art: the pattern is read on a coarse grid
+    // (about 40 texels across the item) and does not flow over time.
+    float3 p=(floor(i.p*20)+.5)/20;
+    float time=0;
     float3 q=p*float3(2.25,2.25,1.52)+float3(_Seed,1.3*_Seed,time);
     float warp=field(q+float3(1.7,5.9,.7));
     float pool=field(q+warp*1.42);
@@ -60,7 +52,7 @@ Shader "RainbowPickup06/Oil" {
     float3 n=normalize(i.normal),face=normalize(cross(ddy(i.w),ddx(i.w)));
     if(dot(face,n)<0)face=-face;
     float3 v=normalize(-i.w);
-    float3 wet=normalize(lerp(n,face,.36)+float3(.18*(streak-.5),.18*(pool-.5),0));
+    float3 wet=normalize(lerp(n,face,.8)+float3(.18*(streak-.5),.18*(pool-.5),0));
     float fres=1-saturate(dot(wet,v));
     float3 L=normalize(float3(-.57,.72,.53));
     float key=saturate(dot(wet,L));
@@ -89,6 +81,10 @@ Shader "RainbowPickup06/Oil" {
     col+=float3(.38,.48,.64)*smoothstep(.862,.95,vein)*(.18+key);
     col+=float3(.65,.37,.31)*pow(fres,4)*.59;
     col+=step(.035,_Wash)*(1-smoothstep(.001,.016,delta))*float3(.42,.59,.53);
+    // Few colour steps with an ordered dither on 3-pixel blocks, like the game's PSX screen.
+    float2 cell=floor(i.pos.xy/3);
+    float bayer=frac(dot(cell,float2(.5,.25))+.125*fmod(cell.y,2))-.5;
+    col=floor(saturate(col)*7+.5+bayer*.6)/7;
     return half4(col,1);
    }
    ENDHLSL

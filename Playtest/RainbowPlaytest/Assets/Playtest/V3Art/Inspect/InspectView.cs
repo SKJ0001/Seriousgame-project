@@ -111,7 +111,6 @@ public class InspectView : MonoBehaviour
         hooked = true;
         namePanel.RenameRequested += BeginRename;
         namePanel.Picked += OnPicked;
-        namePanel.Previewed += word => { if (funeralInspection && MonocleWorn && NeedsName) W.Preview(Current, word); };
         namePanel.Stored += OnStored;
     }
 
@@ -333,6 +332,7 @@ public class InspectView : MonoBehaviour
             else if (!namePanel.IsOpen)
             {
                 namePanel.Open(Array.ConvertAll(funeralChoices, choice => choice.name), funeral: true, selectedIndex: previewIndex);
+                if (previewIndex >= 0) namePanel.Select(previewIndex);
             }
             return;
         }

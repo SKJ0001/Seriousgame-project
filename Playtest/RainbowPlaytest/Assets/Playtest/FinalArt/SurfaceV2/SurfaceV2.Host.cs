@@ -156,6 +156,14 @@ public sealed partial class SurfaceV2
         decorateFrameHover.enabled = overDecorate;
     }
 
+    // The host's last normal right-eye frame, shown behind the item during naming (feedback 12/17 #5).
+    Texture backdrop;
+    public void SetBackdrop(Texture picture)
+    {
+        backdrop = picture;
+        if (grid) grid.SetTexture("_Back", picture);
+    }
+
     public void ShowBaby(bool afterTake) => Set(afterTake ? Beat.Recall : Beat.Twitch);
     public void SkipMemory()
     {

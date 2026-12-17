@@ -1,15 +1,16 @@
 # FirstPlay에서 아트 v6.8 확인하기
 
-`codex/art-integration`에서 `RainbowPlaytest/Assets/Playtest/Scenes/FirstPlay.unity`를 열고 Play를 누른다. 제목을 클릭하면 기존 게임에서 바로 시작한다. 별도 패키지 임포트나 씬 교체는 필요 없다. 프로젝트에 기록된 Unity 버전은 `6000.6.8f1`이다.
+Unity `6000.6.8f1`에서 `Playtest/RainbowPlaytest` 프로젝트를 열고 `Assets/Playtest/Scenes/FirstPlay.unity`에서 Play를 누른다. 본편의 최종 아트는 씬에 직접 연결되어 있다. Inspector 설정이나 별도 패키지 임포트는 필요 없다.
 
-## 개발 브랜치로 옮기기
+## 최종 아트 로드 확인
 
-기준은 `main`의 `a22bcab`이다. 아래 명령은 **개발팀이 선택한 별도 작업 브랜치**에서 실행한다. 여섯 커밋을 순서대로 적용하면 Unity 프로젝트에 필요한 부분만 들어간다. 전달용 폴더를 추가한 `c4f25f5`와 이 문서의 커밋은 생략할 수 있다.
+- `First Play`의 `FirstPlay` 컴포넌트가 `SurfaceV2.prefab`을 참조한다. 이전 씬처럼 참조가 비어 있으면 시작할 때 `Resources/FinalArt68/SurfaceV2`에서 프리팹을 찾는다. 이전의 `Use Final Art` 체크 값은 사용하지 않는다.
+- 양철 과자 상자에서 이름을 고르는 동안 왼쪽에 무지갯빛 기름막이 유지된다. 명명을 확정하면 독백과 함께 기름막이 벗겨진다.
+- 프리팹이나 루트의 `SurfaceV2` 컴포넌트가 없으면 실행을 중단하고 Console에 `FirstPlay requires Resources/FinalArt68/SurfaceV2.prefab`으로 시작하는 오류를 남긴다. 이 경우 `Assets/Playtest/FinalArt` 폴더와 메타 파일이 모두 내려왔는지 확인한다.
 
-```sh
-git fetch origin codex/art-integration
-git cherry-pick eae9156 effdae5 6450f25 732392b be971f9 7c08cf8
-```
+## 본편 적용 이력
+
+기존 아트 연동은 PR #2로 `main`에 병합되었다. 아래는 변경을 추적하기 위한 목록이다.
 
 | 순서 | 커밋 | 반영 범위 |
 | --- | --- | --- |
@@ -19,15 +20,14 @@ git cherry-pick eae9156 effdae5 6450f25 732392b be971f9 7c08cf8
 | 4 | `732392b` | 배치 표시 제거, 갈고리 감속, 모노클 초점 전환, 양막 교체와 기존 태아·매듭·발인 손 연출을 적용한다. |
 | 5 | `be971f9` | 윗눈 단어 통일, 착지 카메라, 시체 흔들림 제거, 분홍 리본을 함께 적용한다. |
 | 6 | `7c08cf8` | 부표의 병목과 오른쪽 손목을 줄로 잇고, 손이 태아와 양막을 함께 가져간다. |
-
-`FirstPlay` 코드가 기준 이후 변경되었다면 여섯 번째 커밋까지 적용한 뒤 아래 표를 기준으로 충돌을 검토한다. `Data/Funeral/choices.txt`에서 01-3과 12-1~3의 위치와 방법 설명을 갱신했다. 씬, `V3Art`, `RainbowArt`, `ColbyO`, `Packages`, `ProjectSettings`는 이번 작업에서 변경하지 않았다. 두 화면을 비교하려면 Play 전 Inspector의 FirstPlay 컴포넌트에서 **Use Final Art**를 끈다. 기본값은 켜짐이다. 비교 후 원래 설정으로 돌리고 씬은 저장하지 않아도 된다.
+| 7 | `8de804f` | 시작 씬과 씬 생성 코드에 최종 프리팹을 연결하고, 참조가 없는 이전 씬도 자동으로 로드한다. |
 
 ## 어느 쪽이 무엇을 담당하나
 
 | 확인할 부분 | 담당 코드와 데이터 |
 | --- | --- |
-| 물건을 띄우고 건지기 | 기존 `FirstPlay.Funeral.cs`와 `V3Art/Tutorial/HookThrow.cs`가 담당한다. 수면에 다 뜬 물건을 클릭해 던지고 휠이나 트랙패드를 아래로 당겨 회수한다. 기름막을 제외한 원래 물체의 판정 범위와 중심 보정을 유지한다. 아트 적용 모드에서 회수는 한 번에 최대 0.14m, 초당 최대 0.92m다. Inspector에서 Art Reel Step과 Art Reel Speed를 조정할 수 있다. |
-| 명명과 대사 | 기존 `InspectView`와 명명 패널이 후보를 고르고 확정한다. `Data/Funeral/choices.txt`의 선택 ID로 36개 이름과 독백을 연결한다. |
+| 물건을 띄우고 건지기 | 첫 병은 정면 튜토리얼 위치, 이후에는 직전 방향을 제외한 45° 간격의 일곱 방향 중 한 곳에 뜬다. 누른 채 조준하고 놓으면 던진다. 최종 아트의 기름막 중심을 겨눠 걸고 휠·트랙패드를 아래로 당긴다. FirstPlay의 Reel Metres Per Unit은 0.11m, Max Reel Metres Per Second는 연속 입력 시 0.78m/s다. |
+| 명명과 대사 | 기존 `InspectView`와 명명 패널이 호버한 행을 강조한다. 클릭·1·2·3으로 고른 단어는 모노클에 유지되고 명명하기 버튼으로 확정한다. `Data/Funeral/choices.txt`의 선택 ID로 36개 이름과 독백을 연결한다. |
 | 관찰과 배치 | `FinalArt/Resources/FinalArt68/SurfaceV2.prefab`과 `FinalArt/SurfaceV2/LayoutV2.json`을 사용한다. 배치된 몸은 건지기 화면에서도 뗏목에 남는다. 연출 중에는 기존 월드 카메라를 일시적으로 끈다. |
 | 태동과 회고 | 진주·물알·속알 모두 목깃 중앙에 놓인다. S로 복귀한 뒤 W로 확인한다. 손이 알을 양막째 가져가면 목에 남은 빈 탯줄 목걸이를 눌러 회고한다. 12개 대상을 원하는 순서로 클릭하면 고른 이름과 독백이 나온다. |
 | 발인과 복귀 | 수중 장례와 빈 뗏목은 v6.8이 재생한다. 이후 기존 로고와 클릭 복귀 절차로 이어진다. |

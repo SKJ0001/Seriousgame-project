@@ -8,8 +8,8 @@ namespace Rainbow.Playtest
 {
     public partial class FirstPlay
     {
-        [Header("아트 v6.8 · 장례 연출")]
-        [SerializeField] bool useFinalArt = true;
+        const string FinalArtPath = "FinalArt68/SurfaceV2";
+        [SerializeField, HideInInspector] SurfaceV2 finalArtPrefab;
         SurfaceV2 shots;
         bool showingArt;
         Material seaOil, lensRim;
@@ -18,12 +18,22 @@ namespace Rainbow.Playtest
         readonly List<Renderer> hiddenWorld = new();
         readonly List<Light> hiddenLights = new();
 
+        // The saved scene references the prefab directly. Older scenes and the scene
+        // builder can resolve the same root component without an Inspector setting.
+        public void ResolveFinalArt()
+        {
+            if (finalArtPrefab) return;
+            var prefab = Resources.Load<GameObject>(FinalArtPath);
+            if (prefab && prefab.TryGetComponent(out finalArtPrefab)) return;
+
+            enabled = false;
+            throw new MissingReferenceException(
+                $"FirstPlay requires Resources/{FinalArtPath}.prefab with SurfaceV2 on its root.");
+        }
+
         void PrepareArt()
         {
-            if (!useFinalArt) return;
-            var asset = Resources.Load<SurfaceV2>("FinalArt68/SurfaceV2");
-            if (!asset) { Debug.LogWarning("FinalArt68 missing. Using FirstPlay art."); return; }
-            shots = Instantiate(asset);
+            shots = Instantiate(finalArtPrefab);
             shots.Bind(funeral);
             seaOil = new Material(shots.oilSource);
             lensRim = new Material(shots.navy);
@@ -34,11 +44,10 @@ namespace Rainbow.Playtest
             ShowArt();
         }
 
-        void PreviewArt(string word)
+        void PickArt(int index, string word)
         {
             if (shots && inspect.MonocleWorn) shots.PreviewWord(word);
         }
-        void PickArt(int index, string word) => PreviewArt(word);
 
         // Only one world is visible. The host keeps its input, UI, audio and title scene.
         void ShowArt()
@@ -59,8 +68,16 @@ namespace Rainbow.Playtest
                 hiddenLights.Add(light);
                 light.enabled = false;
             }
+            // Keep the last normal lower-eye frame for the naming close-up (feedback 12/17 #5).
+            if (text.targetTexture)
+            {
+                if (!rightBackdrop) rightBackdrop = new RenderTexture(text.targetTexture.width, text.targetTexture.height, 0) { filterMode = FilterMode.Point };
+                Graphics.Blit(text.targetTexture, rightBackdrop);
+                shots.SetBackdrop(rightBackdrop);
+            }
             real.enabled = text.enabled = right.enabled = false;
         }
+        RenderTexture rightBackdrop;
 
         void HideArt(bool dock)
         {
@@ -81,14 +98,15 @@ namespace Rainbow.Playtest
 
         void CoatSalvage(Transform target, int index)
         {
-            var size = inspect.Find(target.name);
+            var size = shots.items[index];
             foreach (var renderer in target.GetComponentsInChildren<MeshRenderer>(true))
                 if (renderer.gameObject.layer != 31) renderer.enabled = false;
             var shell = new GameObject("Oil", typeof(MeshFilter), typeof(MeshRenderer));
             shell.transform.SetParent(target, false);
             shell.transform.localPosition = size.center;
             shell.transform.localScale = Vector3.one * (size.radius * 1.02f);
-            shell.GetComponent<MeshFilter>().sharedMesh = shots.skins[index];
+            // Thin film that keeps the item's silhouette (art feedback 12/17 #3).
+            shell.GetComponent<MeshFilter>().sharedMesh = shots.OilMesh(index);
             oilShell = shell.GetComponent<MeshRenderer>();
             oilShell.sharedMaterial = seaOil;
             seaOil.SetFloat("_Seed", index * .73f);
@@ -103,9 +121,7 @@ namespace Rainbow.Playtest
             // InspectView retains the drag threshold, candidate preview and confirm button.
             inspect.leftImage.enabled = inspect.rightImage.enabled = false;
             inspect.camReal.enabled = inspect.camText.enabled = false;
-            inspect.namePanel.Previewed -= PreviewArt;
             inspect.namePanel.Picked -= PickArt;
-            inspect.namePanel.Previewed += PreviewArt;
             inspect.namePanel.Picked += PickArt;
             shots.InspectItem(funeralItemIndex, InspectionRotation);
         }

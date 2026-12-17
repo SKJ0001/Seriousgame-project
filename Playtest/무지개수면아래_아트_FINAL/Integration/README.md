@@ -2,7 +2,7 @@
 
 [전달본으로 돌아가기](../README.md) · [개발팀 장례 시스템 인계](../../docs/FUNERAL_SYSTEMS.md) · [개발팀 작업 규칙](../../AGENTS.md)
 
-기준은 main의 `a22bcabd2e121d2305ae2c4f6e716a0c49a1db79`다. 아래는 향후 개발팀 연결을 위한 메모다. 이번 전달에는 본편 변경이 없다.
+이 문서는 본편 연동 전 `a22bcab` 시점의 시연 자료다. 현재 본편은 [FirstPlay 아트 연동 가이드](../../docs/ART_INTEGRATION.md)를 따른다.
 
 ## 연결 전 확인
 

@@ -2,7 +2,7 @@
 
 [Unity 통합 패키지](UnityPackage/RainbowSurface_Art_v6.8.unitypackage) · [본편 연결 가이드](Integration/README.md) · [36개 선택표](Data/Choices36.csv) · [배치 좌표](Data/LayoutV2.json)
 
-이 폴더는 아트 전달용이다. 본편의 시작 씬은 기존 `FirstPlay.unity`이며, 이 브랜치를 받아도 아트가 자동으로 적용되지 않는다.
+이 폴더는 별도 시연용 v6.8 원본이다. 본편은 [FirstPlay 실행 안내](../README.md)에 따라 실행하면 최종 아트가 자동으로 적용된다. 본편의 수정 내역과 확인 방법은 [아트 연동 가이드](../docs/ART_INTEGRATION.md)를 참고한다.
 
 > **시연은 별도 Unity 프로젝트에서 연다.** 통합 패키지에는 본편과 경로가 같은 파일이 194개 있다. `RainbowPlaytest`에 전체 패키지를 임포트하면 기존 파일을 덮어쓸 수 있다.
 

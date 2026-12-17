@@ -11,8 +11,7 @@ namespace Rainbow.Playtest
     {
         IEnumerator SinkPastSwimmers(Image shade, V2Art.OilBubbles foam)
         {
-            var human = lens.parent.Find("DeepHuman");
-            var source = human ? human.GetComponentInChildren<MeshFilter>(true) : null;
+            var source = DeepHumanSource();
             if (!source || !source.sharedMesh)
             {
                 yield return Animate(1.2f, t => Darken(shade, t));
@@ -41,31 +40,17 @@ namespace Rainbow.Playtest
                     });
                 }
             }
-            var material = source.GetComponent<MeshRenderer>().sharedMaterial;
             var start = real.transform.position;
             var rotation = real.transform.rotation;
             var forward = Vector3.ProjectOnPlane(real.transform.forward, Vector3.up).normalized;
             if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
             var across = Vector3.Cross(Vector3.up, forward);
             var towardDepths = Quaternion.LookRotation(forward + Vector3.down * .16f);
-            var swimmers = new MeshFilter[4];
-            var rest = source.sharedMesh.vertices;
-            var bent = new Vector3[rest.Length];
-            var bounds = source.sharedMesh.bounds;
-            // 모델의 긴 축을 따라 위상이 흐르면 팔과 머리에 이어 꼬리가 늦게 휜다.
-            int axis = bounds.size.z >= bounds.size.y ? 2 : 1;
-            float length = bounds.size[axis];
+            var swimmers = new DeepSwimmer[4];
             for (int i = 0; i < swimmers.Length; i++)
             {
-                var swimmer = new GameObject("Passing deep human", typeof(MeshFilter), typeof(MeshRenderer));
-                swimmers[i] = swimmer.GetComponent<MeshFilter>();
-                swimmers[i].sharedMesh = Instantiate(source.sharedMesh);
-                swimmers[i].sharedMesh.MarkDynamic();
-                swimmer.GetComponent<MeshRenderer>().sharedMaterial = material;
-                Vector3 heading = across * (i % 2 == 0 ? 1 : -1) + forward * .17f;
-                var localHead = axis == 2 ? Vector3.forward : Vector3.up;
-                swimmer.transform.rotation = Quaternion.LookRotation(heading.normalized) * Quaternion.FromToRotation(localHead, Vector3.forward);
-                swimmer.transform.localScale = Vector3.one * ((1.9f + i * .17f) / length);
+                var heading = across * (i % 2 == 0 ? 1 : -1) + forward * .17f;
+                swimmers[i] = DeepSwimmer.Create(source, 0, 1.9f + i * .17f, heading);
             }
             yield return Animate(4.6f, t => {
                 real.transform.position = start + (Vector3.down * 2.9f + forward * .9f) * t;
@@ -73,27 +58,22 @@ namespace Rainbow.Playtest
                 foam.SetFall(Mathf.Lerp(.65f, 1, t * 2.8f));
                 for (int i = 0; i < swimmers.Length; i++)
                 {
-                    var swimmer = swimmers[i];
                     float along = (t - .17f * i) * 6.8f - 1.05f;
-                    swimmer.transform.position = start + forward * (2.5f + .65f * i)
+                    var position = start + forward * (2.5f + .65f * i)
                         + across * (i % 2 == 0 ? along : -along) + Vector3.down * (.58f + .75f * i);
-                    for (int j = 0; j < rest.Length; j++)
-                    {
-                        float tail = Mathf.InverseLerp(bounds.max[axis], bounds.min[axis], rest[j][axis]);
-                        bent[j] = rest[j];
-                        bent[j].x += length * (.012f + .079f * tail) * Mathf.Sin(16 * t - 6 * tail + i);
-                    }
-                    swimmer.sharedMesh.vertices = bent;
+                    swimmers[i].Swim(position, 16 * t + i);
                 }
                 Darken(shade, Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.48f, 1, t)));
             });
             foreach (var building in buildings) building.renderer.sharedMaterials = building.original;
             foreach (var m in softened.Values) Destroy(m);
-            foreach (var swimmer in swimmers)
-            {
-                Destroy(swimmer.sharedMesh);
-                Destroy(swimmer.gameObject);
-            }
+            foreach (var swimmer in swimmers) Destroy(swimmer.gameObject);
+        }
+
+        MeshFilter DeepHumanSource()
+        {
+            var human = lens.parent.Find("DeepHuman");
+            return human ? human.GetComponentInChildren<MeshFilter>(true) : null;
         }
 
         Camera upperEye;
@@ -121,7 +101,7 @@ namespace Rainbow.Playtest
             upperTarget = null;
         }
 
-        IEnumerator RaftLogo(Art.EndingSequence ending, Vector3 chest, bool survives, Image leftShade, Image rightShade, Art.EyeFX fx)
+        IEnumerator RaftLogo(Art.EndingSequence ending, Vector3 chest, bool survives, Image leftShade, Image rightShade, Art.EyeFX fx, bool swimPast = false)
         {
             Transform deck = lens.parent.Find("RaftDeck");
             var deckBounds = deck.GetComponentInChildren<Renderer>().bounds;
@@ -159,13 +139,30 @@ namespace Rainbow.Playtest
             joinedEyes = true;
             Shader.SetGlobalFloat("_EyeAscent", 1);
             real.fieldOfView = lensAngle;
+            var source = swimPast ? DeepHumanSource() : null;
+            DeepSwimmer near = null, far = null;
+            if (source && source.sharedMesh)
+            {
+                near = DeepSwimmer.Create(source, 31, 1.2f, across);
+                far = DeepSwimmer.Create(source, 31, 1.45f, -across);
+            }
             yield return Animate(riseEyeSeconds, t => {
                 float u = Mathf.SmoothStep(0, 1, t);
                 var pos = Vector3.Lerp(submerged, surfaced, u);
                 var tilt = direction * Quaternion.Euler(-73 * (1-u), 0, -14 * (1-u));
                 real.transform.SetPositionAndRotation(pos, tilt);
+                if (near)
+                {
+                    // The monocle crops the right half of this projection after LateUpdate.
+                    var front = real.ViewportToWorldPoint(new Vector3(.36f + 1.08f * t, .42f - .20f * u, 2.2f));
+                    var back = real.ViewportToWorldPoint(new Vector3(1.17f - .96f * t, .73f - .20f * u, 3.1f));
+                    near.Swim(front, 16 * t);
+                    far.Swim(back, 16 * t + 2);
+                }
                 Darken(rightShade, 1 - Mathf.SmoothStep(0, 1, t * 2.6f));
             });
+            if (near) Destroy(near.gameObject);
+            if (far) Destroy(far.gameObject);
             yield return new WaitForSeconds(survives ? 4f : 1.15f);
 
             // Both halves crop a single full-width projection. The deck crosses the seam as the camera trucks.

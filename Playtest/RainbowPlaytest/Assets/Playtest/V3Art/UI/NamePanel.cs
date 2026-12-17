@@ -19,8 +19,7 @@ public class NamePanel : MonoBehaviour
     [SerializeField] Color finalChoiceColor = new Color32(255, 151, 144, 255);
     [SerializeField] Color finalSelectedColor = new Color32(109, 24, 42, 255);
     public event Action RenameRequested;
-    public event Action<string> Previewed;
-    bool funeral, inside, overButton;
+    bool funeral, overButton;
     int hover = -1;
     public event Action<int, string> Picked;
     public event Action<string> Stored;
@@ -84,7 +83,7 @@ public class NamePanel : MonoBehaviour
     {
         this.finalChoices = finalChoices;
         this.funeral = funeral;
-        inside = overButton = false;
+        overButton = false;
         hover = -1;
         Build();
         reviewStore = review;
@@ -162,14 +161,7 @@ public class NamePanel : MonoBehaviour
         for (int i = 0; i < cands.Length && i < rowBg.Length; i++)
             if (RectTransformUtility.RectangleContainsScreenPoint(rowBg[i].rectTransform, pointer, cam)) row = i;
         bool button = RectTransformUtility.RectangleContainsScreenPoint(btnBg.rectTransform, pointer, cam);
-        if (funeral)
-        {
-            bool nowInside = Contains(pointer);
-            if (inside && !nowInside) Previewed?.Invoke("");
-            else if (row >= 0 && row != hover) Previewed?.Invoke(cands[row]);
-            inside = nowInside;
-        }
-        if (row != hover || button != overButton)
+        if (row != hover || button != overButton)   // 호버 모양은 모든 모드에서
         {
             hover = row;
             overButton = button;
@@ -178,7 +170,7 @@ public class NamePanel : MonoBehaviour
         for (int i = 0; i < 3; i++)
             if (RbInput.Down(KeyCode.Alpha1 + i) || RbInput.Down(KeyCode.Keypad1 + i)) Select(i);
         if (RbInput.Click && row >= 0) Select(row);
-        if ((RbInput.Click && button) || RbInput.Down(KeyCode.Return) || RbInput.Down(KeyCode.KeypadEnter)) Store();
+        if ((RbInput.Click && button) || (!funeral && (RbInput.Down(KeyCode.Return) || RbInput.Down(KeyCode.KeypadEnter)))) Store();
     }
 
     // 에디터 미리보기용: 상태 바로 보이기 (sel -1 = 고르기 전, pressed = 보관하기 누름)
