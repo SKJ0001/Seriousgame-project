@@ -164,6 +164,9 @@ public sealed partial class SurfaceV2
         if (grid) grid.SetTexture("_Back", picture);
     }
 
+    // 오른쪽 배경(_Back)이 보이는 장면: 명명·씻기, 그리고 자리로 옮기며 사라지는 동안
+    public bool BackdropShown => Hosted && backdrop && (phase == Beat.Name || phase == Beat.Wash || phase == Beat.Land);
+
     public void ShowBaby(bool afterTake) => Set(afterTake ? Beat.Recall : Beat.Twitch);
     public void SkipMemory()
     {
