@@ -59,7 +59,7 @@ namespace Rainbow.Playtest
             var cord = funeral.placements.Find(record.choice.choiceId).cord;
             TieHalf(record, offerings[ids[(index + ids.Count - 1) % ids.Count]], cord);
             TieHalf(record, offerings[ids[(index + 1) % ids.Count]], cord);
-            yield return OfferingMonologue(record.choice.name + "\n" + record.choice.monologue);
+            yield return OfferingMonologue(record.choice.name + "\n" + record.choice.monologue, recall: true);
             Art.Highlight.Set(record.model, false);
             cordHover = null;
             if (tiedItems.Count == ids.Count) yield return SendOff();

@@ -92,6 +92,7 @@ namespace Rainbow.Playtest
             }
             inspect.gameObject.SetActive(true);
             inspect.canSwap = false;
+            inspect.DragGuideChanged += UpdateNamingGuide;
             inspect.Turned += _ => {
                 if (funeralRunning) { UpdateNamingGuide(); return; }
                 if (stage == Stage.Lens) Guide(Art.TutorialWindow.Step.A8_Name);

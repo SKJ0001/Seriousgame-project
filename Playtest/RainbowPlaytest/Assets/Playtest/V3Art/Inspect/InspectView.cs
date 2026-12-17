@@ -159,6 +159,11 @@ public class InspectView : MonoBehaviour
     FuneralContent.Choice[] funeralChoices;
     public event Action<FuneralContent.Choice> FuneralNamed;
     public bool WaitingForDrag => funeralInspection && deferNaming && NeedsName;
+    const float SplitMarginHeight = .025f; // 중앙선 근처의 포인터 떨림은 양쪽 경험에서 제외한다.
+    float bareDragAngle, monocleDragAngle;
+    public bool SawBareSide => bareDragAngle >= turnedAngle * .5f;
+    public bool SawMonocleSide => monocleDragAngle >= turnedAngle * .5f;
+    public event Action DragGuideChanged;
     public bool MonocleWorn { get; private set; }
 
     public void OpenFuneral(string itemId, bool monocleWorn)
@@ -168,6 +173,8 @@ public class InspectView : MonoBehaviour
         canSwap = true;
         funeralChoices = funeralContent.ChoicesFor(itemId);
         deferNaming = itemId == funeralContent.ItemIds[0];
+        bareDragAngle = monocleDragAngle = 0;
+        dragging = false;
         Open(itemId);
     }
 
@@ -299,6 +306,7 @@ public class InspectView : MonoBehaviour
     {
         if (funeralInspection)
         {
+            dragOk = false;
             MonocleWorn = !MonocleWorn;
             ApplyEye();
             if (NeedsName) W.Preview(Current, "");
@@ -410,6 +418,21 @@ public class InspectView : MonoBehaviour
 
     bool dragging, dragOk; Vector2 lastMouse;
 
+    void RecordBottleDrag(float fromX, float toX, float split, float angle)
+    {
+        bool hadBare = SawBareSide, hadMonocle = SawMonocleSide;
+        // 한 프레임 안에 경계를 넘은 드래그도 양쪽에서 움직인 거리 비율로 나눈다.
+        float left = Mathf.Min(fromX, toX), right = Mathf.Max(fromX, toX);
+        float margin = SplitMarginHeight * Screen.height;
+        float FractionLeftOf(float edge) => right <= edge ? 1 : Mathf.InverseLerp(left, right, edge);
+        bareDragAngle += angle * FractionLeftOf(split - margin);
+        monocleDragAngle += angle * (1 - FractionLeftOf(split + margin));
+        if (hadBare == SawBareSide && hadMonocle == SawMonocleSide) return;
+        deferNaming = !(SawBareSide && SawMonocleSide);
+        NameStep();
+        DragGuideChanged?.Invoke();
+    }
+
     void Update()
     {
         if (!IsOpen) return;
@@ -419,13 +442,20 @@ public class InspectView : MonoBehaviour
         if (Drag)
         {
             var m = MousePos;
-            if (!dragging) dragOk = !(namePanel && namePanel.Contains(m));   // 패널 위에서 누른 건 고르기 — 돌리지 않음
-            if (dragging && dragOk && m != lastMouse)
-                rot = BallDrag(rot, lastMouse, m, new Vector2(Screen.width, Screen.height) * 0.5f, ballSize * 0.5f * Mathf.Min(Screen.width, Screen.height), t, dragSpeed);
+            var center = new Vector2(Screen.width, Screen.height) * .5f;
+            float radius = ballSize * .5f * Mathf.Min(Screen.width, Screen.height);
+            bool onPanel = namePanel && namePanel.Contains(m);
+            if (!dragging)
+                dragOk = !onPanel && (!WaitingForDrag || Vector2.Distance(m, center) <= radius);
+            if (dragging && dragOk && !onPanel && m != lastMouse)
+            {
+                rot = BallDrag(rot, lastMouse, m, center, radius, t, dragSpeed);
+                if (WaitingForDrag && MonocleWorn && !RbInput.Down(KeyCode.Space))
+                    RecordBottleDrag(lastMouse.x, m.x, center.x, Quaternion.Angle(before, rot));
+            }
             dragging = true; lastMouse = m;
         }
         else dragging = false;
-        float draggedAngle = Quaternion.Angle(before, rot);
         if (RotateLeft) yaw += 90 * Time.deltaTime;
         if (RotateRight) yaw -= 90 * Time.deltaTime;
         if (RotateUp) pitch += 90 * Time.deltaTime;
@@ -436,11 +466,9 @@ public class InspectView : MonoBehaviour
         if (canSwap && RbInput.Down(KeyCode.Space) && (!namePanel || !namePanel.Confirming)) SwapEye();
         ApplyPose();
         if (!funeralInspection) turned += Quaternion.Angle(before, rot);
-        else if (MonocleWorn) turned += draggedAngle;
         if (!turnedSent && turned > turnedAngle)
         {
             turnedSent = true;
-            if (funeralInspection) deferNaming = false;
             Turned?.Invoke(Current);
             NameStep();
         }

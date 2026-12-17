@@ -32,7 +32,12 @@ namespace Rainbow.Playtest
             if (!inspect.MonocleWorn)
                 tutorial.ShowNow("모노클을 끼고 물건을 살펴보세요.", "Space");
             else if (inspect.WaitingForDrag)
-                tutorial.ShowNow("가운데 병을 드래그해 양쪽 표면을 돌려 보세요.", "드래그");
+            {
+                string guide = inspect.SawBareSide ? "오른쪽 모노클 쪽에서 병을 더 돌려 보세요."
+                    : inspect.SawMonocleSide ? "왼쪽 맨눈 쪽에서 병을 더 돌려 보세요."
+                    : "가운데 병을 왼쪽 맨눈과 오른쪽 모노클 양쪽으로 드래그하세요.";
+                tutorial.ShowNow(guide, "드래그");
+            }
             else tutorial.Clear();
         }
 
@@ -77,7 +82,7 @@ namespace Rainbow.Playtest
             stage = Stage.ObservingPlacement;
         }
 
-        IEnumerator OfferingMonologue(string message)
+        IEnumerator OfferingMonologue(string message, bool recall = false)
         {
             var canvas = tutorial.GetComponentInParent<Canvas>();
             var line = Art.UiBits.Txt(canvas.transform, "Funeral monologue", tutorial.font, 38, Color.white, TextAnchor.MiddleCenter);
@@ -87,10 +92,26 @@ namespace Rainbow.Playtest
             line.rectTransform.anchorMax = new Vector2(.86f, .7f);
             line.rectTransform.offsetMin = line.rectTransform.offsetMax = Vector2.zero;
             line.text = message;
+            GameObject caption = line.gameObject;
+            if (recall)
+            {
+                var backing = Art.UiBits.Img(canvas.transform, "Recall backdrop", null, new Color(.045f, .05f, .09f, .96f));
+                backing.rectTransform.anchorMin = new Vector2(.14f, .5f);
+                backing.rectTransform.anchorMax = new Vector2(.86f, .5f);
+                backing.rectTransform.sizeDelta = Vector2.zero;
+                line.transform.SetParent(backing.transform, false);
+                var layout = backing.gameObject.AddComponent<VerticalLayoutGroup>();
+                layout.padding = new RectOffset(28, 28, 18, 18);
+                layout.childControlWidth = layout.childControlHeight = true;
+                layout.childForceExpandHeight = false;
+                var fit = backing.gameObject.AddComponent<ContentSizeFitter>();
+                fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+                caption = backing.gameObject;
+            }
             float until = Time.time + monologueSeconds;
             yield return null;
             while (Time.time < until && (returnPrompt || !Art.RbInput.Click)) yield return null;
-            Destroy(line.gameObject);
+            Destroy(caption);
         }
 
         void PlaceOffering(PlacedOffering record, GameObject named)
