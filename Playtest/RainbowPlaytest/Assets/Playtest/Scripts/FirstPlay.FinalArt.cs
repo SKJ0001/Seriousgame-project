@@ -68,8 +68,16 @@ namespace Rainbow.Playtest
                 hiddenLights.Add(light);
                 light.enabled = false;
             }
+            // Keep the last normal lower-eye frame for the naming close-up (feedback 12/17 #5).
+            if (text.targetTexture)
+            {
+                if (!rightBackdrop) rightBackdrop = new RenderTexture(text.targetTexture.width, text.targetTexture.height, 0) { filterMode = FilterMode.Point };
+                Graphics.Blit(text.targetTexture, rightBackdrop);
+                shots.SetBackdrop(rightBackdrop);
+            }
             real.enabled = text.enabled = right.enabled = false;
         }
+        RenderTexture rightBackdrop;
 
         void HideArt(bool dock)
         {
@@ -90,14 +98,15 @@ namespace Rainbow.Playtest
 
         void CoatSalvage(Transform target, int index)
         {
-            var size = inspect.Find(target.name);
+            var size = shots.items[index];
             foreach (var renderer in target.GetComponentsInChildren<MeshRenderer>(true))
                 if (renderer.gameObject.layer != 31) renderer.enabled = false;
             var shell = new GameObject("Oil", typeof(MeshFilter), typeof(MeshRenderer));
             shell.transform.SetParent(target, false);
             shell.transform.localPosition = size.center;
             shell.transform.localScale = Vector3.one * (size.radius * 1.02f);
-            shell.GetComponent<MeshFilter>().sharedMesh = shots.skins[index];
+            // Thin film that keeps the item's silhouette (art feedback 12/17 #3).
+            shell.GetComponent<MeshFilter>().sharedMesh = shots.OilMesh(index);
             oilShell = shell.GetComponent<MeshRenderer>();
             oilShell.sharedMaterial = seaOil;
             seaOil.SetFloat("_Seed", index * .73f);

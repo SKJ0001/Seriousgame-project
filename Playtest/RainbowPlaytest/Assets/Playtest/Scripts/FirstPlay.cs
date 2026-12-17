@@ -499,6 +499,11 @@ namespace Rainbow.Playtest
         {
             if (seaOil) Destroy(seaOil);
             if (lensRim) Destroy(lensRim);
+            if (rightBackdrop)
+            {
+                rightBackdrop.Release();
+                Destroy(rightBackdrop);
+            }
             ReleaseUpperCamera();
             Shader.SetGlobalFloat("_EyeAscent", 0);
             if (returnPrompt) Time.timeScale = savedSpeed;
