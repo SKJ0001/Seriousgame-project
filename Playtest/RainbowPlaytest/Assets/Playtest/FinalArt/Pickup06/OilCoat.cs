@@ -12,7 +12,7 @@ public static class OilCoat
     public static Mesh Build(Transform root, Vector3 center, float radius)
     {
         float scale = radius * 1.02f;
-        float thickness = radius * .03f;
+        float thickness = radius * .25f; // thick enough that the item is only half readable
         var filters = new List<MeshFilter>();
         foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
         {
@@ -56,7 +56,13 @@ public static class OilCoat
         {
             var push = smooth[Cell(pos[i])];
             push = push.sqrMagnitude > 1e-8f ? push.normalized : nrm[i];
-            outV[i] = (pos[i] + push * thickness - center) / scale;
+            // Lean the push outwards from the centre so corners round off, and let the film
+            // pool unevenly (0.55x to 1.45x) so the item's outline is only half readable.
+            var local = (pos[i] - center) / scale;
+            if (local.sqrMagnitude > 1e-6f) push = Vector3.Lerp(push, local.normalized, .35f).normalized;
+            float pool = .5f + .5f * Mathf.Sin(local.x * 5.3f + 1.3f) * Mathf.Sin(local.y * 4.7f + .7f) * Mathf.Sin(local.z * 6.1f + 2.1f)
+                + .25f * Mathf.Sin(local.x * 2.1f - local.z * 2.9f + local.y * 1.7f);
+            outV[i] = (pos[i] + push * thickness * Mathf.Clamp(.55f + .9f * pool, .55f, 1.45f) - center) / scale;
         }
 
         var mesh = new Mesh { name = "OilCoat_" + root.name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
