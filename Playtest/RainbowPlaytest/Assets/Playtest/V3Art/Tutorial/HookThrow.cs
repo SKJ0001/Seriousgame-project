@@ -105,8 +105,20 @@ public class HookThrow : MonoBehaviour
     {
         if (state != State.Hold && state != State.Aim) return;
         StopAim(); contactOnMesh = directContact && (Clamp(target)-target).sqrMagnitude < .0001f; target = Clamp(target); to = new Vector3(target.x, seaLevel + 0.03f, target.z); from = hook.position; t0 = now; state = State.Fly;
+        manualReel = false;
+        reelDistance = liftProgress = 0;
         caught = item;
     }
+    float reelDistance, liftProgress;
+    bool manualReel;
+    public void Reel(float distance)
+    {
+        if (distance <= 0 || state < State.Float) return;
+        manualReel = true;
+        reelDistance += distance;
+        Pull();
+    }
+
     public void Pull() { if (state == State.Float) state = State.Pull; }
 
     void StopAim() { if (aimFx >= 0 && RiseFX.I) RiseFX.I.Stop(aimFx); aimFx = -1; arcR.positionCount = arcT.positionCount = 0; }
@@ -152,7 +164,9 @@ public class HookThrow : MonoBehaviour
             case State.Pull:
             {
                 var home = cam.transform.position + flatFwd * pullStopDistance; home.y = seaLevel + 0.03f;
-                var p = Vector3.MoveTowards(new Vector3(to.x, seaLevel + 0.03f, to.z), home, pullSpeed * dt); to = p;   // to = 물 위 갈고리 자리
+                var p = Vector3.MoveTowards(to, home, manualReel ? reelDistance : pullSpeed * dt);
+                reelDistance = Mathf.Max(0, reelDistance - Vector3.Distance(to, p));
+                to = p;   // to = 물 위 갈고리 자리
                 LieOnWater(flatFwd, t);
                 DrawRope(0);
                 if ((p - home).sqrMagnitude < 0.0004f) { state = State.Lift; t0 = t; liftFrom = hook.position; liftRot = hook.rotation; }
@@ -160,7 +174,12 @@ public class HookThrow : MonoBehaviour
             }
             case State.Lift:
             {
-                float s = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - t0) / liftTime));
+                if (manualReel)
+                {
+                    liftProgress += reelDistance / Mathf.Max(.1f, Vector3.Distance(liftFrom, Hand));
+                    reelDistance = 0;
+                }
+                float s = Mathf.SmoothStep(0, 1, manualReel ? liftProgress : (t - t0) / liftTime);
                 hook.SetPositionAndRotation(Vector3.Lerp(liftFrom, Hand, s) + Vector3.up * (0.25f * Mathf.Sin(s * Mathf.PI)), Quaternion.Slerp(liftRot, HandRot, s));
                 if (caught) caught.position = Tip + Vector3.down * 0.06f;
                 DrawRope(0);

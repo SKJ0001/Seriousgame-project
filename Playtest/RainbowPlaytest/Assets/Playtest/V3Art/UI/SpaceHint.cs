@@ -37,6 +37,13 @@ public class SpaceHint : MonoBehaviour
         text.text = target + UiBits.EuRo(target) + " 보기";
         UiBits.Fit(text); LayoutRebuilder.ForceRebuildLayoutImmediate(root);
     }
+    public void SetMonocle(bool worn)
+    {
+        Build();
+        text.text = worn ? "모노클 벗기" : "모노클 끼기";
+        UiBits.Fit(text);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(root);
+    }
     public void Show(bool on) { Build(); UiBits.SetAlpha(group, on ? 1 : 0); group.blocksRaycasts = false; }
 }
 }

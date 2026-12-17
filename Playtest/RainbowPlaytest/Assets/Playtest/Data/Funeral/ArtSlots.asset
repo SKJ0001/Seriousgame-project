@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b67412ff0b56458bacc1b1a0a28fa24, type: 3}
+  m_Name: ArtSlots
+  m_EditorClassIdentifier: Assembly-CSharp::Rainbow.Playtest.FuneralArtSlots
+  items:
+  - itemId: BottleOld
+    existingModel: {fileID: 283278477557756651, guid: 1e51661d9b9d53acb250fcb114b9511b, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: TinBox
+    existingModel: {fileID: 468411170216479323, guid: fa922fa6274f5006a6db8b8cf1a6b6f3, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: FamilyPhoto
+    existingModel: {fileID: 5020898419009793075, guid: c2aff2ab823554f7a5ebc07560a7f718, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: FloatBuoy
+    existingModel: {fileID: 4927652603049272812, guid: e061e54076e95e23ac3e464914a5458e, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: Clock
+    existingModel: {fileID: 3259241518477999091, guid: f2cb4debb47d5a469aed41712a45392b, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: Sign84
+    existingModel: {fileID: 2229954098611135588, guid: b8bfd8e718415cebb6187d0f03c4462b, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: LifeVest
+    existingModel: {fileID: 5173781393447604022, guid: 0dbb4fb64493558b93f1b2f1558a3976, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: Doll
+    existingModel: {fileID: 1629522199739938611, guid: ea9dba5e13935f3aad79d142b4078387, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: Knife
+    existingModel: {fileID: 6397221218324916113, guid: 870cc21daf285d0f8873431f72f171aa, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: Comb
+    existingModel: {fileID: 6638112474983836484, guid: f0f88ca6d4395105a2751abda8a0776f, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: WebbedHand
+    existingModel: {fileID: 6479013894556523359, guid: fa6ff4da7d0e5700845d6b432e703f25, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  - itemId: EggBaby
+    existingModel: {fileID: 4883859789986178980, guid: 7af7d9ca55d45cf2b836b1364b215d67, type: 3}
+    shell: {fileID: 0}
+    interior: {fileID: 0}
+    named: {fileID: 0}
+  shroudedBody: {fileID: 0}
+  offeredHand: {fileID: 0}
+  ripple: {fileID: 0}
+  lensMotion: {fileID: 0}
+  splash: {fileID: 0}
+  wash: {fileID: 0}
+  babyMembrane: {fileID: 0}
+  babyInside: {fileID: 0}
+  takingHand: {fileID: 0}
+  brokenShell: {fileID: 0}
+  brokenShellScale: {x: 1, y: 1, z: 1}
+  funeralHands: {fileID: 0}
+  underwaterHands: {fileID: 0}
+  sinkingBody: {fileID: 0}
+  wetTrace: {fileID: 0}

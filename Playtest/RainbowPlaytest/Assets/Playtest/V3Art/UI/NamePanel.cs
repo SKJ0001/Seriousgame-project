@@ -19,6 +19,9 @@ public class NamePanel : MonoBehaviour
     [SerializeField] Color finalChoiceColor = new Color32(255, 151, 144, 255);
     [SerializeField] Color finalSelectedColor = new Color32(109, 24, 42, 255);
     public event Action RenameRequested;
+    public event Action<string> Previewed;
+    bool funeral, inside, overButton;
+    int hover = -1;
     public event Action<int, string> Picked;
     public event Action<string> Stored;
 
@@ -67,13 +70,16 @@ public class NamePanel : MonoBehaviour
     }
     static Text Line(Text t) { t.gameObject.AddComponent<LayoutElement>().preferredHeight = t.fontSize * 1.4f; return t; }
 
-    public void Open(string[] candidates, bool finalChoices = false, bool review = false)
+    public void Open(string[] candidates, bool finalChoices = false, bool review = false, bool funeral = false, int selectedIndex = -1)
     {
         this.finalChoices = finalChoices;
+        this.funeral = funeral;
+        inside = overButton = false;
+        hover = -1;
         Build();
         reviewStore = review;
         btnText.text = review ? "[ 수정하기 ]" : storeLabel;
-        cands = candidates ?? new string[0]; sel = -1; pressT = -1; IsOpen = true;
+        cands = candidates ?? new string[0]; sel = selectedIndex; pressT = -1; IsOpen = true;
         for (int i = 0; i < 3; i++) { rowText[i].text = i < cands.Length ? $"{i + 1}. {cands[i]}" : ""; rowBg[i].gameObject.SetActive(i < cands.Length); }
         Refresh(); UiBits.SetAlpha(group, 1);
     }
@@ -92,6 +98,7 @@ public class NamePanel : MonoBehaviour
         if (!IsOpen || i < 0 || i >= cands.Length || pressT >= 0) return;
         sel = i; Refresh(); Picked?.Invoke(i, cands[i]);
     }
+
     public void Store()
     {
         if (!IsOpen || sel < 0 || pressT >= 0) return;
@@ -111,10 +118,11 @@ public class NamePanel : MonoBehaviour
         for (int i = 0; i < rowText.Length; i++)
         {
             bool on = i == sel;
-            rowBg[i].color = on ? Color.white : new Color(1, 1, 1, 0);
+            float alpha = funeral && i == hover ? .3f : 0;
+            rowBg[i].color = on ? Color.white : new Color(1, 1, 1, alpha);
             rowText[i].color = on ? selected : normal;
         }
-        bool can = sel >= 0, pressed = pressT >= 0;
+        bool can = sel >= 0, pressed = pressT >= 0 || (can && overButton);
         btnBg.color = pressed ? Color.white : new Color(1, 1, 1, 0);
         btnFrame.color = can ? Color.white : disabled; btnText.color = pressed ? blue : can ? Color.white : disabled;
     }
@@ -133,14 +141,30 @@ public class NamePanel : MonoBehaviour
             if (pressT >= pressShow) { var w = cands[sel]; Close(); Stored?.Invoke(w); }
             return;
         }
-        for (int i = 0; i < 3; i++) if (RbInput.Down(KeyCode.Alpha1 + i) || RbInput.Down(KeyCode.Keypad1 + i)) Select(i);
-        if (RbInput.Down(KeyCode.Return) || RbInput.Down(KeyCode.KeypadEnter)) Store();
-        if (RbInput.Click)
+        var canvas = GetComponentInParent<Canvas>();
+        var cam = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        var pointer = RbInput.Mouse;
+        int row = -1;
+        for (int i = 0; i < cands.Length && i < rowBg.Length; i++)
+            if (RectTransformUtility.RectangleContainsScreenPoint(rowBg[i].rectTransform, pointer, cam)) row = i;
+        bool button = RectTransformUtility.RectangleContainsScreenPoint(btnBg.rectTransform, pointer, cam);
+        if (funeral)
         {
-            var cam = GetComponentInParent<Canvas>()?.renderMode == RenderMode.ScreenSpaceOverlay ? null : GetComponentInParent<Canvas>()?.worldCamera;
-            for (int i = 0; i < 3; i++) if (rowBg[i].gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint(rowBg[i].rectTransform, RbInput.Mouse, cam)) Select(i);
-            if (RectTransformUtility.RectangleContainsScreenPoint(btnBg.rectTransform, RbInput.Mouse, cam)) Store();
+            bool nowInside = Contains(pointer);
+            if (inside && !nowInside) Previewed?.Invoke("");
+            else if (row >= 0 && row != hover) Previewed?.Invoke(cands[row]);
+            inside = nowInside;
+            if (row != hover || button != overButton)
+            {
+                hover = row;
+                overButton = button;
+                Refresh();
+            }
         }
+        for (int i = 0; i < 3; i++)
+            if (RbInput.Down(KeyCode.Alpha1 + i) || RbInput.Down(KeyCode.Keypad1 + i)) Select(i);
+        if (RbInput.Click && row >= 0) Select(row);
+        if ((RbInput.Click && button) || RbInput.Down(KeyCode.Return) || RbInput.Down(KeyCode.KeypadEnter)) Store();
     }
 
     // 에디터 미리보기용: 상태 바로 보이기 (sel -1 = 고르기 전, pressed = 보관하기 누름)

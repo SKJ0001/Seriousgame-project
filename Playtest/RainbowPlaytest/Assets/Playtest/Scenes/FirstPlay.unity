@@ -6087,6 +6087,10 @@ MonoBehaviour:
   finalHold: 3
   fadeSeconds: 1.2
   boxLeakMaterial: {fileID: 2100000, guid: b7e08a39720ce476c9655d54f9bcf5cc, type: 2}
+  funeral:
+    manuscript: {fileID: 4900000, guid: 18297a32a33af478db026c2a9bc995cc, type: 3}
+    placements: {fileID: 11400000, guid: 60bdbd2f672404191954ed0d5d1d4e6c, type: 2}
+    art: {fileID: 11400000, guid: b3d47d977b66d488cb636f10661ed7e4, type: 2}
   book: {fileID: 963148459}
   tutorial: {fileID: 963148458}
   hint: {fileID: 963148457}
