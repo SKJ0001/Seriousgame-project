@@ -68,16 +68,59 @@ namespace Rainbow.Playtest
                 hiddenLights.Add(light);
                 light.enabled = false;
             }
-            // Keep the last normal lower-eye frame for the naming close-up (feedback 12/17 #5).
-            if (text.targetTexture)
-            {
-                if (!rightBackdrop) rightBackdrop = new RenderTexture(text.targetTexture.width, text.targetTexture.height, 0) { filterMode = FilterMode.Point };
-                Graphics.Blit(text.targetTexture, rightBackdrop);
-                shots.SetBackdrop(rightBackdrop);
-            }
+            // The naming close-up shows the normal lower-eye picture behind the item (feedback 12/17 #5).
+            // It is rendered every frame from the close-up camera in RenderArtBackdrop, so it lines up with the left eye.
+            if (text.targetTexture) RenderArtBackdrop();
             real.enabled = text.enabled = right.enabled = false;
         }
         RenderTexture rightBackdrop;
+        readonly List<Renderer> backdropShown = new List<Renderer>();
+
+        // 명명 근접 장면의 오른쪽 배경: 평소 아랫눈 화면을, 왼쪽 눈(근접 카메라 shots.stage)과
+        // 같은 위치·시야각·화면 비율로 매 프레임 다시 그린다. 예전에는 진입 순간의 한 장(다른 카메라,
+        // 853×480 고정 비율)을 깔아서 중앙선에서 수면·건물이 어긋나고 배경이 멈춰 보였다.
+        void RenderArtBackdrop()
+        {
+            var eye = shots ? shots.stage : null;
+            if (!text || !eye) return;
+            const int Height = 480;
+            int width = Mathf.Max(1, Mathf.RoundToInt(Height * eye.aspect));
+            if (!rightBackdrop || rightBackdrop.width != width)
+            {
+                if (rightBackdrop) { rightBackdrop.Release(); Destroy(rightBackdrop); }
+                rightBackdrop = new RenderTexture(width, Height, 24) { filterMode = FilterMode.Point };
+                shots.SetBackdrop(rightBackdrop);
+            }
+
+            // 아랫눈 카메라에 보이는 층의 세상 물건만 잠깐 켠다. 근접 장면 자체의 물건(같은 층의 마스크)은 끈다.
+            int layers = text.cullingMask;
+            bool Seen(Renderer r) => r && (layers & (1 << r.gameObject.layer)) != 0;
+            backdropShown.Clear();
+            foreach (var r in hiddenWorld)
+                if (Seen(r)) { r.forceRenderingOff = false; backdropShown.Add(r); }
+            var closeUp = shots.GetComponentsInChildren<Renderer>();
+            var muted = new List<Renderer>();
+            foreach (var r in closeUp)
+                if (Seen(r) && !r.forceRenderingOff) { r.forceRenderingOff = true; muted.Add(r); }
+
+            var pose = text.transform;
+            var (position, rotation) = (pose.position, pose.rotation);
+            var (target, fov, aspect, projection) = (text.targetTexture, text.fieldOfView, text.aspect, text.projectionMatrix);
+            pose.SetPositionAndRotation(eye.transform.position, eye.transform.rotation);
+            text.targetTexture = rightBackdrop;
+            text.fieldOfView = eye.fieldOfView;
+            text.aspect = eye.aspect;
+            text.projectionMatrix = eye.projectionMatrix;
+            text.Render();
+            pose.SetPositionAndRotation(position, rotation);
+            text.targetTexture = target;
+            text.fieldOfView = fov;
+            text.aspect = aspect;
+            text.projectionMatrix = projection;
+
+            foreach (var r in backdropShown) r.forceRenderingOff = true;
+            foreach (var r in muted) r.forceRenderingOff = false;
+        }
 
         void HideArt(bool dock)
         {
@@ -317,6 +360,7 @@ namespace Rainbow.Playtest
             if (shots.phase == Beat.Wash) WashInput();
             else if (Art.RbInput.Click && shots.phase == Beat.Memory) shots.SkipMemory();
             shots.Tick(Time.deltaTime);
+            if (shots.BackdropShown) RenderArtBackdrop();
             if (shots.phase == Beat.Last) hint.Show(false);
         }
     }
